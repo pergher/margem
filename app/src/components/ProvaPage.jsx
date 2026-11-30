@@ -1,19 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconSearch as Search, IconX as X, IconDownload as Download, IconPrinter as Imprimir, IconCopy as Copiar, IconPencil as Lapis, IconQuote as Citacao } from "@tabler/icons-react";
 import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 import { AtividadeDialog } from "@/components/AtividadeDialog";
+import { invoke } from "@/lib/api";
 import { useConfigProva } from "@/lib/useConfigProva";
 import { PADRAO } from "@/lib/configProva";
-import { listaBancos, lerBanco, verificar, provaEmMarkdown, sugerir, fonteDoTexto, paragrafos, gabarito, salvarProva, docxBlob, imprimir, definirLimite, LIMITE_PADRAO } from "@/lib/prova";
+import { listaBancos, lerBanco, verificar, provaEmMarkdown, sugerir, fonteDoTexto, paragrafos, gabarito, salvarProva, docxBlob, imprimir, definirLimite, LIMITE_PADRAO, lerProvaNota, textoFoiMexido, atualizarProva, fontesDoBanco } from "@/lib/prova";
 import { Estado, Carregando, Erro, Vazio, useToast } from "@/components/ui/estado";
 
-export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto, bancoInicial, onVoltar }) {
+/** `editar`: { path, nome, texto, banco (caminho) } de uma prova salva; salvar regrava o mesmo arquivo e chama `onSalva(texto)`. */
+export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto, bancoInicial, onVoltar, editar, onSalva }) {
   const compacto = useEhCompacto();
   const bancos = listaBancos(items);
-  const [path, setPath] = useState(bancos.find((x) => x.path === bancoInicial)?.path ?? bancos[0]?.path ?? null);
+  const [original] = useState(() => (editar ? lerProvaNota(editar.texto) : null));
+  const [confirmar, setConfirmar] = useState(null); // texto da nota alterado à mão: { texto, aGravar }
+  const gravando = useRef(false);
+  const [path, setPath] = useState(bancos.find((x) => x.path === (editar?.banco ?? bancoInicial))?.path ?? bancos[0]?.path ?? null);
   const [b, setB] = useState(null);
   const [erro, setErro] = useState("");
   const [sel, setSel] = useState(new Set());
@@ -21,9 +26,9 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
   const [filtro, setFiltro] = useState("");
   const [ativ, setAtiv] = useState(false);
   useEffect(() => { if (textoInicial) setAtiv(true); }, [textoInicial]);
-  const [fonte, setFonte] = useState(false);
+  const [fonte, setFonte] = useState(original?.comFonte ?? false);
   const [fontes, setFontes] = useState({});
-  const [dados, setDados] = useState({ turma: "", data: new Date().toISOString().slice(0, 10), valor: 10 });
+  const [dados, setDados] = useState(original?.dados ?? { turma: "", data: new Date().toISOString().slice(0, 10), valor: 10 });
   const { cfg: cfgLida, mudar: mudarCfg } = useConfigProva(items); // a nota nova aparece na árvore no próximo refresh (não recarrega o banco agora)
   const cfg = cfgLida ?? PADRAO;
   const limite = cfg.limiteLinhas || LIMITE_PADRAO;
@@ -35,7 +40,13 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
     const it = bancos.find((x) => x.path === path);
     if (!it) return;
     setB(null); setSel(new Set());
-    lerBanco(it).then(setB).catch((e) => setErro(String(e)));
+    lerBanco(it).then((lido) => {
+      setB(lido);
+      if (editar && it.path === editar.banco) { // no banco da prova, começa com as questões que ela já tem
+        const existentes = new Set([...lido.textos.flatMap((t) => t.questoes), ...lido.independentes].map((q) => q.n));
+        setSel(new Set(original.questoes.filter((n) => existentes.has(n))));
+      }
+    }).catch((e) => setErro(String(e)));
   }, [path, items.length]);
 
   useEffect(() => {
@@ -59,6 +70,26 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
   const gravar = async () => {
     if (!/^\d{2}$/.test(dados.turma)) return dizer("Informe a turma com 2 dígitos (ex.: 81)", "warn");
     try { const p = await salvarProva(items, b, sel, { ...dados, valor: Number(dados.valor) || 10 }, fontes); dizer("Prova salva como arquivo"); onRefresh?.(); onOpen(p); } catch (e) { dizer("Erro: " + e, "err"); }
+  };
+  const regravar = async ({ texto }) => {
+    setConfirmar(null);
+    try { await invoke("save_note", { path: editar.path, text: texto }); dizer("Prova atualizada"); onRefresh?.(); onSalva?.(texto); } catch (e) { dizer("Erro: " + e, "err"); }
+  };
+  const salvarAlteracoes = async () => {
+    if (!/^\d{2}$/.test(dados.turma)) return dizer("Informe a turma com 2 dígitos (ex.: 81)", "warn");
+    if (gravando.current) return;
+    gravando.current = true;
+    try {
+      const atual = await invoke("read_note", { path: editar.path });
+      const antes = lerProvaNota(atual);
+      const doBanco = bancos.find((x) => x.name.toLowerCase() === antes.banco?.toLowerCase());
+      const bancoAntes = doBanco ? await lerBanco(doBanco) : null;
+      const todas = (fonte || antes.comFonte) ? await fontesDoBanco(items, b) : {};
+      const fontesAntes = antes.comFonte && bancoAntes ? await fontesDoBanco(items, bancoAntes) : {};
+      const aGravar = { texto: atualizarProva(atual, b, sel, { ...dados, valor: Number(dados.valor) || 10 }, fonte ? todas : {}) };
+      if (!bancoAntes || textoFoiMexido(atual, bancoAntes, fontesAntes)) setConfirmar(aGravar);
+      else await regravar(aGravar);
+    } catch (e) { dizer("Erro: " + e, "err"); } finally { gravando.current = false; }
   };
   const copiar = async () => { try { await navigator.clipboard.writeText(provaEmMarkdown(b, sel)); dizer("Prova copiada (Markdown)"); } catch { dizer("Não deu para copiar", "err"); } };
   const numeros = new Map(); let k = 0; // número da questão na prova, na mesma ordem da prévia
@@ -96,6 +127,18 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
 
   return (
     <div className={cn("flex min-h-0 flex-1", compacto && "flex-col overflow-auto")}>
+      {confirmar && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 pt-[14vh]" onMouseDown={() => setConfirmar(null)}>
+          <div role="dialog" aria-label="Substituir o texto da prova" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && setConfirmar(null)} className="w-[min(480px,92vw)] rounded-xl border bg-background p-5 shadow-2xl">
+            <h2 className="text-lg font-semibold">Substituir o texto da prova?</h2>
+            <p className="mt-2 text-sm">O texto de “{editar.nome}” não é o que o app geraria: foi alterado à mão, ou o banco mudou depois. Salvar refaz a prova e o gabarito, e essas diferenças se perdem. Se precisar delas, cancele e copie antes.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" autoFocus onClick={() => setConfirmar(null)} className={BOTAO}>Cancelar</button>
+              <button type="button" onClick={() => regravar(confirmar)} className={PRINCIPAL}>Substituir e salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
       {ativ && <AtividadeDialog items={items} banco={b} textoInicial={textoInicial} onClose={() => { setAtiv(false); onUsouTexto?.(); }}
         onDone={(n) => { setAtiv(false); onUsouTexto?.(); dizer(`${n} questão(ões) inseridas no banco`); const it = bancos.find((x) => x.path === path); if (it) lerBanco(it).then(setB); }} />}
 
@@ -115,7 +158,7 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
       </aside>
 
       <div className={cn("min-w-0 flex-1", compacto ? "px-4 py-4" : "overflow-auto px-6 pb-16 pt-6 min-[1400px]:px-12")}>
-        {onVoltar && (
+        {onVoltar && !editar && (
           <nav aria-label="Caminho" className="mb-3 flex items-center gap-1 text-xs text-muted-foreground">
             <button type="button" onClick={onVoltar} title="Banco de questões e provas" className="rounded px-1 hover:bg-accent hover:text-foreground">Documentos</button>
             <span aria-hidden>/</span><span className="font-medium text-foreground">Montar prova</span>
@@ -123,13 +166,14 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
         )}
         <div className="flex flex-wrap items-start gap-4">
           <header className="min-w-0 flex-1 basis-52">
-            <h1 className="text-[2rem] font-semibold leading-tight">Montar prova</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{b.ano}º ano · {sel.size} {rotuloQ(sel.size)} {sel.size === 1 ? "selecionada" : "selecionadas"}</p>
+            <h1 className="text-[2rem] font-semibold leading-tight">{editar ? "Editar prova" : "Montar prova"}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{editar && `${editar.nome} · `}{b.ano}º ano · {sel.size} {rotuloQ(sel.size)} {sel.size === 1 ? "selecionada" : "selecionadas"}</p>
           </header>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setSel(sugerir(b))} title="2 de interpretação, 2 de conteúdo e 6 independentes, sem conteúdos excluídos" className={BOTAO}>Sugerir questões</button>
             <button type="button" onClick={() => setSel(new Set())} disabled={!sel.size} className={BOTAO}>Limpar seleção</button>
-            <button type="button" onClick={gravar} disabled={!sel.size} className={PRINCIPAL}>Salvar como arquivo</button>
+            {editar && <button type="button" onClick={onVoltar} className={BOTAO}>Cancelar</button>}
+            <button type="button" onClick={editar ? salvarAlteracoes : gravar} disabled={!sel.size} className={PRINCIPAL}>{editar ? "Salvar alterações" : "Salvar como arquivo"}</button>
           </div>
         </div>
 

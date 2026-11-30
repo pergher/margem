@@ -11,6 +11,10 @@ import { corTurma } from "@/lib/cores";
 import { store } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { useEhCompacto } from "@/lib/useCompacto";
+import { useAnoLetivo } from "@/components/ui/Coluna";
+import { itensDoAno } from "@/lib/ciclos";
+
+let anoEscolhido = null; // vale enquanto o app está aberto: abrir uma nota e voltar mantém o ano
 
 export const ABAS_ANO = [
   { id: "semana", nome: "Semana", dica: "As aulas da semana, turma por turma" },
@@ -24,25 +28,27 @@ export const ABAS_ANO = [
  * Ano: tudo o que tem data ou turma, numa página só, em abas (Semana, Planejamento, Produções, Diário e Fechamento).
  * Cada aba mostra a tela que antes era separada. Na correção de um lote (tela cheia) as abas somem até voltar.
  */
-/** Turmas do ano corrente: as do arquivo "Turmas AAAA"; sem ele, as que aparecem nas notas de semana. */
-function useTurmas(items) {
+/** Turmas do ano letivo: as do arquivo "Turmas AAAA"; sem ele, as que aparecem nas notas de semana dele. */
+function useTurmas(items, ano) {
   const [turmas, setTurmas] = useState([]);
   useEffect(() => {
     let vivo = true;
     (async () => {
-      const cfg = await lerTurmas(items, String(new Date().getFullYear())).catch(() => ({ turmas: [] }));
-      const doAno = cfg.turmas.length ? cfg.turmas : [...new Set((await lerSemanas(items).catch(() => [])).flatMap((s) => s.turmas.map((t) => t.turma)))].sort();
+      const cfg = await lerTurmas(items, ano).catch(() => ({ turmas: [] }));
+      const doAno = cfg.turmas.length ? cfg.turmas : [...new Set((await lerSemanas(itensDoAno(items, ano)).catch(() => [])).flatMap((s) => s.turmas.map((t) => t.turma)))].sort();
       if (vivo) setTurmas(doAno);
     })();
     return () => { vivo = false; };
-  }, [items]);
+  }, [items, ano]);
   return turmas;
 }
 
 export function AnoAbas({ aba, setAba, caminho, items, onOpen, onRefresh, onCiclo, onMarkdown, onRename, onDelete, correcao }) {
   const { foco, vista, corrigir, turma, voltar } = correcao;
   const compacto = useEhCompacto();
-  const turmas = useTurmas(items);
+  const [ano, mudarAno] = useAnoLetivo(items, anoEscolhido ?? undefined);
+  const onAno = (a) => { anoEscolhido = a; mudarAno(a); };
+  const turmas = useTurmas(items, ano);
   // No celular as abas rolam de lado: a atual não pode ficar fora da vista (Diário e Fechamento ficavam).
   const abas = useRef(null);
   useEffect(() => { abas.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "center" }); }, [aba, compacto]);
@@ -73,11 +79,11 @@ export function AnoAbas({ aba, setAba, caminho, items, onOpen, onRefresh, onCicl
         )}
       </div>}
       <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
-        {aba === "semana" && <SemanaPage items={items} onOpen={onOpen} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
-        {aba === "plano" && <AnoPage items={items} onOpen={onOpen} onRefresh={onRefresh} onCiclo={onCiclo} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
-        {aba === "prod" && <CorrecoesPage items={items} turmasAno={turmas} onRefresh={onRefresh} onCorrigir={corrigir} onTurma={turma} onOpen={onOpen} onRename={onRename} onDelete={onDelete} turmaGlobal={turmaGlobal} onFiltrarTurma={compacto ? undefined : setFiltro} caminho={caminho} />}
-        {aba === "fechamento" && <FechamentoPage items={items} onOpen={onOpen} onCorrigir={(p) => { corrigir(p); setAba("prod"); }} onDiario={() => setAba("diario")} onRefresh={onRefresh} turmaGlobal={turmaGlobal} turmas={turmas} onTurma={setFiltro} caminho={caminho} />}
-        {aba === "diario" && <DiarioPage items={items} onOpen={onOpen} onMarkdown={onMarkdown} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "semana" && <SemanaPage ano={ano} onAno={onAno} items={items} onOpen={onOpen} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "plano" && <AnoPage ano={ano} onAno={onAno} items={items} onOpen={onOpen} onRefresh={onRefresh} onCiclo={onCiclo} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "prod" && <CorrecoesPage ano={ano} onAno={onAno} items={items} turmasAno={turmas} onRefresh={onRefresh} onCorrigir={corrigir} onTurma={turma} onOpen={onOpen} onRename={onRename} onDelete={onDelete} turmaGlobal={turmaGlobal} onFiltrarTurma={compacto ? undefined : setFiltro} caminho={caminho} />}
+        {aba === "fechamento" && <FechamentoPage ano={ano} onAno={onAno} items={items} onOpen={onOpen} onCorrigir={(p) => { corrigir(p); setAba("prod"); }} onDiario={() => setAba("diario")} onRefresh={onRefresh} turmaGlobal={turmaGlobal} turmas={turmas} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "diario" && <DiarioPage key={ano} ano={ano} onAno={onAno} items={items} onOpen={onOpen} onMarkdown={onMarkdown} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
       </div>
     </div>
   );

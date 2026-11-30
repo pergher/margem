@@ -7,6 +7,7 @@ import { invoke, srcDeImagem } from "@/lib/api";
 import { htmlBloco, cabecalhoCerca } from "@/lib/blocos";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { desenharMermaid, assinaturaTema } from "@/lib/mermaid";
+import { ligarSugestoes } from "@/lib/sugestoesLink";
 
 const hide = Decoration.replace({});
 
@@ -225,15 +226,18 @@ class TableWidget extends WidgetType {
       el.contentEditable = "plaintext-only";
       el.spellcheck = false;
       el.innerHTML = inlineMd(raw);
+      let semSugestoes = null; // `[[` dentro da célula: liga as sugestões só enquanto ela tem o foco
       el.addEventListener("mousedown", (e) => {
         const w = e.target.closest?.(".cm-wikilink");
         if (w && (e.ctrlKey || e.metaKey)) { e.preventDefault(); wrap.dispatchEvent(new CustomEvent("cm-open-link", { bubbles: true, detail: w.dataset.target })); }
       });
       el.addEventListener("focus", () => {
         active = { r, c }; el.textContent = raw;
+        semSugestoes?.(); semSugestoes = ligarSugestoes(el);
         if (selectAll || /^Coluna( \d+)?$/.test(raw.trim())) { selectAll = false; const s = getSelection(), g = document.createRange(); g.selectNodeContents(el); s.removeAllRanges(); s.addRange(g); } // texto-modelo: digitar substitui
       });
       el.addEventListener("blur", () => {
+        semSugestoes?.(); semSugestoes = null;
         const v = cleanCell(el.textContent);
         if (v === raw.trim()) { el.innerHTML = inlineMd(raw); return; }
         const m = structuredClone(model);

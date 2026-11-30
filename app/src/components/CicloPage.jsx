@@ -1,15 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Mais, IconRowInsertTop as InserirAntes, IconSparkles as Estrelas, IconTrash as Lixeira } from "@tabler/icons-react";
 import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { corTurma } from "@/lib/cores";
 import { cn } from "@/lib/utils";
 import { invoke } from "@/lib/api";
-import { FASES, inserirAula, removerAula, moverAula, salvarAulas, editarCelula, salvarConteudos, salvarHabilidades, nomeComTitulo, reparse, progressoDoCiclo } from "@/lib/ciclos";
+import { FASES, inserirAula, removerAula, moverAula, salvarAulas, editarCelula, salvarConteudos, salvarHabilidades, nomeComTitulo, reparse, progressoDoCiclo, anoPadrao, itensDoAno } from "@/lib/ciclos";
 import { salvarCicloEAjustarSemanas, lerSemanas, segundaDe } from "@/lib/semana";
 import { interpretarHabilidades } from "@/lib/bncc";
 import { Estado } from "@/components/ui/estado";
 import { useEhCompacto } from "@/lib/useCompacto";
+import { ligarSugestoes } from "@/lib/sugestoesLink";
 
 const fase = Object.fromEntries(FASES.map((f) => [f.id, f]));
 const norm = (s) => s.toLowerCase();
@@ -27,17 +28,25 @@ function Recurso({ texto, nomes, onOpen, items }) {
   });
 }
 
+/** Ref que liga o autocompletar de `[[` num campo. Sem "Criar «nome»": a nota nasceria na pasta dos ciclos. */
+function useSugestoes() {
+  const desligar = useRef(null);
+  const [ref] = useState(() => (el) => { desligar.current?.(); desligar.current = el ? ligarSugestoes(el, { criar: false }) : null; });
+  return ref;
+}
+
 // Texto que vira campo ao clicar; Enter grava, Esc cancela, sair do campo grava.
 function Editavel({ valor, onSave, placeholder = "—", multi, className = "", inputClass = "", label, render, livre, rows = 3 }) {
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState(valor);
+  const sugestoes = useSugestoes();
   const fim = (grava) => { setEdit(false); if (grava && v.trim() !== valor.trim()) onSave(v.trim()); };
   if (!edit) return (
     <span role="button" tabIndex={0} title="Clique para editar" aria-label={label}
       onClick={(e) => { if (e.target.closest("button")) return; setV(valor); setEdit(true); }} onKeyDown={(e) => { if (e.key === "Enter") { setV(valor); setEdit(true); } }}
       className={`cursor-text rounded-sm hover:bg-accent/60 focus-visible:outline focus-visible:outline-1 ${className}`}>{valor ? (render ? render(valor) : valor) : <span className="text-muted-foreground">{placeholder}</span>}</span>
   );
-  const props = { autoFocus: true, value: v, onChange: (e) => setV(e.target.value), onBlur: () => fim(true), "aria-label": label,
+  const props = { ref: sugestoes, autoFocus: true, value: v, onChange: (e) => setV(e.target.value), onBlur: () => fim(true), "aria-label": label,
     onKeyDown: (e) => { if (e.key === "Escape") { e.preventDefault(); fim(false); } else if (e.key === "Enter" && (livre ? e.ctrlKey : !(multi && e.shiftKey))) { e.preventDefault(); fim(true); } },
     className: `w-full rounded-md border bg-background px-1.5 py-0.5 ${inputClass}` };
   return multi ? <textarea rows={rows} {...props} /> : <input {...props} />;
@@ -48,9 +57,10 @@ const resumo = (t) => t.replace(/\*\*/g, "").replace(/\[\[([^\]|]+)[^\]]*\]\]/g,
 export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, caminho, onEditar, info, onIA }) { // onEditar/info/onIA: só quando o ciclo é a nota aberta
   const compacto = useEhCompacto(); // celular: só leitura (sem + Aula, inserir, remover, arrastar nem editar células)
   const [semanas, setSemanas] = useState([]);
-  useEffect(() => { let vivo = true; lerSemanas(items).then((s) => vivo && setSemanas(s)).catch(() => {}); return () => { vivo = false; }; }, [items, c]);
+  useEffect(() => { let vivo = true; lerSemanas(itensDoAno(items, anoPadrao(items))).then((s) => vivo && setSemanas(s)).catch(() => {}); return () => { vivo = false; }; }, [items, c]);
   const [novo, setNovo] = useState(null); // { pos, texto }
   const [erro, setErro] = useState("");
+  const sugestoesNovaAula = useSugestoes();
   const [arrasto, setArrasto] = useState(null); // { de, alvo }: aula arrastada e posição de inserção (1..N+1)
   const aplicar = (acao, ajuste) => salvarCicloEAjustarSemanas(items, c, acao, ajuste).then(async () => { const x = reparse(c, { path: c.path, name: c.name }, await invoke("read_note", { path: c.path })); setErro(""); setNovo(null); onChange(x); }).catch((e) => setErro(String(e.message ?? e)));
   const renomear = async (titulo) => {
@@ -61,7 +71,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   const linhaNova = (
     <div className="flex flex-wrap items-center gap-2 border-b bg-sel px-4 py-3">
       <span className="text-xs text-muted-foreground">Aula {novo?.pos}</span>
-      <input autoFocus value={novo?.texto ?? ""} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} placeholder="Conteúdo da nova aula (ex.: **Exercícios**. Livro p. 210)" aria-label="Conteúdo da nova aula"
+      <input ref={sugestoesNovaAula} autoFocus value={novo?.texto ?? ""} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} placeholder="Conteúdo da nova aula (ex.: **Exercícios**. Livro p. 210)" aria-label="Conteúdo da nova aula"
         onKeyDown={(e) => { if (e.key === "Enter") inserir(); if (e.key === "Escape") setNovo(null); }}
         className="h-9 min-w-0 flex-1 basis-60 rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary" />
       <button disabled={!novo?.texto?.trim()} onClick={inserir} className={PRINCIPAL}>Inserir</button>
@@ -82,7 +92,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
       <button onClick={onAno} className="mb-2 flex min-h-11 items-center text-sm text-muted-foreground">← Ciclos</button>
       <h1 className="font-serif text-2xl font-semibold leading-tight">{c.titulo}</h1>
       <div className="mb-4 mt-1 text-xs leading-relaxed text-muted-foreground">
-        {c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre · ciclo ${c.ciclo}` : "Fora de um ano (não está no Planejamento)"}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} aulas
+        {c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre · ciclo ${c.ciclo}` : "Fora de um ano (não está no Planejamento)"}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} {c.aulas.length === 1 ? "aula" : "aulas"}
       </div>
       <div className="mb-4 flex flex-wrap gap-1.5 text-xs">
         {contagem.map(({ f, n }) => <span key={f.id} className="rounded-lg border px-2 py-0.5"><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: f.cor }} />{f.nome} · {n}</span>)}
@@ -163,7 +173,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
         <div className="flex flex-wrap items-start gap-4">
           <header className="min-w-0 flex-1 basis-60">
             <h1 className="text-balance text-[2rem] font-semibold leading-tight">{onRename ? <Editavel label="Título do ciclo" valor={c.vazio ? "" : c.titulo} placeholder={c.titulo} onSave={renomear} inputClass="text-2xl font-semibold" /> : c.titulo}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{onde}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} aulas</p>
+            <p className="mt-1 text-sm text-muted-foreground">{onde}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} {c.aulas.length === 1 ? "aula" : "aulas"}</p>
           </header>
           <div className="flex flex-wrap items-center gap-2">
             {onEditar && <button type="button" onClick={onEditar} title="Editar o Markdown da nota" className={BOTAO}><Lapis aria-hidden className="h-4 w-4" />Editar</button>}
@@ -189,10 +199,10 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
                 </span>
                 <span className="flex min-w-0 items-center gap-2 text-xs"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: fase[a.fase].cor }} /><span className="truncate">{fase[a.fase].nome}</span></span>
                 <span className="min-w-0">
-                  <Editavel multi label={`Conteúdo da aula ${a.n}`} valor={a.texto} render={resumo} className="inline-block min-h-[1.25rem] min-w-[4rem] font-medium" onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
+                  <Editavel label={`Conteúdo da aula ${a.n}`} valor={a.texto} render={resumo} className="inline-block min-h-[1.25rem] min-w-[4rem] font-medium" onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
                   {nestaSemana.has(a.n) && <span className="ml-2 whitespace-nowrap rounded-lg bg-accent px-2 py-0.5 text-xs">nesta semana</span>}
                 </span>
-                <span className="min-w-0 text-xs"><Editavel multi label={`Recurso da aula ${a.n}`} valor={a.recurso} placeholder="" className="block min-h-[1.25rem]" render={(t) => <Recurso texto={t} items={items} onOpen={onOpen} />} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} /></span>
+                <span className="min-w-0 text-xs"><Editavel label={`Recurso da aula ${a.n}`} valor={a.recurso} placeholder="" className="block min-h-[1.25rem]" render={(t) => <Recurso texto={t} items={items} onOpen={onOpen} />} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} /></span>
                 <span className="flex justify-end gap-1">
                   <button title={`Inserir uma aula antes da ${a.n} (as seguintes deslocam)`} aria-label={`Inserir antes da aula ${a.n}`} onClick={() => setNovo({ pos: a.n, texto: "" })} className={ICONE}><InserirAntes aria-hidden className="h-4 w-4" /></button>
                   <button title={`Remover a aula ${a.n} (as seguintes sobem)`} aria-label={`Remover a aula ${a.n}`} onClick={() => { if (window.confirm(`Remover a aula ${a.n}?\n\n${resumo(a.texto)}`)) aplicar((t) => removerAula(t, a.n), { removida: a.n }); }} className={ICONE + " hover:text-err"}><Lixeira aria-hidden className="h-4 w-4" /></button>

@@ -93,11 +93,11 @@
 .aula-ed .cm-editor .cm-gutters { margin-left: 0; }
 .cm-editor .cm-gutters + .cm-content { padding-left: 0; }
 .cm-editor .cm-gutters + .cm-content > .cm-titulo, .cm-editor .cm-gutters + .cm-content > .cm-props { margin-left: calc(-1 * var(--larg-numeros)); }
-/* mesma folga e altura de linha dos títulos (1.7 × tamanho da fonte do título) e dos callouts */
-.cm-lineNumbers .cm-g-h1 { line-height: 3.91rem !important; }
-.cm-lineNumbers .cm-g-h2 { padding-top: 1.8rem !important; line-height: 2.55rem !important; }
-.cm-lineNumbers .cm-g-h3 { padding-top: 1rem !important; line-height: 2.295rem !important; }
-.cm-lineNumbers .cm-g-h4, .cm-lineNumbers .cm-g-h5, .cm-lineNumbers .cm-g-h6 { padding-top: .6rem !important; line-height: 1.785rem !important; }
+/* mesma folga e altura de linha dos títulos (1.25 × tamanho da fonte do título, como em .cm-h) e dos callouts */
+.cm-lineNumbers .cm-g-h1 { line-height: 2.875rem !important; }
+.cm-lineNumbers .cm-g-h2 { padding-top: 1.8rem !important; line-height: 1.875rem !important; }
+.cm-lineNumbers .cm-g-h3 { padding-top: 1rem !important; line-height: 1.6875rem !important; }
+.cm-lineNumbers .cm-g-h4, .cm-lineNumbers .cm-g-h5, .cm-lineNumbers .cm-g-h6 { padding-top: .6rem !important; line-height: 1.3125rem !important; }
 .cm-lineNumbers .cm-g-call-first { padding-top: 1.35rem !important; }
 .cm-strike, .cm-done { text-decoration: line-through; color: hsl(var(--muted-foreground)); }
 .cm-icode { font-family: var(--f-mono, 'JetBrains Mono Variable', monospace); font-size: .82em; background: hsl(var(--muted)); border: 1px solid hsl(var(--border)); padding: .05em .35em; border-radius: 5px; }
@@ -173,10 +173,14 @@
 .cm-table-wrap code { font-family: var(--f-mono, 'JetBrains Mono Variable', monospace); font-size: .85em; background: hsl(var(--muted)); padding: .05em .3em; border-radius: 4px; }
 
 /* ---------- barras de rolagem ---------- */
-* { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+/* A barra só aparece enquanto a área rola (ou com o mouse sobre ela) e some 1s depois: lib/rolagem.js marca data-rolando.
+   O espaço dela continua reservado, para o conteúdo não pular. As regras ::-webkit- valem só em WebViews sem scrollbar-color. */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+[data-rolando] { scrollbar-color: hsl(var(--muted-foreground) / .45) transparent; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 *::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+[data-rolando]::-webkit-scrollbar-thumb { background: hsl(var(--border)); background-clip: padding-box; }
 *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / .5); background-clip: padding-box; border: 2px solid transparent; }
 
 /* tabela editável */
@@ -288,6 +292,11 @@
 .cm-tooltip-autocomplete .cm-completionLabel { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .cm-tooltip-autocomplete .cm-completionDetail { flex: 1 1 0; min-width: 0; margin: 0 0 0 auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: hsl(var(--muted-foreground)); font-size: .75rem; font-style: normal; }
 .cm-tooltip-autocomplete .cm-completionMatchedText { text-decoration: none; font-weight: 700; color: hsl(var(--primary)); }
+
+/* A mesma lista fora do editor (células de tabela e campos do Ciclo, lib/sugestoesLink.js) */
+.sugestoes-link.cm-tooltip { position: fixed; z-index: 70; }
+.sugestoes-link > ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.sugestoes-link > ul > li { cursor: pointer; }
 
 /* introdução da aula (antes do primeiro ##): sem altura mínima nem respiro extra, para não afastar o Conteúdo */
 [data-sec="intro"] .aula-ed .cm-editor .cm-content { min-height: 0; }

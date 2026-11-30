@@ -2,6 +2,7 @@
 import { raizDe, raizBarra } from "@/lib/raiz";
 import JSZip from "jszip";
 import { invoke } from "@/lib/api";
+import { parseFm } from "@/lib/frontmatter";
 
 const sem = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -188,6 +189,48 @@ export function provaNota(b, sel, { turma, data, valor }, fontes) {
   const ps = (l) => l.map((p) => (p.linha ? "   " + "_".repeat(60) : p.rec ? "   " + p.t : p.b ? `**${p.t}**` : p.i ? `*${p.t}*` : p.t)).join("\n\n");
   return `---\ntipo: prova\nturma: "${turma}"\ndata: ${data}\nquestoes: [${[...sel].sort((x, y) => x - y).join(", ")}]\nvalor: ${valor}\n---\n# Prova ${turma} — ${data}\n\nBanco: [[${b.nome}]]\n\n${ps(paragrafos(b, sel, fontes))}\n\n## Gabarito (professor)\n\n${ps(gabarito(b, sel))}\n`;
 }
+// ---------- editar uma prova já salva ----------
+const CAMPOS_PROVA = ["tipo", "turma", "data", "questoes", "valor"];
+const corpoDaNota = (text) => text.replace(/\r\n/g, "\n").replace(/^---\n[\s\S]*?\n---\n?/, "");
+
+/** O que a nota `tipo: prova` guarda: banco citado, questões escolhidas, turma/data/valor e se a fonte dos textos entrou. */
+export function lerProvaNota(text) {
+  const fm = parseFm(text.replace(/\r\n/g, "\n")), get = (k) => fm.entries.find((e) => e.key === k);
+  const corpo = corpoDaNota(text), folha = corpo.split(/^## Gabarito/m)[0];
+  return {
+    banco: /^Banco:\s*\[\[([^\]|#]+)/m.exec(corpo)?.[1]?.trim() ?? null,
+    questoes: (get("questoes")?.items ?? []).map(Number).filter(Number.isFinite),
+    dados: { turma: get("turma")?.value ?? "", data: get("data")?.value ?? "", valor: get("valor")?.value ?? "" },
+    comFonte: /^\*[^*\n]+\*$/m.test(folha), // a fonte é o único parágrafo só em itálico
+  };
+}
+
+/** O texto da nota difere do que o app geraria com estes banco e seleção? (o título é ignorado: turma e data se editam à parte) */
+export function textoFoiMexido(text, b, fontes = {}) {
+  const p = lerProvaNota(text);
+  const limpo = (t) => corpoDaNota(t).replace(/^# Prova .*$/m, "").replace(/[ \t]+$/gm, "").replace(/\n{2,}/g, "\n\n").trim();
+  return limpo(text) !== limpo(provaNota(b, new Set(p.questoes), p.dados, fontes));
+}
+
+/** A nota com a seleção nova: texto e gabarito são refeitos; propriedades que não são da prova (tags…) ficam. */
+export function atualizarProva(text, b, sel, dados, fontes) {
+  const fm = parseFm(text.replace(/\r\n/g, "\n")), extras = [];
+  let manter = false;
+  for (const l of fm.has ? fm.lines.slice(1, fm.end) : []) {
+    const chave = /^([\w-]+):/.exec(l)?.[1];
+    if (chave) manter = !CAMPOS_PROVA.includes(chave);
+    if (manter) extras.push(l);
+  }
+  const nova = provaNota(b, sel, dados, fontes);
+  return extras.length ? nova.replace("\n---\n", () => `\n${extras.join("\n")}\n---\n`) : nova;
+}
+
+/** Fontes (autor, obra) dos textos-base do banco, por número do texto. */
+export async function fontesDoBanco(items, b) {
+  const l = await Promise.all(b.textos.map(async (t) => [t.n, await fonteDoTexto(items, t.titulo).catch(() => null)]));
+  return Object.fromEntries(l.filter((x) => x[1]));
+}
+
 export async function salvarProva(items, b, sel, dados, fontes) {
   const raiz = raizDe(items);
   try { await invoke("create_folder", { dir: `${raiz}/Acervo`, name: "Provas" }); } catch { /* já existe */ }

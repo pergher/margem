@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { IconPlus as Mais, IconFileText as Arquivo, IconEraser as Borracha, IconArrowRight as ArrowRight, IconHeartbeat as Saude } from "@tabler/icons-react";
 import { SeloAviso, IconeAviso } from "@/components/ui/Aviso";
 import { ACAO, BLOCO, LINHA_CLICAVEL, LINHA_BLOCO } from "@/components/ui/estilos";
-import { anosLetivos, lerCiclos } from "@/lib/ciclos";
+import { anosLetivos, anoPadrao, lerCiclos } from "@/lib/ciclos";
 import { lerSemanas, segundaDe, rotuloDe, situacaoAula, tituloSemana } from "@/lib/semana";
 import { listaCorrecoes, lerCorrecao, num } from "@/lib/correcao";
 import { lerRecentes, haQuanto, tipoDeRel } from "@/lib/recentes";
@@ -212,7 +212,7 @@ function useFechamento(items) {
     let vivo = true;
     (async () => {
       const { ciclos } = await lerCiclos(items), tri = triSugerido(ciclos, await lerSemanas(items).catch(() => []));
-      const d = await pendenciasDoFechamento(items, tri, { ano: String(anosLetivos(items).pop() ?? new Date().getFullYear()) });
+      const d = await pendenciasDoFechamento(items, tri, { ano: anoPadrao(items) });
       if (vivo) setR({ tri, total: d.total });
     })().catch(() => {});
     return () => { vivo = false; };

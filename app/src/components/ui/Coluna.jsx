@@ -1,11 +1,34 @@
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 // Telas com coluna lateral: o mesmo desenho em Semana, Planejamento, Produções, Diário e Fechamento.
+import { useState } from "react";
 import { itemColuna } from "@/components/ui/estilos";
+import { anoPadrao } from "@/lib/ciclos";
 import { corTurma } from "@/lib/cores";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 
 export function RotuloColuna({ children, depois }) {
   return <h2 className={cn("px-3 pb-1 text-xs font-normal text-muted-foreground", depois && "pt-4")}>{children}</h2>;
+}
+
+const SETA = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-30";
+
+/** Ano letivo das telas do ano: ‹ 2026 ›. `anos` em ordem crescente. */
+export function SeletorAno({ anos, atual, onSelect }) {
+  const lista = [...new Set([...anos, atual])].sort(), i = lista.indexOf(atual);
+  return (
+    <div role="group" aria-label="Ano letivo" className="flex shrink-0 items-center gap-1">
+      <button type="button" disabled={i <= 0} onClick={() => onSelect(lista[i - 1])} className={SETA} aria-label="Ano anterior"><IconChevronLeft aria-hidden className="h-4 w-4" /></button>
+      <strong className="flex-1 text-center text-sm font-semibold">{atual}</strong>
+      <button type="button" disabled={i >= lista.length - 1} onClick={() => onSelect(lista[i + 1])} className={SETA} aria-label="Próximo ano"><IconChevronRight aria-hidden className="h-4 w-4" /></button>
+    </div>
+  );
+}
+
+/** Ano escolhido numa tela: o que vem de fora (página Ano, que guarda um só para as cinco) ou um próprio. */
+export function useAnoLetivo(items, ano, onAno, inicial) {
+  const [local, setLocal] = useState(inicial ?? null);
+  return [ano ?? local ?? anoPadrao(items), onAno ?? setLocal];
 }
 
 /** "Todas" e uma linha por turma. `contar(turma)` é opcional ("" = todas). */

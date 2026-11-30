@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { anosLetivos, lerCiclos } from "@/lib/ciclos";
+import { anosLetivos, lerCiclos, itensDoAno } from "@/lib/ciclos";
 import { lerSemanas } from "@/lib/semana";
 import { TRIMESTRES, acrescentarItem, alternarItem, gravarFechamento, pendenciasDoFechamento, removerItem, triSugerido } from "@/lib/fechamento";
 import { abreviar, CATEGORIAS } from "@/lib/diario";
@@ -8,7 +8,7 @@ import { store } from "@/lib/store";
 import { Carregando, Erro, Estado, useToast } from "@/components/ui/estado";
 import { cn } from "@/lib/utils";
 import { useEhCompacto } from "@/lib/useCompacto";
-import { TelaComColuna, CabecalhoTela, RotuloColuna, FiltroTurmas } from "@/components/ui/Coluna";
+import { TelaComColuna, CabecalhoTela, RotuloColuna, FiltroTurmas, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
 import { ACAO, BLOCO, LINHA_BLOCO, LINHA_CLICAVEL, itemColuna } from "@/components/ui/estilos";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { IconeDoTipo } from "@/lib/tiposNota";
@@ -31,10 +31,10 @@ const Linha = ({ onClick, icone, children, direita }) => {
 const Turma = ({ t }) => t ? <span className="ml-3 inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: corTurma(t) }} />{t}</span> : null;
 
 /** Fechamento do trimestre: o que ainda está em aberto (automático) e uma lista própria. Só informa, nunca cobra. */
-export function FechamentoPage({ items, turmaGlobal = "", turmas = [], onTurma, caminho, onOpen, onCorrigir, onDiario, onRefresh }) {
+export function FechamentoPage({ items, ano: anoDeFora, onAno, turmaGlobal = "", turmas = [], onTurma, caminho, onOpen, onCorrigir, onDiario, onRefresh }) {
   const toast = useToast();
   const compacto = useEhCompacto(); // celular: só leitura
-  const ano = String(anosLetivos(items).pop() ?? new Date().getFullYear());
+  const [ano, setAno] = useAnoLetivo(items, anoDeFora, onAno);
   const [tri, setTri] = useState(() => store.get("fechamentoTri", 0));
   const [dados, setDados] = useState(null), [erro, setErro] = useState(""), [recarga, setRecarga] = useState(0);
   const [novo, setNovo] = useState("");
@@ -42,7 +42,7 @@ export function FechamentoPage({ items, turmaGlobal = "", turmas = [], onTurma, 
     let vivo = true;
     (async () => {
       let t = tri;
-      if (!t) { const { ciclos } = await lerCiclos(items); t = triSugerido(ciclos, await lerSemanas(items).catch(() => [])); }
+      if (!t) { const { ciclos } = await lerCiclos(items, ano); t = triSugerido(ciclos, await lerSemanas(itensDoAno(items, ano)).catch(() => [])); }
       const d = await pendenciasDoFechamento(items, t, { turma: turmaGlobal, ano });
       if (vivo) { setDados({ ...d, tri: t }); setErro(""); }
     })().catch((e) => vivo && setErro(String(e?.message ?? e)));
@@ -59,8 +59,11 @@ export function FechamentoPage({ items, turmaGlobal = "", turmas = [], onTurma, 
   const { correcoes, ciclos, diarios, reunioes, alertas, manuais, total } = dados;
   const diarioN = diarios.pendente + diarios.revisao;
 
+  const seletor = <SeletorAno anos={anosLetivos(items)} atual={ano} onSelect={setAno} />;
   const coluna = <>
-    <RotuloColuna>Trimestre</RotuloColuna>
+    <RotuloColuna>Ano letivo</RotuloColuna>
+    {seletor}
+    <RotuloColuna depois>Trimestre</RotuloColuna>
     {TRIMESTRES.map((t) => <button key={t} type="button" aria-pressed={dados.tri === t} onClick={() => escolher(t)} className={itemColuna(dados.tri === t)}>{t}º trimestre</button>)}
     <FiltroTurmas turmas={turmas} atual={turmaGlobal} onSelect={onTurma} depois />
   </>;
@@ -68,6 +71,7 @@ export function FechamentoPage({ items, turmaGlobal = "", turmas = [], onTurma, 
   return (
     <TelaComColuna rotulo="Filtros" coluna={coluna} caminho={caminho}>
       <CabecalhoTela titulo={`Fechamento do ${dados.tri}º trimestre`} resumo={total === 0 ? "Tudo em dia." : `${total} ${total === 1 ? "coisa em aberto" : "coisas em aberto"}${turmaGlobal ? ` na turma ${turmaGlobal}` : ""}.`} />
+      {compacto && <div className="mt-3 w-40">{seletor}</div>}
       {compacto && (
         <div role="group" aria-label="Trimestre" className="mt-3 flex gap-1.5">
           {TRIMESTRES.map((t) => <button key={t} aria-pressed={dados.tri === t} onClick={() => escolher(t)} className={cn("min-h-11 min-w-11 rounded-lg border px-3 text-sm", dados.tri === t && "bg-sel font-semibold text-primary")}>{t}º</button>)}

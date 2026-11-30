@@ -1,4 +1,4 @@
-// Ciclos são atemporais: notas de Acervo/Ciclos (nome = título, 16 aulas na tabela "## Aulas"). Quem os põe num ano é o
+// Ciclos são atemporais: notas de Acervo/Ciclos (nome = título, aulas na tabela "## Aulas"). Quem os põe num ano é o
 // Planejamento do Ano (Anos/AAAA/Planejamento AAAA.md, tabela "Ano | Trimestre | Ordem | Ciclo"), sem turma.
 // Ainda lê o formato antigo (Anos/AAAA/Planejamento/ATC - Título - PR.md) até o vault ser migrado (`vault ciclos`).
 import { raizDe, raizBarra } from "@/lib/raiz";
@@ -77,6 +77,14 @@ export const planejamentoDoAno = (items, ano) => items.find((i) => i.rel === `An
 
 /** Anos letivos que existem em `Anos/AAAA/`, em ordem crescente. */
 export const anosLetivos = (items) => [...new Set(items.map((i) => /^Anos\/(\d{4})\//.exec(i.rel)?.[1]).filter(Boolean))].sort();
+
+/** Ano que as telas do ano mostram sem ninguém escolher: o do calendário, se já tem pasta; senão o último que existe. */
+export function anoPadrao(items, hoje = new Date()) {
+  const anos = anosLetivos(items), calendario = String(hoje.getFullYear());
+  return !anos.length || anos.includes(calendario) ? calendario : anos[anos.length - 1];
+}
+/** O vault visto de um ano letivo: tudo o que é perene (Acervo…) mais só a pasta `Anos/<ano>/`. */
+export const itensDoAno = (items, ano) => items.filter((i) => !/^Anos\/\d{4}\//.test(i.rel) || i.rel.startsWith(`Anos/${ano}/`));
 
 /** Cria o ano letivo seguinte, vazio: Planejamento AAAA sem ciclos e, se vierem, as turmas do ano. Devolve o ano criado. */
 export async function criarProximoAno(items, { turmas = [], aulas } = {}) {
@@ -191,7 +199,12 @@ function editarTabela(text, fn) {
   while (a < linhas.length && !ehAula(linhas[a]) && !/^##\s/.test(linhas[a])) a++;
   let b = a;
   while (b < linhas.length && ehAula(linhas[b])) b++;
-  if (a === b) throw new Error("A tabela de aulas está vazia.");
+  if (a === b) { // tabela sem nenhuma aula (a única foi removida): as novas entram logo abaixo do separador
+    let sep = ini + 1;
+    while (sep < a && !/^\|[\s:|-]+$/.test(linhas[sep])) sep++;
+    if (sep >= a) throw new Error("O plano não tem a tabela de aulas.");
+    a = b = sep + 1;
+  }
   const novas = fn(linhas.slice(a, b)).map((l, i) => l.replace(/^\|(\s*)(\d+)(\s*)\|/, (_, x, velho, y) => {
     const larg = x.length + velho.length + y.length, n = String(i + 1);
     return "|" + x + n + " ".repeat(Math.max(1, larg - x.length - n.length)) + "|";
@@ -249,10 +262,9 @@ export async function salvarAulas(ciclo, acao) {
   return reparse(ciclo, { path: ciclo.path, name: ciclo.name }, await invoke("read_note", { path: ciclo.path }));
 }
 
-/** Modelo de um ciclo novo: 16 aulas em branco para preencher (a tabela `## Aulas` precisa existir para editar). */
+/** Modelo de um ciclo novo: uma aula em branco; as demais entram pelo botão "Aula" (a tabela `## Aulas` precisa existir para editar). */
 export function modeloCiclo() {
-  const linhas = Array.from({ length: 16 }, (_, i) => `| ${i + 1} |  |  |`).join("\n");
-  return `---\ntipo: ciclo\n---\n## Conteúdos\n\n- \n\n## Habilidades\n\n\n## Aulas\n\n| # | Conteúdo | Recurso |\n| --- | --- | --- |\n${linhas}\n`;
+  return `---\ntipo: ciclo\n---\n## Conteúdos\n\n- \n\n## Habilidades\n\n\n## Aulas\n\n| # | Conteúdo | Recurso |\n| --- | --- | --- |\n| 1 |  |  |\n`;
 }
 
 /** Cria `Acervo/Ciclos/<Título>.md` com o modelo; devolve o caminho (erro se já existir um com esse nome). */

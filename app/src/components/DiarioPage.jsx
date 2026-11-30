@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO, itemColuna } from "@/components/ui/estilos";
-import { TelaComColuna, CabecalhoTela, RotuloColuna, FiltroTurmas } from "@/components/ui/Coluna";
+import { TelaComColuna, CabecalhoTela, RotuloColuna, FiltroTurmas, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
+import { anosLetivos, itensDoAno } from "@/lib/ciclos";
 import { SeloAviso } from "@/components/ui/Aviso";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { IconClipboardCheck as ClipboardCheck, IconPencil as Pencil, IconPlus as Plus, IconSearch as Search, IconUserPlus as UserPlus, IconX as X } from "@tabler/icons-react";
@@ -27,12 +28,14 @@ const Grupo = ({ nome, children }) => (
   <div className="flex flex-wrap items-center gap-2"><span className="w-24 shrink-0 text-xs font-medium text-muted-foreground max-md:w-full">{nome}</span>{children}</div>
 );
 
-export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
+export function DiarioPage({ items, ano: anoDeFora, onAno, onOpen, onMarkdown, onRefresh, focoPath, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
   // focoPath: abre já filtrado pela nota de diário ou de aluno escolhida (visão personalizada da nota).
   const compacto = useEhCompacto(); // celular: consultar e registrar ocorrência (sem novo aluno, novo diário nem edição em Markdown)
   const foco = focoPath ? items.find((i) => i.path === focoPath) : null;
-  const diarios = useMemo(() => listarDiarios(items), [items]);
-  const alunos = useMemo(() => listarAlunos(items), [items]);
+  const [ano, setAno] = useAnoLetivo(items, anoDeFora, onAno, foco ? /^Anos\/(\d{4})\//.exec(foco.rel)?.[1] : undefined);
+  const doAno = useMemo(() => itensDoAno(items, ano), [items, ano]);
+  const diarios = useMemo(() => listarDiarios(doAno), [doAno]);
+  const alunos = useMemo(() => listarAlunos(doAno), [doAno]);
   const [semanas, setSemanas] = useState([]);
   const [regs, setRegs] = useState(null);
   const [recarga, setRecarga] = useState(0);
@@ -50,7 +53,7 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
   const [colunaAlunos, setColunaAlunos] = useState(null); // onde a aba Alunos desenha a lista dela, dentro da coluna
 
   useEffect(() => gravar("margem.diario.vista", vista), [vista]);
-  useEffect(() => { lerSemanas(items).then(setSemanas).catch(() => {}); }, [items]);
+  useEffect(() => { lerSemanas(doAno).then(setSemanas).catch(() => {}); }, [doAno]);
   useEffect(() => {
     if (!foco) return;
     if (/^Anos\/\d{4}\/Alunos\//.test(foco.rel)) { setAlunoFoco(foco.name); setTurmas([foco.rel.split("/")[3]]); setVista("alunos"); }
@@ -65,7 +68,9 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
     return () => { vivo = false; };
   }, [chave, recarga]);  
 
-  const ano = items.map((i) => /^Anos\/(\d{4})\//.exec(i.rel)?.[1]).filter(Boolean).sort().pop() ?? String(new Date().getFullYear());
+  // trocar de ano solta os filtros que eram do outro
+  const trocarAno = (a) => { limpar(); setAlunoFoco(""); setRegs(null); setAno(a); };
+  const seletor = !focoPath && <SeletorAno anos={anosLetivos(items)} atual={ano} onSelect={trocarAno} />;
   const todasTurmas = useMemo(() => [...new Set([...diarios.map((d) => d.turma), ...alunos.map((a) => a.turma), ...semanas.flatMap((s) => s.turmas.flatMap((t) => turmasDe(t.turma)))])].sort(), [diarios, alunos, semanas]);
   const mesesTodos = useMemo(() => [...new Set((regs ?? []).map((r) => r.mes).filter(Boolean))].sort().reverse(), [regs]);
   const algumFiltro = !!(q.trim() || turmas.length || meses.length || aprovar || soDiario);
@@ -113,8 +118,10 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
   const nDe = (teste) => (regs ?? []).filter((r) => r.tipo === "aula" && teste(r)).length;
   const nAlunos = new Set(alunos.map((a) => `${a.turma}|${a.name}`)).size;
   const filtrarTurma = onTurma ?? ((t) => setTurmas(t ? [t] : []));
-  const coluna = vista === "alunos" ? <div ref={setColunaAlunos} className="flex flex-col gap-1" /> : <>
-    <RotuloColuna>Mostrar</RotuloColuna>
+  const topo = seletor && <><RotuloColuna>Ano letivo</RotuloColuna>{seletor}</>;
+  const coluna = vista === "alunos" ? <>{topo}<div ref={setColunaAlunos} className={cn("flex flex-col gap-1", seletor && "pt-3")} /></> : <>
+    {topo}
+    <RotuloColuna depois={!!seletor}>Mostrar</RotuloColuna>
     <button type="button" aria-pressed={aprovar} onClick={() => setAprovar((v) => !v)} className={itemColuna(aprovar)}>
       <span className="min-w-0 flex-1 truncate">A aprovar</span><span className="text-xs font-normal text-muted-foreground">{nDe((r) => r.transcricao !== "aprovada") || ""}</span>
     </button>
@@ -139,6 +146,8 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
         {!compacto && vista === "aulas" && <button onClick={() => setDialogo("diario")} className={BOTAO}><Plus className="h-4 w-4" />Novo diário</button>}
         <button onClick={() => setDialogo("registrar")} className={cn(PRINCIPAL, compacto && "min-h-11 w-full")}><Plus className="h-4 w-4" />{compacto ? "Nova ocorrência" : "Registrar ocorrência"}</button>
       </CabecalhoTela>
+
+      {compacto && seletor && <div className="w-40">{seletor}</div>}
 
       {erro && <Estado tipo="err" className="text-sm">Erro: {erro} <button className="underline" onClick={() => setErro("")}>ok</button></Estado>}
 

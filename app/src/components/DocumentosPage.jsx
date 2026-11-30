@@ -46,7 +46,7 @@ const NOVOS = [
   { id: "gramatica", nome: "Nova gramática", dica: "Tópico de referência em Acervo/Gramática", Icone: BookMarked },
   { id: "texto", nome: "Novo texto", dica: "Ficha em Acervo/Textos", Icone: Quote },
   { id: "oficina", nome: "Nova oficina", dica: "Jogo ou dinâmica em Acervo/Oficinas", Icone: Gamepad2 },
-  { id: "ciclo", nome: "Novo ciclo", dica: "Sequência de 16 aulas, em Acervo/Ciclos", Icone: Repeat2 },
+  { id: "ciclo", nome: "Novo ciclo", dica: "Sequência de aulas, em Acervo/Ciclos", Icone: Repeat2 },
   { id: "banco", nome: "Novo banco de questões", dica: "Questões sobre textos-base, em Acervo/Questoes", Icone: FileText },
   { id: "prova", nome: "Montar prova", dica: "Escolhe questões de um banco e gera a folha", Icone: ClipboardList },
 ];

@@ -6,12 +6,13 @@ import { lerBanco, verificar, paragrafos, gabarito, docxBlob, imprimir, fonteDoT
 import { useConfigProva } from "@/lib/useConfigProva";
 import { useWidth } from "@/lib/useWidth";
 import { ResizeHandle } from "@/components/ResizeHandle";
+import { ProvaPage } from "@/components/ProvaPage";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 import { Estado, Carregando, Erro } from "@/components/ui/estado";
 
 /** Visão de uma nota `tipo: prova` (Acervo/Provas): a prova montada a partir do banco citado, com exportação e edição de turma/data/valor. */
-export function ProvaDaNota({ item, items, onOpen, tick }) {
+export function ProvaDaNota({ item, items, onOpen, onRefresh, onTexto, tick }) {
   const compacto = useEhCompacto(); // celular: só a prévia (sem exportar nem editar dados)
   const [wDados, setWDados] = useWidth("provanota.dados", 300);
   const [texto, setTexto] = useState(null);
@@ -19,7 +20,8 @@ export function ProvaDaNota({ item, items, onOpen, tick }) {
   const [erro, setErro] = useState("");
   const [fonte, setFonte] = useState(false);
   const [fontes, setFontes] = useState({});
-  const timer = useRef(null);
+  const timer = useRef(null), pendente = useRef(null); // texto ainda não gravado (turma, data, valor)
+  const [editando, setEditando] = useState(false);
   const { cfg } = useConfigProva(items);
   const limite = cfg?.limiteLinhas || LIMITE_PADRAO;
   definirLimite(limite);
@@ -58,9 +60,19 @@ export function ProvaDaNota({ item, items, onOpen, tick }) {
   const mudar = (k, valor) => {
     let t = setProp(texto, k, valor);
     if (k === "turma") t = t.replace(/^turma:.*$/m, `turma: "${valor.replace(/"/g, "")}"`); // turma é sempre texto
-    setTexto(t); clearTimeout(timer.current);
-    timer.current = setTimeout(() => invoke("save_note", { path: item.path, text: t }).catch((e) => setErro(String(e))), 600);
+    setTexto(t); clearTimeout(timer.current); pendente.current = t;
+    timer.current = setTimeout(descarregar, 600);
   };
+  const descarregar = async () => {
+    clearTimeout(timer.current);
+    const t = pendente.current; if (t == null) return;
+    pendente.current = null;
+    try { await invoke("save_note", { path: item.path, text: t }); onTexto?.(t); } catch (e) { setErro(String(e)); }
+  };
+  // grava o que estiver pendente antes de abrir a edição, para ela não ser sobrescrita depois
+  const editarQuestoes = async () => { await descarregar(); setEditando(true); };
+  if (editando && !compacto) return <ProvaPage items={items} onOpen={onOpen} onRefresh={onRefresh} onVoltar={() => setEditando(false)}
+    editar={{ path: item.path, nome: item.name, texto, banco: bancoItem.path }} onSalva={(t) => { setTexto(t); onTexto?.(t); setEditando(false); }} />;
   const campo = "mt-0.5 w-full rounded border bg-background px-2 py-1";
 
   return (
@@ -70,6 +82,7 @@ export function ProvaDaNota({ item, items, onOpen, tick }) {
         <span className="text-muted-foreground">banco: <button onClick={() => onOpen(bancoItem.path)} className="text-primary hover:underline">{bancoItem.name}</button></span>
         <div className="flex-1" />
         {!compacto && <>
+        <button onClick={editarQuestoes} className="rounded-md border border-primary px-3 py-1 text-primary hover:bg-accent">Editar questões</button>
         <button onClick={async () => baixar(arq("Prova"), await docxBlob(ps, opc))} className="rounded-md border px-3 py-1 hover:bg-accent">DOCX</button>
         <button onClick={() => imprimir(ps, "Prova", opc)} className="rounded-md border px-3 py-1 hover:bg-accent">PDF / imprimir</button>
         <button onClick={async () => baixar(arq("Gabarito"), await docxBlob(gabarito(b, sel)))} className="rounded-md border px-3 py-1 hover:bg-accent">Gabarito</button>
@@ -103,7 +116,7 @@ export function ProvaDaNota({ item, items, onOpen, tick }) {
             ))}
           </ul>
           <label className="mx-5 mt-3 flex items-center gap-2 text-xs"><input type="checkbox" checked={fonte} onChange={(e) => setFonte(e.target.checked)} />incluir a fonte dos textos</label>
-          <p className="mx-5 mt-3 text-xs text-muted-foreground">As questões vêm da lista <code>questoes</code> do frontmatter, lidas no banco citado. Para trocar questões, monte a prova de novo em “Montar prova”.</p>
+          <p className="mx-5 mt-3 text-xs text-muted-foreground">As questões vêm da lista <code>questoes</code> do frontmatter, lidas no banco citado. Para trocá-las, use “Editar questões”.</p>
           <div className="mt-auto border-t px-5 py-3.5 text-xs text-muted-foreground">{sel.size} {sel.size === 1 ? "questão" : "questões"}</div>
         </aside>}
       </div>

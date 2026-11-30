@@ -4,8 +4,7 @@ import { MESES_NOMES, listarRubricas, alunosDaTurma, criarCorrecao } from "@/lib
 const campo = "mt-1 w-full rounded border bg-background px-2 py-1.5 text-sm";
 
 /** "Nova correção": atividade, turma, mês, rubrica e alunos; cria o lote e abre a tela de correção. */
-export function NovaCorrecaoDialog({ items, turmas, turmaInicial, onClose, onCriada }) {
-  const ano = String(new Date().getFullYear());
+export function NovaCorrecaoDialog({ items, ano = String(new Date().getFullYear()), turmas, turmaInicial, onClose, onCriada }) {
   const rubricas = useMemo(() => listarRubricas(items), [items]);
   const [d, setD] = useState({ atividade: "", turma: turmaInicial || turmas[0] || "", mes: MESES_NOMES[new Date().getMonth()], rubrica: rubricas[0]?.path ?? "", enunciado: "" });
   const [alunos, setAlunos] = useState("");

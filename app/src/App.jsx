@@ -436,7 +436,7 @@ export default function App() {
             : <LeituraTexto key={current} {...comum} onAtividade={compacto ? null : () => { setTextoAtiv(current); irMontarProva(); }} />;
         })()}
         {personalizada && visao.id === "semana" && <SemanaPage items={items} onOpen={open} onRefresh={refresh} focoPath={current} />}
-        {personalizada && visao.id === "prova" && <ProvaDaNota item={items.find((i) => i.path === current)} items={items} onOpen={open} tick={verTick} />}
+        {personalizada && visao.id === "prova" && <ProvaDaNota key={current} item={items.find((i) => i.path === current)} items={items} onOpen={open} onRefresh={refresh} onTexto={sincronizarTexto} tick={verTick} />}
         {personalizada && (visao.id === "diario" || visao.id === "aluno") && <DiarioPage items={items} onOpen={open} onMarkdown={abrirMarkdown} onRefresh={refresh} focoPath={current} />}
         {personalizada && visao.id === "aula" && <AulaDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} onGramatica={setGramAberta} textoInicial={ed.current?.getText()} numeros={numeros} onRename={renomearNota}
           tela={aulaNova ? {

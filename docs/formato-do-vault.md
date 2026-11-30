@@ -124,7 +124,7 @@ Escola/
 ├── _sistema/        CLAUDE.md, templates, rubricas, codigos (taxonomia), BNCC e CBTC
 ├── Acervo/          perene: serve em qualquer ano
 │   ├── Aulas/<assunto>/
-│   ├── Ciclos/      ciclos atemporais: 16 aulas, nome = título (sem ano, trimestre nem turma)
+│   ├── Ciclos/      ciclos atemporais: sequência de aulas, nome = título (sem ano, trimestre nem turma)
 │   ├── Gramática/   referência por tópico (regra, exemplos, dúvidas), atemporal
 │   ├── Textos/      fichas de texto
 │   ├── Questoes/    bancos de questões
@@ -189,7 +189,7 @@ A tela **Recursos** (antes "Questões") reúne o que a aula usa e que mora no Ac
 
 ## Ciclos e Planejamento do Ano (decisão de 2026-11-14)
 
-- **Ciclo** = conjunto de 16 aulas (gêneros textuais e conteúdos da língua), atemporal como a Aula: `Acervo/Ciclos/<Título>.md`, `tipo: ciclo`, nome só com o título. Não tem ano, trimestre, ordem nem turma. Um Projeto de escrita também pode ser um ciclo.
+- **Ciclo** = sequência de aulas (gêneros textuais e conteúdos da língua), atemporal como a Aula: `Acervo/Ciclos/<Título>.md`, `tipo: ciclo`, nome só com o título. Não tem ano, trimestre, ordem nem turma. Um Projeto de escrita também pode ser um ciclo.
 - **Planejamento do Ano** = plano anual que contém os ciclos: `Anos/AAAA/Planejamento AAAA.md`, `tipo: planejamento`, `ano_letivo: AAAA`, tabela `Ano | Trimestre | Ordem | Ciclo` (`| 6 | 2 | 1 | [[Crase]] |`). É ele quem põe o ciclo num ano; a turma só entra quando as aulas do ciclo vão para as semanas.
 - A tela **Ano e ciclos** lê essa tabela; os ciclos de `Acervo/Ciclos` que nenhum Planejamento usa aparecem em "Fora de um ano", com o botão Incluir.
 - Migração do formato antigo (`Anos/AAAA/Planejamento/ATC - Título - PR.md`): `vault ciclos <pasta>` simula; `--aplicar` move os ciclos, tira `ano/trimestre/ciclo` do frontmatter (guarda o sufixo PR/PT/TG em `sufixo`), reescreve os `[[links]]` e cria o Planejamento do Ano. Título repetido ganha o sufixo ou o código; ciclo sem título vira `Ciclo NNN`. O app ainda lê o formato antigo enquanto o vault não for migrado.

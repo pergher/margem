@@ -4,7 +4,7 @@
 import { invoke } from "@/lib/api";
 import { raizDe } from "@/lib/raiz";
 import { listaCorrecoes, lerCorrecao, num } from "@/lib/correcao";
-import { lerCiclos, progressoDoCiclo } from "@/lib/ciclos";
+import { lerCiclos, progressoDoCiclo, itensDoAno } from "@/lib/ciclos";
 import { lerSemanas } from "@/lib/semana";
 import { listarDiarios, lerMeta, reunioesEmAberto, alunosEmAlerta } from "@/lib/diario";
 import { alternar } from "@/lib/caixa";
@@ -114,7 +114,9 @@ export async function diariosEmAberto(items, { turma = "" } = {}) {
 }
 
 /** Tudo junto, já filtrado por turma. `total` conta o que está em aberto (para a linha discreta do Hoje). */
-export async function pendenciasDoFechamento(items, tri, { turma = "", ano = String(new Date().getFullYear()) } = {}) {
+export async function pendenciasDoFechamento(todos, tri, { turma = "", ano: anoPedido } = {}) {
+  const ano = anoPedido ?? String(new Date().getFullYear());
+  const items = anoPedido ? itensDoAno(todos, anoPedido) : todos; // com ano pedido, só o que é dele
   const [correcoes, ciclos, diarios, reunioes, alertas, texto] = await Promise.all([
     correcoesEmAberto(items, { turma }), ciclosEmAberto(items, tri, { turma }), diariosEmAberto(items, { turma }),
     reunioesEmAberto(items).then((l) => l.filter((r) => !turma || r.turma === turma)).catch(() => []),

@@ -1,14 +1,14 @@
-import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconCircleCheck as CircleCheck, IconGripVertical as Grip, IconPlus as Plus, IconTrash as Trash } from "@tabler/icons-react";
+import { IconCircleCheck as CircleCheck, IconGripVertical as Grip, IconPlus as Plus, IconTrash as Trash } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PlanejarCicloDialog } from "@/components/PlanejarCicloDialog";
-import { FASES, anosLetivos, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
+import { FASES, anosLetivos, itensDoAno, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
 import { lerSemanas, segundaDe } from "@/lib/semana";
 import { DefinirTurmas } from "@/components/DefinirTurmas";
 import { lerTurmas, gravarTurmas, turmasDeTexto, sugerirTurmasDoProximoAno, AULAS_PADRAO } from "@/lib/turmas";
 import { corTurma } from "@/lib/cores";
 import { Estado, Carregando, Erro, Vazio } from "@/components/ui/estado";
 import { useEhCompacto } from "@/lib/useCompacto";
-import { TelaComColuna, CabecalhoTela, RotuloColuna, FiltroTurmas } from "@/components/ui/Coluna";
+import { TelaComColuna, CabecalhoTela, RotuloColuna, FiltroTurmas, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
 import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO, itemColuna } from "@/components/ui/estilos";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { IconeDoTipo } from "@/lib/tiposNota";
@@ -43,7 +43,7 @@ function Aulas({ aulas, semana }) {
 
 const seriesDe = (ts) => ts.map((t) => Number(t[0])).filter((n) => n >= 6 && n <= 9);
 let ultimo = null; // última leitura: a tela reaparece na hora e é atualizada por baixo
-const resumoDoCiclo = (c) => `${c.aulas.length ? `${c.aulas.length} aulas` : "sem tabela de aulas"}${c.habilidades.length ? ` · ${c.habilidades.join(", ")}` : " · sem habilidade"}`;
+const resumoDoCiclo = (c) => `${c.aulas.length ? `${c.aulas.length} ${c.aulas.length === 1 ? "aula" : "aulas"}` : "sem tabela de aulas"}${c.habilidades.length ? ` · ${c.habilidades.join(", ")}` : " · sem habilidade"}`;
 const SELECT = "h-9 rounded-lg border bg-background px-2 text-sm";
 
 function LinhaFora({ c, onCiclo, onIncluir, fixo = false }) {
@@ -66,7 +66,7 @@ function LinhaFora({ c, onCiclo, onIncluir, fixo = false }) {
   );
 }
 
-export function AnoPage({ items, onOpen, onCiclo, onRefresh, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
+export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefresh, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
   const compacto = useEhCompacto(); // celular: só leitura (sem incluir, tirar, arrastar nem criar)
   const [plan, setPlan] = useState(false);
   const [dados, setDados] = useState(ultimo);
@@ -78,30 +78,23 @@ export function AnoPage({ items, onOpen, onCiclo, onRefresh, turmaGlobal, onTurm
   const [alvo, setAlvo] = useState(null); // onde vai cair: "path" de uma linha (entra antes dela) ou "fim:ano:tri"
   const [incl, setIncl] = useState(null); // turma para a qual se está incluindo planejamento
   const [novo, setNovo] = useState(null); // diálogo "Criar próximo ano": { txt (turmas), aulas }
-  const [anoSel, setAnoSel] = useState(null); // ano letivo mostrado (independente da Semana); null = o mais recente
+  const [anoSel, setAnoSel] = useAnoLetivo(items, anoDeFora, onAno);
   useEffect(() => { lerCiclos(items, anoSel).then(async (c) => {
-    const [semanas, cfg] = await Promise.all([lerSemanas(items).catch(() => []), lerTurmas(items, c.anoLetivo ?? String(new Date().getFullYear())).catch(() => ({ turmas: [] }))]);
+    const [semanas, cfg] = await Promise.all([lerSemanas(itensDoAno(items, c.anoLetivo)).catch(() => []), lerTurmas(items, c.anoLetivo ?? String(new Date().getFullYear())).catch(() => ({ turmas: [] }))]);
     ultimo = { ...c, semanas, turmasCfg: cfg.turmas, aulasCfg: cfg.aulas }; setDados(ultimo);
   }).catch((e) => setErro(String(e))); }, [items, tick, anoSel]);
 
   if (erro) return <Erro>Erro: {erro}</Erro>;
   if (!dados) return <Carregando>Lendo os planos…</Carregando>;
   const { anoLetivo, ciclos } = dados;
-  const anosTodos = anosLetivos(items), idxAno = anosTodos.indexOf(anoLetivo), ehUltimoAno = idxAno === anosTodos.length - 1;
+  const anosTodos = anosLetivos(items), ehUltimoAno = anosTodos.indexOf(anoLetivo) === anosTodos.length - 1;
   const abrirNovoAno = async () => {
     const cfg = await lerTurmas(items, anoLetivo).catch(() => ({ turmas: [], aulas: AULAS_PADRAO }));
     const base = cfg.turmas.length ? cfg.turmas : [...new Set((dados.semanas ?? []).flatMap((sm) => sm.turmas.map((t) => t.turma)))].sort();
     setNovo({ txt: sugerirTurmasDoProximoAno(base).join(", "), aulas: cfg.aulas });
   };
   const novoAno = async () => { try { const n = await criarProximoAno(items, { turmas: turmasDeTexto(novo.txt), aulas: novo.aulas }); setNovo(null); setAnoSel(n); setFiltro(""); onRefresh?.(); setTick((t) => t + 1); } catch (e) { setErro(String(e?.message ?? e)); } };
-  const irAno = (i) => { setAnoSel(anosTodos[i]); filtrar(""); };
-  const navAno = (
-    <div className="flex items-center gap-1">
-      <button disabled={idxAno <= 0} onClick={() => irAno(idxAno - 1)} className={SETA} aria-label="Ano anterior"><ChevronLeft className="h-4 w-4" /></button>
-      <strong className="flex-1 text-center text-sm font-semibold">{anoLetivo}</strong>
-      <button disabled={ehUltimoAno} onClick={() => irAno(idxAno + 1)} className={SETA} aria-label="Próximo ano"><ChevronRight className="h-4 w-4" /></button>
-    </div>
-  );
+  const navAno = <SeletorAno anos={anosTodos} atual={anoLetivo ?? anoSel} onSelect={(a) => { setAnoSel(a); filtrar(""); }} />;
   const dialogoAno = novo && (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={() => setNovo(null)}>
       <div role="dialog" aria-label={`Criar ${Number(anoLetivo) + 1}`} className="w-[min(520px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>

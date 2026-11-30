@@ -8,7 +8,8 @@ import { Carregando } from "@/components/ui/estado";
 import { NovaCorrecaoDialog } from "@/components/NovaCorrecaoDialog";
 import { IconPlus as Plus } from "@tabler/icons-react";
 import { useEhCompacto } from "@/lib/useCompacto";
-import { FiltroTurmas } from "@/components/ui/Coluna";
+import { FiltroTurmas, RotuloColuna, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
+import { anosLetivos } from "@/lib/ciclos";
 import { ACAO } from "@/components/ui/estilos";
 import { SeloAviso } from "@/components/ui/Aviso";
 
@@ -24,10 +25,11 @@ function BotaoAcao({ x, onClick, className = "" }) {
 }
 
 /** Correção: os lotes (uma pasta por atividade e turma), no explorador comum; daqui abre-se a tela de correção ou o arquivo. */
-export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, onTurma, onOpen, onRename, onDelete, turmaGlobal, onFiltrarTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
+export function CorrecoesPage({ items, ano: anoDeFora, onAno, turmasAno = [], onRefresh, onCorrigir, onTurma, onOpen, onRename, onDelete, turmaGlobal, onFiltrarTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
   const compacto = useEhCompacto(); // celular: só o andamento de cada lote (a correção pede o computador)
   const [listaTodas, setLista] = useState(undefined);
   const [nova, setNova] = useState(false);
+  const [ano, setAno] = useAnoLetivo(items, anoDeFora, onAno);
   useEffect(() => {
     let vivo = true;
     Promise.all(listaCorrecoes(items).map((it) => lerCorrecao(it).then((d) => ({ it, d })).catch(() => null)))
@@ -44,20 +46,22 @@ export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, on
     return () => { vivo = false; };
   }, [items]);
   if (listaTodas === undefined) return <Carregando>Lendo as produções…</Carregando>;
-  const lista = turmaGlobal ? listaTodas.filter((x) => x.turma === turmaGlobal) : listaTodas;
+  const doAno = listaTodas.filter((x) => x.letivo === ano);
+  const lista = turmaGlobal ? doAno.filter((x) => x.turma === turmaGlobal) : doAno;
+  const seletor = <SeletorAno anos={anosLetivos(items)} atual={ano} onSelect={setAno} />;
 
   const turmas = [...new Set(lista.map((x) => x.turma).filter(Boolean))].sort();
   const meses = [...new Set(lista.map((x) => x.mes).filter(Boolean))].sort((a, b) => MESES.indexOf(a.toLowerCase()) - MESES.indexOf(b.toLowerCase()));
-  const letivos = [...new Set(lista.map((x) => x.letivo))].sort().reverse();
   const pend = lista.filter((x) => !x.feita).length;
   const pct = (x) => (x.total ? (x.feitas / x.total) * 100 : 0);
 
-  const turmasNova = turmasAno.length ? turmasAno : [...new Set(listaTodas.map((x) => x.turma).filter(Boolean))].sort();
+  const turmasNova = turmasAno.length ? turmasAno : [...new Set(doAno.map((x) => x.turma).filter(Boolean))].sort();
   return (<>
-    {nova && <NovaCorrecaoDialog items={items} turmas={turmasNova} turmaInicial={turmaGlobal} onClose={() => setNova(false)} onCriada={(p) => { setNova(false); onRefresh?.(); onCorrigir(p); }} />}
+    {compacto && <div className="w-40 shrink-0 px-4 pt-3">{seletor}</div>}
+    {nova && <NovaCorrecaoDialog items={items} ano={ano} turmas={turmasNova} turmaInicial={turmaGlobal} onClose={() => setNova(false)} onCriada={(p) => { setNova(false); onRefresh?.(); onCorrigir(p); }} />}
     <Explorador
       lateral caminho={caminho} descricao={(x) => (x.aprovada ? null : <SeloAviso icone>Transcrição a aprovar</SeloAviso>)}
-      colunaTopo={onFiltrarTurma && <FiltroTurmas turmas={turmasNova} atual={turmaGlobal} onSelect={onFiltrarTurma} />}
+      colunaTopo={<><RotuloColuna>Ano letivo</RotuloColuna>{seletor}{onFiltrarTurma && <FiltroTurmas turmas={turmasNova} atual={turmaGlobal} onSelect={onFiltrarTurma} depois />}</>}
       botoes={<button onClick={() => setNova(true)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90"><Plus className="h-4 w-4" />Nova correção</button>}
       chave="correcoes" titulo="Produções" unidade={["lote", "lotes"]} buscaDica="Buscar por atividade, turma ou mês…"
       subtitulo={<>{pend} a corrigir · {lista.length - pend} já corrigidas</>}
@@ -66,7 +70,6 @@ export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, on
         { id: "sit", nome: "Situação", opcoes: SITUACOES, de: (x) => [x.feita ? "feita" : "pendente"] },
         ...(turmaGlobal === undefined && turmas.length > 1 ? [{ id: "turma", nome: "Turma", opcoes: turmas.map((t) => ({ id: t, nome: `Turma ${t}`, cor: corTurma(t) })), de: (x) => [x.turma] }] : []),
         ...(meses.length > 1 ? [{ id: "mes", nome: "Mês", opcoes: meses.map((m) => ({ id: m, nome: m })), de: (x) => [x.mes] }] : []),
-        ...(letivos.length > 1 ? [{ id: "letivo", nome: "Ano letivo", opcoes: letivos.map((l) => ({ id: l, nome: l })), de: (x) => [x.letivo] }] : []),
       ]}
       alternadores={[{ id: "aprovar", nome: "Transcrição a aprovar", Icone: ClipboardCheck, teste: (x) => !x.aprovada }]}
       ordens={[
@@ -100,7 +103,7 @@ export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, on
       ]}
       menuExtra={(x) => [{ nome: rotuloAcao(x), Icone: ClipboardCheck, fazer: () => onCorrigir(x.path) }, { nome: "Resumo da turma", Icone: ChartColumn, fazer: () => onTurma(x.path) }, { nome: "Abrir arquivo", Icone: ClipboardCheck, fazer: () => onOpen(x.path) }]}
       onOpen={(x) => { if (!compacto) onTurma(x.path); }} onRename={onRename} onDelete={onDelete} onAtualizar={onRefresh}
-      vazio={{ titulo: "Nenhuma correção ainda", texto: "Use “Nova correção” para começar: os lotes ficam em Anos/AAAA/Correcoes.", acao: compacto ? undefined : { rotulo: "Nova correção", onClick: () => setNova(true) } }}
+      vazio={{ titulo: `Nenhuma correção em ${ano}`, texto: "Use “Nova correção” para começar: os lotes ficam em Anos/AAAA/Correcoes.", acao: compacto ? undefined : { rotulo: "Nova correção", onClick: () => setNova(true) } }}
     />
   </>);
 }

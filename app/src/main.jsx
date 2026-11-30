@@ -22,6 +22,8 @@ import { ToastProvider } from "@/components/ui/estado";
 import { aplicarTema, aplicarEstiloCallout, lerTemas } from "./lib/temas";
 import { aplicarFonte, fonteSalva } from "./lib/fontes";
 import { aplicarForma } from "./lib/forma";
+import { esconderBarrasParadas } from "./lib/rolagem";
+esconderBarrasParadas();
 // Evita o "flash" do tema errado antes do React montar.
 try { const t = lerTemas(); aplicarTema(t.claro, t.escuro, JSON.parse(localStorage.getItem("tema") || '"light"') === "dark"); } catch { /* tema padrão */ }
 try { aplicarFonte(fonteSalva(), JSON.parse(localStorage.getItem("tamanhoTexto") || "17")); } catch { /* padrão */ }

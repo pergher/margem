@@ -9,11 +9,11 @@ const tipo = (id) => TIPOS_NOTA[id].Icone;
 const GRUPOS = [
   [{ id: "hoje", nome: "Hoje", Icone: IconHome, dica: "O dia: próximas aulas, correção em curso e documentos recentes" }],
   [
+    { id: "documentos", nome: "Documentos", Icone: IconLibrary, dica: "Toda a pasta Acervo: questões, oficinas, provas…" },
     { id: "documentos:aula", nome: "Aulas", Icone: tipo("aula"), dica: "Documentos, só aulas" },
     { id: "documentos:gramatica", nome: "Gramática", Icone: tipo("gramatica"), dica: "Documentos, só gramática" },
     { id: "documentos:texto", nome: "Textos", Icone: tipo("texto"), dica: "Documentos, só textos" },
     { id: "documentos:ciclo", nome: "Ciclos", Icone: tipo("ciclo"), dica: "Documentos, só ciclos" },
-    { id: "documentos", nome: "Documentos", Icone: IconLibrary, dica: "Toda a pasta Acervo: questões, oficinas, provas…" },
   ],
   [
     { id: "ano:semana", nome: "Semana", Icone: tipo("semana"), dica: "As aulas da semana, turma por turma" },

@@ -150,3 +150,21 @@ describe("nomeComTitulo", () => {
     expect(C.nomeComTitulo({ legado: true, ano: 7, tri: 1, ciclo: 2, sufixo: "PR" }, "Conto")).toBe("712 - Conto - PR");
   });
 });
+
+describe("ciclo novo e ano letivo", () => {
+  it("começa com uma aula só; dá para removê-la e inserir de novo", () => {
+    const m = C.modeloCiclo();
+    expect(C.parseCiclo({ name: "X", rel: "Acervo/Ciclos/X.md", path: "x" }, m).aulas).toHaveLength(1);
+    const vazio = C.removerAula(m, 1);
+    expect(C.parseCiclo({ name: "X", rel: "Acervo/Ciclos/X.md", path: "x" }, vazio).aulas).toHaveLength(0);
+    const de_novo = C.inserirAula(vazio, 1, "Crase");
+    expect(de_novo).toContain("| --- | --- | --- |\n| 1 | Crase |  |");
+  });
+  it("itensDoAno mantém o Acervo e só a pasta do ano; anoPadrao prefere o do calendário", () => {
+    const items = ["Acervo/Aulas/a.md", "Anos/2025/x.md", "Anos/2026/y.md", "Anos/2027/z.md"].map((rel) => ({ rel }));
+    expect(C.itensDoAno(items, "2026").map((i) => i.rel)).toEqual(["Acervo/Aulas/a.md", "Anos/2026/y.md"]);
+    expect(C.anoPadrao(items, new Date(2026, 10, 30))).toBe("2026");
+    expect(C.anoPadrao(items.slice(0, 2), new Date(2027, 0, 5))).toBe("2025");
+    expect(C.anoPadrao([], new Date(2027, 0, 5))).toBe("2027");
+  });
+});

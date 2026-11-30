@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { ACAO, BLOCO, itemColuna } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconPlus as Plus, IconX as X, IconArrowBarToUp as ArrowUpToLine } from "@tabler/icons-react";
-import { FASES, lerCiclos } from "@/lib/ciclos";
+import { FASES, lerCiclos, anosLetivos, itensDoAno } from "@/lib/ciclos";
+import { SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
 import { SITUACOES, situacaoAula, lerSemana, lerSemanas, semanaNova, importarLegado, cicloDaTurma, proximasDoCiclo, criarSemana, proximaSegunda, segundaDe, rotuloDe, nomeSemana, removerAulaSemana, adicionarAvulsa, promoverAvulsa, adicionarDoCiclo, tituloSemana } from "@/lib/semana";
 import { corTurma } from "@/lib/cores";
 import { lerTurmas, gravarTurmas } from "@/lib/turmas";
@@ -21,21 +22,24 @@ const nomes = (r) => [...r.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
 /** Semana: por turma, N espaços (4 por padrão). Cada espaço recebe uma aula do ciclo (com sugestões) ou um texto livre. */
 // Última leitura: ao voltar para a tela ela aparece na hora (sem "Lendo…") e é atualizada por baixo.
 let ultima = null;
-export function SemanaPage({ items, onOpen, onRefresh, focoPath, turmaGlobal, onTurma, caminho }) { // turmaGlobal/onTurma: filtro guardado pela página Ano ("" = todas); sem eles, a tela tem o seu
+export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, focoPath, turmaGlobal, onTurma, caminho }) { // turmaGlobal/onTurma: filtro guardado pela página Ano ("" = todas); sem eles, a tela tem o seu
   const compacto = useEhCompacto();
-  const [dados, setDados] = useState(focoPath ? undefined : ultima?.dados); // { semanas, legado, ciclos, ano, cfg }
-  const [idx, setIdx] = useState(focoPath ? -1 : ultima?.idx ?? -1);
+  const anoDaNota = focoPath ? /^Anos\/(\d{4})\//.exec(items.find((i) => i.path === focoPath)?.rel ?? "")?.[1] : undefined;
+  const [anoSel, setAnoSel] = useAnoLetivo(items, anoDeFora, onAno, anoDaNota);
+  const lembrada = !focoPath && ultima?.dados.ano === anoSel ? ultima : null;
+  const [dados, setDados] = useState(lembrada?.dados); // { semanas, legado, ciclos, ano, cfg }
+  const [idx, setIdx] = useState(lembrada?.idx ?? -1);
   const [erro, setErro] = useState("");
   const [filtroLocal, setFiltro] = useState(""); // "" = todas as turmas
   const filtro = turmaGlobal ?? filtroLocal, filtrar = onTurma ?? setFiltro;
-  // O ano da Semana é o do calendário (independe da tela Ano): na virada passa sozinho a usar as turmas do ano novo.
-  const carregar = (irParaUltima) => lerCiclos(items, String(new Date().getFullYear())).then(async (c) => {
-    const ano = c.anoLetivo;
-    const [semanas, legado, cfg] = await Promise.all([lerSemanas(items), lerSemana(items).catch(() => null), lerTurmas(items, ano)]);
+  // Só as semanas do ano escolhido: num ano novo os ciclos recomeçam.
+  const carregar = (irParaUltima) => lerCiclos(items, anoSel).then(async (c) => {
+    const ano = c.anoLetivo, doAno = itensDoAno(items, ano);
+    const [semanas, legado, cfg] = await Promise.all([lerSemanas(doAno), lerSemana(doAno).catch(() => null), lerTurmas(items, ano)]);
     setDados({ semanas, legado, ciclos: c.ciclos, ano, cfg });
     setIdx((i) => { const f = focoPath ? semanas.findIndex((x) => x.path === focoPath) : -1; return f >= 0 ? f : irParaUltima || i < 0 || i >= semanas.length ? semanas.length - 1 : i; });
   }).catch((e) => setErro(String(e)));
-  useEffect(() => { carregar(false); }, [items, focoPath]);
+  useEffect(() => { carregar(false); }, [items, focoPath, anoSel]);
   useEffect(() => { if (dados && !focoPath) ultima = { dados, idx }; }, [dados, idx, focoPath]);
   const existe = (n) => items.find((i) => i.name.toLowerCase() === n.toLowerCase());
   const falha = (e) => setErro(String(e?.message ?? e));
@@ -44,6 +48,11 @@ export function SemanaPage({ items, onOpen, onRefresh, focoPath, turmaGlobal, on
   if (dados === undefined) return <Carregando>Lendo a semana…</Carregando>;
 
   const { semanas, legado, ciclos, ano, cfg } = dados;
+  const trocarAno = (a) => { setIdx(-1); setDados(undefined); setAnoSel(a); };
+  const seletor = !focoPath && <SeletorAno anos={anosLetivos(items)} atual={ano} onSelect={trocarAno} />;
+  // Semanas novas só no ano em curso (o do calendário ou, enquanto ele não tem pasta, o último): nos outros anos é consulta.
+  const calendario = String(segundaDe().getFullYear());
+  const emCurso = ano === calendario || (ano < calendario && ano === anosLetivos(items).pop());
   // Turmas: as do arquivo do ano; sem ele, as que já aparecem nas semanas.
   const turmasSemana = [...new Set(semanas.flatMap((s) => s.turmas.map((t) => t.turma)))].sort();
   const turmas = cfg.turmas.length ? cfg.turmas : turmasSemana;
@@ -52,20 +61,22 @@ export function SemanaPage({ items, onOpen, onRefresh, focoPath, turmaGlobal, on
   const nova = async (seg = proximaSegunda(semanas)) => {
     try {
       await criarSemana(items, { ano: String(seg.getFullYear()), seg, rotulo: rotuloDe(seg), turmas: semanaNova({ semanas, turmas }) });
-      setIdx(-1); await onRefresh(); // items muda e a tela recarrega na última semana
+      setIdx(-1); if (String(seg.getFullYear()) !== ano) setAnoSel(String(seg.getFullYear())); await onRefresh(); // items muda e a tela recarrega na última semana
     } catch (e) { falha(e); }
   };
 
+  if (!turmas.length && !emCurso) return <div className="p-8">{seletor && <div className="mb-4 w-40">{seletor}</div>}<p className="text-sm text-muted-foreground">Não há semanas nem turmas em {ano}.</p></div>;
   if (!turmas.length) return <DefinirTurmas ano={ano} onOk={(lista) => mexer(async () => { await gravarTurmas(items, ano, { turmas: lista, aulas: cfg.aulas }); await onRefresh(); })}>Cada turma ganha {cfg.aulas} espaços de aula por semana.</DefinirTurmas>;
   if (!semanas.length) return (
     <div className="min-h-0 flex-1 overflow-auto p-8">
       {caminho && <div className="mb-3">{caminho}</div>}
-      <h1 className="text-[2rem] font-semibold leading-tight">Esta semana</h1>
+      <h1 className="text-[2rem] font-semibold leading-tight">{emCurso ? "Esta semana" : `Semanas de ${ano}`}</h1>
+      {seletor && <div className="mt-2 w-40">{seletor}</div>}
       <p className="mt-2 max-w-xl text-xs text-muted-foreground">Ainda não há nenhuma semana em Anos/{ano}/Semanas. Turmas: {turmas.join(", ")}.</p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      {emCurso && <div className="mt-5 flex flex-wrap items-center gap-3">
         <button onClick={() => nova(segundaDe())} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90"><Plus className="h-4 w-4" />Criar a semana de {rotuloDe(segundaDe())}</button>
         {legado && <button onClick={() => importarLegado(items, legado, ano).then(() => onRefresh()).catch(falha)} className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm hover:bg-accent">Importar do Planejamento antigo</button>}
-      </div>
+      </div>}
       {legado && <p className="mt-3 max-w-xl text-xs text-muted-foreground">Importar cria uma nota de histórico com o ciclo de cada turma e as aulas já marcadas ✓ em Planejamento.md; depois disso o Planejamento.md não é mais lido.</p>}
     </div>
   );
@@ -81,7 +92,7 @@ export function SemanaPage({ items, onOpen, onRefresh, focoPath, turmaGlobal, on
   const dSemana = /(\d{4})-(\d{2})-(\d{2})/.exec(s.name), hoje0 = new Date(new Date().setHours(0, 0, 0, 0));
   const dias = dSemana ? Math.round((new Date(+dSemana[1], +dSemana[2] - 1, +dSemana[3]) - hoje0) / 864e5) : null;
   const rotuloTempo = dias == null ? "" : dias > 7 ? "Semana futura" : dias > 0 ? "Próxima semana" : dias >= -6 ? "Esta semana" : "Semana passada";
-  const faltaAtual = ehUltima && !focoPath && !items.some((i) => i.name === nomeSemana(segAtual)) && proximaSegunda(semanas).getTime() === segAtual.getTime();
+  const faltaAtual = emCurso && ehUltima && !focoPath && !items.some((i) => i.name === nomeSemana(segAtual)) && proximaSegunda(semanas).getTime() === segAtual.getTime();
 
   const mostradas = colunas.filter((t) => !filtro || t.turma === filtro);
   const filtros = [{ turma: "", nome: "Todas", n: todas.length }, ...colunas.map((c) => ({ turma: c.turma, nome: `Turma ${c.turma}`, n: c.aulas.length }))];
@@ -90,7 +101,8 @@ export function SemanaPage({ items, onOpen, onRefresh, focoPath, turmaGlobal, on
     <div className="flex min-h-0 flex-1">
       {!compacto && (
         <aside aria-label="Turmas e semanas" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">
-          <h2 className={ROTULO}>Turmas</h2>
+          {seletor && <><h2 className={ROTULO}>Ano letivo</h2>{seletor}</>}
+          <h2 className={ROTULO + (seletor ? " pt-4" : "")}>Turmas</h2>
           {filtros.map((o) => (
             <button key={o.turma} type="button" aria-pressed={filtro === o.turma} onClick={() => filtrar(o.turma)} className={itemColuna(filtro === o.turma)}>
               {o.turma && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: corTurma(o.turma) }} />}
@@ -122,9 +134,10 @@ export function SemanaPage({ items, onOpen, onRefresh, focoPath, turmaGlobal, on
           </header>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={() => onOpen(s.path)} className={BOTAO}>Abrir nota</button>
-            {ehUltima && !faltaAtual && <button onClick={() => nova()} className={PRINCIPAL}><Plus className="h-4 w-4" />Semana seguinte</button>}
+            {emCurso && ehUltima && !faltaAtual && <button onClick={() => nova()} className={PRINCIPAL}><Plus className="h-4 w-4" />Semana seguinte</button>}
           </div>
         </div>
+        {compacto && seletor && <div className="mt-3 w-40">{seletor}</div>}
         {faltaAtual && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted px-4 py-3 text-sm">
             <span className="min-w-0 flex-1 basis-64">A semana de <b>{rotuloDe(segAtual)}</b> ainda não existe. Ela nasce com as aulas não dadas da semana anterior e espaços vazios para o resto.</span>
