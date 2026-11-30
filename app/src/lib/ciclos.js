@@ -44,8 +44,12 @@ export function parseCiclo(item, text) {
     const c = l.split(/(?<!\\)\|/).map((x) => x.trim().replace(/\\\|/g, "|"));
     return { n: Number(c[1]), texto: c[2] ?? "", recurso: c[3] ?? "", fase: faseDaAula(c[2] ?? "") };
   });
+  const fmCiclo = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+  const linha = (k) => new RegExp(`^${k}:[ \\t]*(.*)$`, "m").exec(fmCiclo)?.[1]?.trim() ?? "";
+  const links = (k) => [...linha(k).matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
   const comum = {
     path: item.path, rel: item.rel, aulas,
+    objetivo: linha("objetivo").replace(/^"(.*)"$/, "$1"), textosSala: links("textos_sala"), textosProva: links("textos_prova"),
     habilidades: [...new Set(body.match(/EF\d\dLP\d\d/g) ?? [])],
     habTexto: secao("Habilidades").split("\n").map((l) => /^\(?(EF\d\dLP\d\d)\)?\s*(.*)/.exec(l.trim())).filter(Boolean).map((m) => ({ codigo: m[1], texto: m[2] })),
     conteudos: secao("Conteúdos").split("\n").map((l) => /^\s*-\s+(.*)/.exec(l)?.[1]).filter(Boolean),

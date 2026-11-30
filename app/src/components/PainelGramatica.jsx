@@ -8,7 +8,7 @@ import { Carregando, Erro } from "@/components/ui/estado";
 
 const sem = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 /** `[[Tópico]]` e `[[Tópico|texto]]` viram links `#gram:Tópico`, que o painel intercepta (o `html` comum só deixa o texto). */
-const comLinks = (md) => md.replace(/(?<!!)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (_, alvo, txt) => `[${txt || alvo}](#gram:${encodeURIComponent(alvo.trim())})`);
+export const comLinks = (md) => md.replace(/(?<!!)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (_, alvo, txt) => `[${txt || alvo}](#gram:${encodeURIComponent(alvo.trim())})`);
 
 /** Gramática à direita da aula: o professor consulta a regra sem sair do que está escrevendo. `anchor`: seção a destacar. */
 export function PainelGramatica({ item, anchor, gramaticas, onNavegar, onAbrir, onFechar }) {

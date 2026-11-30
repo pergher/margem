@@ -15,6 +15,8 @@
     --ok: 150.8 57.4% 26.7%; --warn: 44.7 94.2% 26.9%; --err: 4 65% 42%;
     /* Cor de cada ano: símbolo das turmas no app (ver lib/cores.js) */
     --ano-6: 217 70% 48%; --ano-7: 275 55% 52%; --ano-8: 332 65% 50%; --ano-9: 78 55% 36%; --ano-0: 38 6% 45%;
+    /* Cor de cada gênero de texto (components/ui/Genero.jsx) */
+    --g-conto: #7047C4; --g-cronica: #14709C; --g-poema: #BE2866; --g-fabula: #2F7A47; --g-tirinha: #57741F; --g-noticia: #55598F;
     /* Cor de cada tipo de nota (lib/tiposNota.jsx) */
     --tipo-aula: 184.9 62.8% 30.6%; --tipo-gramatica: 259.7 51.4% 52.4%; --tipo-texto: 335.2 65.2% 45.1%; --tipo-banco: 221.7 65.5% 50%; --tipo-oficina: 307.2 53.7% 39.8%; --tipo-ciclo: 139.2 44.4% 33.1%; --tipo-prova: 2.4 63.4% 46.1%; --tipo-correcao: 199.4 77.3% 34.5%; --tipo-semana: 80.5 57.8% 28.8%; --tipo-diario: 276 45.5% 45.3%; --tipo-aluno: 235.9 25.4% 44.7%; --tipo-nota: 222 9.5% 41.2%;
   }
@@ -26,6 +28,7 @@
     --accent: 224 16.1% 18.2%; --accent-foreground: 225 26.7% 94.1%;
     --border: 224 14.6% 20.2%; --input: 224 14.6% 20.2%; --ring: 225.6 100% 78.8%;
     --ok: 147.2 44.9% 67.3%; --warn: 43.2 74.7% 64.3%; --err: 4 75% 70%;
+    --g-conto: #B9A0F5; --g-cronica: #73C2E8; --g-poema: #F58BB5; --g-fabula: #7FCB96; --g-tirinha: #B3D06E; --g-noticia: #AEB2E0;
     --ano-6: 217 85% 68%; --ano-7: 275 70% 74%; --ano-8: 332 80% 71%; --ano-9: 78 55% 58%; --ano-0: 38 8% 62%;
     --tipo-aula: 184.4 48.5% 61.2%; --tipo-gramatica: 257.6 81% 79.4%; --tipo-texto: 336.2 84.1% 75.3%; --tipo-banco: 220.7 91.6% 76.7%; --tipo-oficina: 307.2 61.5% 73.5%; --tipo-ciclo: 138.2 42.2% 64.7%; --tipo-prova: 2.4 79% 75.7%; --tipo-correcao: 199.5 71.8% 68%; --tipo-semana: 77.8 51% 62.4%; --tipo-diario: 277 68.1% 76.7%; --tipo-aluno: 235.2 44.6% 78%; --tipo-nota: 221.1 12.4% 70%;
   }

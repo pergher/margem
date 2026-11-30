@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EditorView } from "@codemirror/view";
 import { html } from "@/lib/aulaHtml";
@@ -41,10 +41,10 @@ function Mindmap({ codigo }) {
 }
 
 /** Markdown da seção com o mapa mental no lugar do bloco ```mermaid (e não separado, acima do texto). */
-function MarkdownComMapa({ md }) {
+export function MarkdownComMapa({ md, render = (m) => <Markdown md={m} /> }) {
   return partirMermaid(md).map((p, i) => (p.tipo === "mermaid"
     ? <div key={i} className="my-4"><QuandoVisivel altura={240}><Mindmap codigo={p.codigo} /></QuandoVisivel></div>
-    : <Markdown key={i} md={p.md} />));
+    : <Fragment key={i}>{render(p.md)}</Fragment>));
 }
 
 /** Só monta os filhos quando o bloco chega perto da tela (o Mermaid de seções lá embaixo não pesa na abertura). */

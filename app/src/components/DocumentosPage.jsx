@@ -5,6 +5,9 @@ import { iconeComoComponente } from "@/lib/tiposNota";
 import { ProvaPage } from "@/components/ProvaPage";
 import { Explorador, cmp } from "@/components/Explorador";
 import { Anos } from "@/components/ui/Anos";
+import { SeloGenero, corGenero, nomeGenero } from "@/components/ui/Genero";
+import { ACAO, PRINCIPAL } from "@/components/ui/estilos";
+import { FASES, lerCiclos, parseCiclo } from "@/lib/ciclos";
 import { Carregando } from "@/components/ui/estado";
 import { listaBancos, lerBanco } from "@/lib/prova";
 import { invoke } from "@/lib/api";
@@ -25,6 +28,18 @@ export function Situacao({ id, className }) {
   const s = sit(id);
   return <span className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", className)}><span aria-hidden className={cn("h-2 w-2 rounded-full", s.ponto)} />{s.nome}</span>;
 }
+
+// Nas telas de um tipo só: o que a busca procura e o botão de criar, direto (nas demais, o menu "Novo").
+const DA_TELA = {
+  gramatica: { novo: "Nova gramática", busca: "Buscar por tópico, assunto ou regra…" },
+  texto: { novo: "Novo texto", busca: "Buscar por título, autor ou trecho…" },
+  ciclo: { novo: "Novo ciclo", busca: "Buscar por título ou habilidade…" },
+};
+const FASE = Object.fromEntries(FASES.map((f) => [f.id, f]));
+/** Um ponto por aula, na cor da etapa. */
+const Etapas = ({ etapas = [] }) => (etapas.length
+  ? <span role="img" aria-label={`Etapas das aulas: ${etapas.map((f) => FASE[f].nome).join(", ")}`} className="flex flex-wrap gap-1">{etapas.map((f, k) => <span key={k} title={`Aula ${k + 1}: ${FASE[f].nome}`} className="h-2 w-2 rounded-full" style={{ background: FASE[f].cor }} />)}</span>
+  : <span className="text-xs text-muted-foreground">—</span>);
 
 const NOVOS = [
   { id: "aula", nome: "Nova aula", dica: "Plano de aula em Acervo/Aulas", Icone: BookText },
@@ -63,6 +78,10 @@ async function lerMeta(a) {
     return { lido: !!b, titulo: b?.titulo?.trim() ?? "", anos: b?.ano ? [String(b.ano)] : [], nq: b ? b.textos.reduce((s, t) => s + t.questoes.length, 0) + b.independentes.length : null, nTextos: b?.textos.length ?? 0, busca: b ? b.textos.map((t) => t.titulo ?? "").join(" ") : "" };
   }
   const texto = await invoke("read_note", { path: a.path }).catch(() => "");
+  if (a.tipo_ === "ciclo") {
+    const c = parseCiclo(a, texto), f = metaFicha(texto), habilidades = c.habilidades;
+    return { lido: true, ...f, etapas: c.aulas.map((x) => x.fase), habilidades, trecho: c.objetivo || c.conteudos.join(" · ") || f.trecho, busca: [c.objetivo, ...c.conteudos, ...habilidades, f.busca].join(" ") };
+  }
   const m = a.tipo_ === "aula" ? metaDe(texto) : a.tipo_ === "gramatica" ? metaGramatica(texto) : a.tipo_ === "prova" ? metaProva(texto) : metaFicha(texto);
   return { lido: true, ...m, busca: [...(m.assuntos ?? []), ...(m.tags ?? []), m.trecho, m.busca ?? ""].join(" ") };
 }
@@ -70,6 +89,14 @@ async function lerMeta(a) {
 /** Documentos: toda a pasta Acervo (aulas, gramática, textos, bancos, oficinas, ciclos e qualquer outro .md) e as provas, numa só lista. */
 export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefresh, aba, setAba, textoInicial, onUsouTexto, pasta, setPasta, onRename, onMove, onDelete, onNovaPasta, onAtividade, onNovo }) {
   const [banco, setBanco] = useState(null);
+  const [noAno, setNoAno] = useState({}); // caminho do ciclo → posição no planejamento do ano
+  const comCiclos = filtroNav?.tipo === "ciclo";
+  useEffect(() => {
+    if (!comCiclos) return;
+    let vivo = true;
+    lerCiclos(items).then((r) => vivo && setNoAno(Object.fromEntries(r.ciclos.filter((c) => c.incluido).map((c) => [c.path, `${c.ano}º · ${c.tri}º tri`])))).catch(() => {});
+    return () => { vivo = false; };
+  }, [items, comCiclos]);
   const [metas, setMetas] = useState({});
   const todos = useMemo(() => [
     ...items.filter((i) => ehDoAcervo(i.rel)).map((i) => ({ ...i, tipo_: tipoDe(i.rel), pasta: i.rel.split("/").slice(1, -1).join("/") })),
@@ -131,14 +158,14 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
     <Explorador
       filtroNav={filtroNav && { n: filtroNav.n, sels: filtroNav.tipo ? { tipo: [filtroNav.tipo] } : {} }}
       lateral caminho={caminho} travados={tipoTela ? ["tipo"] : []} raizNome="Documentos" descricao={(i) => i.trecho}
-      chave="documentos" titulo={tipoTela?.nome ?? "Documentos"} unidade={tipoTela ? [tipoTela.um.toLowerCase(), tipoTela.nome.toLowerCase()] : ["documento", "documentos"]} buscaDica="Buscar por título, assunto, autor ou trecho…"
+      chave="documentos" titulo={tipoTela?.nome ?? "Documentos"} unidade={tipoTela ? [tipoTela.um.toLowerCase(), tipoTela.nome.toLowerCase()] : ["documento", "documentos"]} buscaDica={DA_TELA[tipoTela?.id]?.busca ?? "Buscar por título, assunto, autor ou trecho…"}
       subtitulo={tipoTela ? <>{doTipo} {(doTipo === 1 ? tipoTela.um : tipoTela.nome).toLowerCase()}</> : <>{todos.length} {todos.length === 1 ? "documento" : "documentos"}{resumo && <> · {resumo}</>}</>}
       itens={lista} pasta={pasta} setPasta={setPasta} raiz={{ rel: RAIZ, abs: raizAbs }} pastasRel={pastasRel} colunaPasta={false} favoritos
       filtros={[
         { id: "tipo", nome: "Tipo", opcoes: tiposPresentes.map((t) => ({ id: t.id, nome: t.nome })), de: (i) => [i.tipo_] },
         { id: "ano", nome: "Ano", opcoes: ANOS.map((a) => ({ id: a, nome: `${a}º ano`, cor: corAno(a) })), de: (i) => i.anos },
         { id: "sit", nome: "Situação", opcoes: SITUACOES.map((s) => ({ id: s.id, nome: s.nome, ponto: s.ponto })), de: (i) => (TEM_SITUACAO.includes(i.tipo_) ? [i.situacao || "pendente"] : []) },
-        ...(generos.length ? [{ id: "genero", nome: "Gênero", opcoes: generos.map((g) => ({ id: g, nome: g })), de: (i) => (i.genero ? [i.genero] : []) }] : []),
+        ...(generos.length ? [{ id: "genero", nome: "Gênero", opcoes: generos.map((g) => ({ id: g, nome: nomeGenero(g), cor: corGenero(g) })), de: (i) => (i.genero ? [i.genero] : []) }] : []),
         ...(letivos.length > 1 ? [{ id: "letivo", nome: "Ano letivo", opcoes: letivos.map((l) => ({ id: l, nome: l })), de: (i) => (i.letivo ? [i.letivo] : []) }] : []),
       ]}
       alternadores={[{ id: "mapa", nome: "Com mindmap", Icone: Network, teste: (i) => i.mindmap }]}
@@ -148,6 +175,7 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
         { id: "situacao", nome: "Situação", chave: (i) => String(SITUACOES.findIndex((s) => s.id === i.situacao)) },
         { id: "modificado", nome: "Modificado em", chave: (i) => String(i.modified ?? 0).padStart(12, "0") },
         { id: "quant", nome: "Nº de questões", chave: (i) => String(1000 - (i.nq ?? 0)) },
+        ...(tipoTela?.id === "texto" ? [{ id: "autor", nome: "Autor", chave: (i) => i.autor || "\uffff" }, { id: "generoTexto", nome: "Gênero", chave: (i) => i.genero || "\uffff" }] : []),
       ]}
       faixa={(i) => i.anos.map(corAno)}
       icone={(i) => tipoIcone(i.tipo_)}
@@ -166,15 +194,27 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
         {i.mindmap && <Network aria-label="Tem mindmap" className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.6} />}
         {i.atividades && <ListChecks aria-label="Tem atividades" className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.6} />}
       </>; }}
-      colunas={[
+      colunas={tipoTela?.id === "texto" ? [
+        { id: "genero", nome: "Gênero", w: "w-28", ordem: "generoTexto", render: (i) => (i.genero ? <SeloGenero genero={i.genero} /> : <span className="text-xs text-muted-foreground">—</span>) },
+        { id: "autor", nome: "Autor", w: "w-40", ordem: "autor", render: (i) => <span className="block truncate text-xs text-muted-foreground" title={i.autor}>{i.autor || "—"}</span> },
+        { id: "ano", nome: "Ano", w: "w-14", ordem: "ano", render: (i) => (i.anos.length ? <Anos anos={i.anos} /> : <span className="text-xs text-muted-foreground">—</span>) },
+        ...(onAtividade ? [{ id: "atividade", nome: "", w: "w-24", render: (i) => <button type="button" title="Atividade a partir deste texto" onClick={(e) => { e.stopPropagation(); onAtividade(i.path); }} onDoubleClick={(e) => e.stopPropagation()} className={ACAO}>Atividade</button> }] : []),
+      ] : tipoTela?.id === "ciclo" ? [
+        { id: "etapas", nome: "Etapas das aulas", w: "w-44", render: (i) => <Etapas etapas={i.etapas} /> },
+        { id: "habilidades", nome: "Habilidades", w: "w-28", render: (i) => <span className="block truncate text-xs text-muted-foreground" title={i.habilidades?.join(", ")}>{i.habilidades?.length ? i.habilidades.join(", ") : "—"}</span> },
+        { id: "noAno", nome: "No planejamento", w: "w-36", render: (i) => <span className="text-xs text-muted-foreground">{noAno[i.path] ?? "Fora de um ano"}</span> },
+      ] : [
         !tipoTela && { id: "tipo", nome: "Tipo", w: "w-28", ordem: "tipo", render: (i) => <span className="text-xs text-muted-foreground">{i.tipo_ === "prova" && i.letivo ? `Prova · ${i.letivo}` : tipoNome(i.tipo_)}</span> },
         { id: "ano", nome: "Ano", w: "w-20", ordem: "ano", render: (i) => (i.anos.length ? <Anos anos={i.anos} /> : <span className="text-xs text-muted-foreground">—</span>) },
+        tipoTela?.id === "gramatica" && { id: "exemplos", nome: "Exemplos", w: "w-20", render: (i) => <span className="text-xs text-muted-foreground">{i.exemplos ?? "—"}</span> },
         (!tipoTela || TEM_SITUACAO.includes(tipoTela.id)) && { id: "sit", nome: "Situação", w: "w-28", ordem: "situacao", render: (i) => (TEM_SITUACAO.includes(i.tipo_) ? <Situacao id={i.situacao || "pendente"} /> : <span className="text-xs text-muted-foreground">—</span>) },
         { id: "mod", nome: "Modificado em", w: "w-36", ordem: "modificado", render: (i) => <span className="text-xs text-muted-foreground">{quando(i.modified)}</span> },
       ].filter(Boolean)}
       menuExtra={(i) => (i.tipo_ === "banco" && i.lido ? [{ nome: "Montar prova com este banco", Icone: Plus, fazer: () => montar(i.path) }] : i.tipo_ === "texto" && onAtividade ? [{ nome: "Atividade a partir deste texto", Icone: Plus, fazer: () => onAtividade(i.path) }] : [])}
       onOpen={(i) => onOpen(i.path)} onRename={onRename} onMove={onMove} onDelete={onDelete} onAtualizar={(paths) => { if (paths?.length) setMetas((m) => { const n = { ...m }; paths.forEach((x) => delete n[x]); return n; }); return onRefresh(); }} onNovaPasta={onNovaPasta} onImportar={importar}
-      botoes={<BotaoNovo onEscolher={(id) => (id === "prova" ? montar(null) : onNovo?.(id))} />}
+      botoes={DA_TELA[tipoTela?.id]
+        ? <button type="button" onClick={() => onNovo?.(tipoTela.id)} className={PRINCIPAL}><Plus className="h-4 w-4" />{DA_TELA[tipoTela.id].novo}</button>
+        : <BotaoNovo onEscolher={(id) => (id === "prova" ? montar(null) : onNovo?.(id))} />}
       vazio={{ titulo: "Nenhum documento ainda", texto: "Tudo o que está na pasta Acervo aparece aqui: aulas, gramática, textos, bancos de questões, oficinas e ciclos. As provas montadas (Acervo/Provas) também.", acao: { rotulo: "Criar uma aula", onClick: () => onNovo?.("aula") } }}
       vazioPasta="Esta pasta está vazia. Crie um documento, uma pasta ou arraste arquivos .md para cá."
     />

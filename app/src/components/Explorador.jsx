@@ -555,4 +555,4 @@ export function Explorador({
 }
 
 const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
-const ordemColuna = (id) => ({ tipo: 0, sit: 1, ano: 2 })[id] ?? 3; // ordem dos grupos na coluna lateral
+const ordemColuna = (id) => ({ tipo: 0, sit: 1, genero: 1, ano: 2 })[id] ?? 3; // ordem dos grupos na coluna lateral

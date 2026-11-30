@@ -5,7 +5,7 @@ import { CicloPage } from "@/components/CicloPage";
 import { Estado, Carregando, Erro } from "@/components/ui/estado";
 
 /** Mostra a tela Ciclo para a nota de ciclo aberta (path). */
-export function CicloDaNota({ item, items, onOpen, onAno, tick, onRename }) {
+export function CicloDaNota({ item, items, onOpen, onAno, tick, onRename, ...tela }) {
   const [ciclo, setCiclo] = useState(null);
   const [erro, setErro] = useState("");
   useEffect(() => {
@@ -14,5 +14,5 @@ export function CicloDaNota({ item, items, onOpen, onAno, tick, onRename }) {
   }, [item.path, tick]);
   if (erro) return <Erro>{erro}</Erro>;
   if (!ciclo) return <Carregando>Lendo o ciclo…</Carregando>;
-  return <CicloPage ciclo={ciclo} items={items} onOpen={onOpen} onAno={onAno} onChange={setCiclo} onRename={onRename} />;
+  return <CicloPage ciclo={ciclo} items={items} onOpen={onOpen} onAno={onAno} onChange={setCiclo} onRename={onRename} {...tela} />;
 }

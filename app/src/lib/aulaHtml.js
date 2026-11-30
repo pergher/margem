@@ -21,5 +21,9 @@ marked.use({
     },
   },
 });
-export const html = (md) => marked.parse(md.replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/!?\[\[([^\]]+)\]\]/g, "$1"));
+/** `opcoes`: só `{ breaks: true }` (cada quebra de linha vale, para versos). */
+export const html = (md, opcoes) => {
+  const limpo = md.replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/!?\[\[([^\]]+)\]\]/g, "$1");
+  return opcoes?.breaks ? marked.parse(limpo, { breaks: true }) : marked.parse(limpo);
+};
 

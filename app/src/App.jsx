@@ -60,6 +60,7 @@ import { RECURSOS, criarRecurso } from "@/lib/recursos";
 import { procurarAtualizacao, antesDeAtualizar } from "@/lib/atualizar";
 import { CicloDaNota } from "@/components/CicloDaNota";
 import { visaoDe } from "@/lib/visoes";
+import { LeituraGramatica, LeituraTexto } from "@/components/leitura/Leitura";
 import { migalhas, secaoAtiva } from "@/lib/migalhas";
 import { loadFromDisk, loadOverrides, effective, pretty } from "@/lib/shortcuts";
 
@@ -347,7 +348,7 @@ export default function App() {
   const goLine = (line) => { ed.current.goTo(lineStart(ed.current.getText(), line)); };
   const temPainel = page === "editor" && !!current; // o painel lateral só existe com uma nota aberta no editor
   const outlineVisible = showOutline && temPainel && !foco && !compacto;
-  const ativoMenu = itemDoMenu({ page, rel, secao, tipoFiltro: documentosTipo.tipo, anoAba });
+  const ativoMenu = itemDoMenu({ page, rel, secao, tipoFiltro: documentosAba === "montar" ? "" : documentosTipo.tipo, anoAba });
   const notaAberta = page === "editor" && !!current;
   // Sem nota aberta, a linha do rodapé só existe para erro, proposta ou mensagem; a mensagem some depois de um tempo e o erro fica.
   useEffect(() => {
@@ -356,7 +357,9 @@ export default function App() {
     return () => clearTimeout(t);
   }, [status, notaAberta]);
   const aulaNova = personalizada && visao.id === "aula" && !compacto && !foco; // a aula tem as próprias colunas e ações
-  const caminhoNaPagina = aulaNova || page === "inicio" || (page === "ano" && !(anoAba === "prod" && correcaoFoco)) || (page === "documentos" && documentosAba !== "montar"); // telas já no desenho novo mostram o caminho acima do próprio título
+  const leitura = personalizada && (visao.id === "gramatica" || visao.id === "texto");
+  const telaPropria = leitura || (personalizada && visao.id === "ciclo"); // mostram caminho e ações; o painel lateral só abre para IA e ligações
+  const caminhoNaPagina = aulaNova || (!compacto && !foco && (telaPropria || page === "ciclo")) || page === "inicio" || (page === "ano" && !(anoAba === "prod" && correcaoFoco)) || (page === "documentos" && documentosAba !== "montar"); // telas já no desenho novo mostram o caminho acima do próprio título
   const temRodape = notaAberta || !!status || props.lista.length > 0;
   const caminho = (lista, className) => (
     <nav aria-label="Caminho" className={cn("flex min-w-0 items-center gap-1 truncate text-muted-foreground", className)}>
@@ -422,8 +425,16 @@ export default function App() {
         {page === "ano" && <AnoAbas caminho={caminho(crumbs, "text-xs")} aba={anoAba} setAba={setAnoAba} items={items} onOpen={open} onRefresh={refresh} onMarkdown={abrirMarkdown} onRename={renomearNota} onDelete={excluirEntrada} onCiclo={(c) => { const rel = items.find((i) => i.path === c.path)?.rel; if (visaoDe(rel)?.id === "ciclo") open(c.path); else { setCiclo(c); setPage("ciclo"); } }}
           correcao={{ foco: correcaoFoco, vista: correcaoVista, corrigir: (p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); }, turma: (p) => { setCorrecaoVista("turma"); setCorrecaoFoco(p); }, voltar: () => { setCorrecaoFoco(null); setCorrecaoVista("aluno"); } }} />}
         {page === "saude" && <SaudePage items={items} onOpen={open} onRefresh={refresh} />}
-        {page === "ciclo" && ciclo && <CicloPage ciclo={ciclo} items={items} onOpen={open} onAno={() => irSecao("ciclos")} onChange={setCiclo} onRename={renomearNota} />}
-        {personalizada && visao.id === "ciclo" && <CicloDaNota item={items.find((i) => i.path === current)} items={items} onOpen={open} tick={verTick} onAno={() => irSecao("ciclos")} onRename={renomearNota} />}
+        {page === "ciclo" && ciclo && <CicloPage caminho={foco ? null : caminho(crumbs, "text-xs")} ciclo={ciclo} items={items} onOpen={open} onAno={() => irSecao("ciclos")} onChange={setCiclo} onRename={renomearNota} />}
+        {personalizada && visao.id === "ciclo" && <CicloDaNota item={items.find((i) => i.path === current)} items={items} onOpen={open} tick={verTick} onAno={() => irSecao("ciclos")} onRename={renomearNota}
+          caminho={!compacto && !foco ? caminho(crumbs, "text-xs") : null} onEditar={() => escolherVisao("markdown")} info={info} onIA={isTauri ? () => { setShowOutline(true); setPanelTab("ia"); } : null} />}
+        {leitura && (() => {
+          const nome = (current || "").split(/[\\/]/).pop().replace(/\.md$/i, "");
+          const comum = { nome, texto: propsText, onLink: link, caminho: !compacto && !foco ? caminho(crumbs, "text-xs") : null, onEditar: compacto ? null : () => escolherVisao("markdown") };
+          return visao.id === "gramatica"
+            ? <LeituraGramatica key={current} {...comum} items={items} onOpen={open} />
+            : <LeituraTexto key={current} {...comum} onAtividade={compacto ? null : () => { setTextoAtiv(current); irMontarProva(); }} />;
+        })()}
         {personalizada && visao.id === "semana" && <SemanaPage items={items} onOpen={open} onRefresh={refresh} focoPath={current} />}
         {personalizada && visao.id === "prova" && <ProvaDaNota item={items.find((i) => i.path === current)} items={items} onOpen={open} tick={verTick} />}
         {personalizada && (visao.id === "diario" || visao.id === "aluno") && <DiarioPage items={items} onOpen={open} onMarkdown={abrirMarkdown} onRefresh={refresh} focoPath={current} />}
@@ -447,7 +458,7 @@ export default function App() {
           <Editor ref={ed} titulo={(current || "").split(/[\\/]/).pop().replace(/\.md$/i, "")} onChange={onChange} onSave={save} onLink={link} onRename={(n) => current && renomearNota(current, n).catch((e) => setStatus("Erro: " + (e?.message ?? e)))} onRevisao={aoRevisar} numeros={numeros} />
         </main>
         </div>
-        {outlineVisible && !(personalizada && visao.id === "aula" && gramAberta) && !(aulaNova && panelTab !== "ia") && (
+        {outlineVisible && !(personalizada && visao.id === "aula" && gramAberta) && !(aulaNova && panelTab !== "ia") && !(telaPropria && panelTab !== "ia" && panelTab !== "links") && (
           <>
             <ResizeHandle width={outlineW} setWidth={setOutlineW} min={160} max={480} side="right" />
             <div style={{ width: outlineW }} className="shrink-0">
