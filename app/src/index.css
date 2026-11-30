@@ -32,9 +32,13 @@
     --ano-6: 217 85% 68%; --ano-7: 275 70% 74%; --ano-8: 332 80% 71%; --ano-9: 78 55% 58%; --ano-0: 38 8% 62%;
     --tipo-aula: 184.4 48.5% 61.2%; --tipo-gramatica: 257.6 81% 79.4%; --tipo-texto: 336.2 84.1% 75.3%; --tipo-banco: 220.7 91.6% 76.7%; --tipo-oficina: 307.2 61.5% 73.5%; --tipo-ciclo: 138.2 42.2% 64.7%; --tipo-prova: 2.4 79% 75.7%; --tipo-correcao: 199.5 71.8% 68%; --tipo-semana: 77.8 51% 62.4%; --tipo-diario: 277 68.1% 76.7%; --tipo-aluno: 235.2 44.6% 78%; --tipo-nota: 221.1 12.4% 70%;
   }
+  /* Moldura em volta do box e item escolhido. Só os temas Margem definem --frame e --sel; nos outros saem do próprio
+     fundo, porque o --accent deles é forte demais para ficar atrás de texto. */
+  :root { --cor-moldura: color-mix(in srgb, hsl(var(--accent)) 40%, hsl(var(--background))); --cor-sel: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--background))); }
+  :root.t-margem, :root.t-margem-escuro { --cor-moldura: hsl(var(--frame)); --cor-sel: hsl(var(--sel)); }
   /* Controles nativos (select, scrollbar, date) seguem o tema; as opções do select herdam as cores do app */
   :root { color-scheme: light; }
-  .dark { color-scheme: dark; }
+  .dark { color-scheme: dark; --clarear-dado: 30%; }
   select option, select optgroup { background-color: hsl(var(--background)); color: hsl(var(--foreground)); }
   * { @apply border-border; }
   /* Tokens (rodada 2026-11-13, revista no redesign): raio único de 8px; espaçamento 4·8·12·16·24·32; controles 40px; texto 15px;

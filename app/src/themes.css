@@ -334,7 +334,7 @@
   --secondary-foreground: 180 7% 60%; /* #93a1a1 */
   --muted: 192 81% 14%; /* #073642 */
   --muted-foreground: 186 8% 55%; /* #839496 */
-  --accent: 194 14% 40%; /* #586e75 */
+  --accent: 192 81% 17%; /* um tom acima do card: o #586e75 sumia com o texto em cima */
   --accent-foreground: 180 7% 60%; /* #93a1a1 */
   --destructive: 1 71% 52%; /* #dc322f */
   --destructive-foreground: 0 0% 100%; /* #ffffff */
@@ -755,7 +755,7 @@
   --radius: 0.625rem;
 }
 
-/* Margem (claro): paleta neblina e azul do redesign. `--frame` é a moldura em volta do box (os outros temas usam `--accent`). */
+/* Margem (claro): paleta neblina e azul do redesign. `--frame` é a moldura em volta do box e `--sel` o item escolhido (index.css). */
 .t-margem {
   --frame: 220 25.7% 92.9%; --sel: 224.2 70.4% 94.7%;
   --background: 0 0% 100%; --foreground: 222 17.9% 11%;

@@ -10,7 +10,7 @@ export default {
       colors: {
         border: "hsl(var(--border))", input: "hsl(var(--input))", ring: "hsl(var(--ring))",
         background: "hsl(var(--background))", foreground: "hsl(var(--foreground))",
-        sel: "hsl(var(--sel, var(--accent)) / <alpha-value>)", // item escolhido; os temas sem --sel usam --accent
+        sel: "var(--cor-sel)", // item escolhido (index.css)
         ok: "hsl(var(--ok))", warn: "hsl(var(--warn))", err: "hsl(var(--err))",
         primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
         secondary: { DEFAULT: "hsl(var(--secondary))", foreground: "hsl(var(--secondary-foreground))" },

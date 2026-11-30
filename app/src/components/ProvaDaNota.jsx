@@ -44,7 +44,7 @@ export function ProvaDaNota({ item, items, onOpen, tick }) {
 
   if (erro) return <Erro>{erro}</Erro>;
   if (!texto) return <Carregando>Lendo a prova…</Carregando>;
-  if (!nomeBanco || !bancoItem) return <div className="p-8 text-sm text-muted-foreground">Este arquivo não cita um banco de questões existente (linha <code>Banco: [[nome]]</code>). {compacto ? "Abra o arquivo no computador para ver o texto." : "Use “Markdown” para ver o texto."}</div>;
+  if (!nomeBanco || !bancoItem) return <div className="p-8 text-sm text-muted-foreground">Este arquivo não cita um banco de questões existente (linha <code>Banco: [[nome]]</code>). {compacto ? "Abra o arquivo no computador para ver o texto." : "Use “Editar” para ver o texto."}</div>;
   if (!b) return <Carregando>Lendo o banco…</Carregando>;
 
   const sel = new Set((get("questoes")?.items ?? []).map(Number).filter(Number.isFinite));
@@ -104,7 +104,7 @@ export function ProvaDaNota({ item, items, onOpen, tick }) {
           </ul>
           <label className="mx-5 mt-3 flex items-center gap-2 text-xs"><input type="checkbox" checked={fonte} onChange={(e) => setFonte(e.target.checked)} />incluir a fonte dos textos</label>
           <p className="mx-5 mt-3 text-xs text-muted-foreground">As questões vêm da lista <code>questoes</code> do frontmatter, lidas no banco citado. Para trocar questões, monte a prova de novo em “Montar prova”.</p>
-          <div className="mt-auto border-t px-5 py-3.5 text-xs text-muted-foreground">{sel.size} questões</div>
+          <div className="mt-auto border-t px-5 py-3.5 text-xs text-muted-foreground">{sel.size} {sel.size === 1 ? "questão" : "questões"}</div>
         </aside>}
       </div>
     </div>

@@ -383,7 +383,7 @@ export default function App() {
 
   return (
     <CompactoContext.Provider value={compacto}>
-    <div className={cn("flex h-full flex-col", !compacto && !foco && "bg-[hsl(var(--frame,var(--accent)))] px-2 pb-2")}>
+    <div className={cn("flex h-full flex-col", !compacto && !foco && "bg-[var(--cor-moldura)] px-2 pb-2")}>
       {!foco && !compacto && <MenuTopo ativo={ativoMenu} onGo={irSecao} nomes={showSide} onAlternarNomes={() => setShowSide(!showSide)} onBuscar={() => setSearchOpen(true)}
         voltar={{ rotulo: `Voltar (${pretty(keys.back)})`, ir: () => go(-1), pode: canBack }} avancar={{ rotulo: `Avançar (${pretty(keys.forward)})`, ir: () => go(1), pode: canFwd }} />}
 

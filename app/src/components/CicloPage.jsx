@@ -96,7 +96,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
           <li key={a.n} className="flex gap-3 px-3 py-2.5 text-sm">
             <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{a.n}</span>
             <div className="min-w-0 flex-1">
-              <span className="rounded-md px-2 py-0.5 text-xs text-white" style={{ background: fase[a.fase].cor }}>{fase[a.fase].nome}</span>
+              <span className="rounded-md px-2 py-0.5 text-xs text-white" style={{ background: `color-mix(in srgb, ${fase[a.fase].cor} 82%, black)` }}>{fase[a.fase].nome}</span>
               <div className="mt-1">{resumo(a.texto)}</div>
               {a.recurso && <div className="mt-0.5 text-xs"><Recurso texto={a.recurso} items={items} onOpen={onOpen} /></div>}
             </div>

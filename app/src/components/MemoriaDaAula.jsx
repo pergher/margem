@@ -42,7 +42,7 @@ export function NotaDestaVez({ onAdicionar, aberto: abertoFora, onFechar }) { //
     try { await onAdicionar({ texto, sinal, turma }); try { localStorage.setItem(TURMA_KEY, turma.trim()); } catch { /* sem armazenamento */ } fechar(); }
     catch (e) { setErro(String(e?.message ?? e)); }
   };
-  if (!aberto) return <button onClick={() => setAberto(true)} className="text-xs text-muted-foreground/80 hover:text-foreground">+ nota desta vez</button>;
+  if (!aberto) return <button onClick={() => setAberto(true)} className="text-xs text-muted-foreground hover:text-foreground">+ nota desta vez</button>;
   return (
     <div aria-label="Nota desta vez" className="flex max-w-[44rem] flex-col gap-2 rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-2">

@@ -74,7 +74,8 @@ export function MenuTopo({ ativo, onGo, nomes, onAlternarNomes, onBuscar, voltar
       <Icone rotulo="Buscar" onClick={onBuscar}><IconSearch aria-hidden className="h-[1.125rem] w-[1.125rem]" strokeWidth={1.5} /></Icone>
       <Icone rotulo="Saúde do vault" ativo={marcado("saude")} onClick={() => onGo("saude")}><IconHeartbeat aria-hidden className="h-[1.125rem] w-[1.125rem]" strokeWidth={1.5} /></Icone>
       <Icone rotulo="Configurações" ativo={marcado("config")} onClick={() => onGo("config")}><IconSettings aria-hidden className="h-[1.125rem] w-[1.125rem]" strokeWidth={1.5} /></Icone>
-      <div className="self-start pt-1"><BotoesJanela /></div>
+      {/* menu baixo: alinhados com os ícones; menu com nomes: no canto, como numa janela */}
+      <div className={cn("self-center", nomes && "min-[1360px]:self-start min-[1360px]:pt-1")}><BotoesJanela /></div>
     </header>
   );
 }

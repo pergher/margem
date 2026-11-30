@@ -20,6 +20,8 @@ const lerPeriodo = () => { try { const v = localStorage.getItem("margem.diario.p
 
 // Cores só para distinguir os comportamentos nos gráficos (os pontos do resto da página indicam gravidade).
 const COR = { conversa: "#2a78d6", produtividade: "#4a3aa7", espelho: "#1d8a9e", andando: "#7c8a2a", briga: "#c0312b", celular: "#6b7280", positivo: "#1d9a6c" };
+// No escuro os pontos clareiam (`--clarear-dado`, index.css): o roxo some no fundo.
+const corPonto = (id) => `color-mix(in oklab, ${COR[id] ?? "#999999"}, white var(--clarear-dado, 0%))`;
 const ICONE = { conversar: Conversar, diretoria: Diretoria, agendar: Agendar, notificar: Notificar, informar: Informar };
 const nomeCat = (id) => CATEGORIAS.find((c) => c.id === id)?.nome ?? "Sem categoria";
 const minusculaMes = (s) => s.replace(/ de ([A-Za-zçÇ]+)/g, (x) => x.toLowerCase());
@@ -27,7 +29,7 @@ const rotuloSemana = (r) => (r.data ? minusculaMes(rotuloDe(r.data)) : r.semana 
 const curto = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
 const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const dataBr = (iso, hora) => { const d = dataIso(iso); return `${curto(d)}/${String(d.getFullYear()).slice(2)}${hora ? `, ${hora}` : ""}`; };
-const Ponto = ({ id, className }) => <span aria-hidden className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", className)} style={{ background: COR[id] ?? "#999" }} />;
+const Ponto = ({ id, className }) => <span aria-hidden className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", className)} style={{ background: corPonto(id) }} />;
 const entrada = "h-9 rounded-md border bg-background px-2.5 text-sm outline-none focus:border-primary";
 
 /**
@@ -282,7 +284,7 @@ function Matriz({ serie, cats, total, periodo, acoes }) {
                 return (
                   <td key={chave(w)} title={`${c.nome}, ${w.rotulo}: ${n}`} className={cn("h-12", k === atual && "bg-muted")}>
                     <span role="img" aria-label={String(n)} className="flex flex-wrap items-center justify-center gap-1">
-                      {n === 0 ? <span className="h-1 w-1 rounded-full bg-border" /> : Array.from({ length: n }, (_, i) => <span key={i} className={cn("rounded-full", ponto)} style={{ background: COR[c.id] }} />)}
+                      {n === 0 ? <span className="h-1 w-1 rounded-full bg-border" /> : Array.from({ length: n }, (_, i) => <span key={i} className={cn("rounded-full", ponto)} style={{ background: corPonto(c.id) }} />)}
                     </span>
                   </td>
                 );
