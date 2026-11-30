@@ -6,16 +6,16 @@ import { invoke } from "@/lib/api";
 import { gravarTurmas, AULAS_PADRAO } from "@/lib/turmas";
 
 export const FASES = [
-  { id: "diagnosticar", nome: "Diagnosticar", cor: "#8A78B8" },
-  { id: "ler", nome: "Ler e interpretar", cor: "#5B8DB8" },
-  { id: "explicar", nome: "Explicar", cor: "#4F8A8F" },
-  { id: "sistematizar", nome: "Sistematizar", cor: "#6F9A5F" },
-  { id: "exercitar", nome: "Exercitar", cor: "#D49A2A" },
-  { id: "revisar", nome: "Revisar", cor: "#B8607E" },
-  { id: "avaliar", nome: "Avaliar", cor: "#C0584A" },
-  { id: "corrigir", nome: "Corrigir", cor: "#8C867B" },
-  { id: "recuperar", nome: "Recuperar", cor: "#C9803A" },
-  { id: "fechar", nome: "Fechar", cor: "#6B9A86" },
+  { id: "diagnosticar", nome: "Diagnosticar", cor: "#7A68B0" },
+  { id: "ler", nome: "Ler e interpretar", cor: "#3D7AB5" },
+  { id: "explicar", nome: "Explicar", cor: "#2A8A8F" },
+  { id: "sistematizar", nome: "Sistematizar", cor: "#5F8F4A" },
+  { id: "exercitar", nome: "Exercitar", cor: "#A8458F" },
+  { id: "revisar", nome: "Revisar", cor: "#C05070" },
+  { id: "avaliar", nome: "Avaliar", cor: "#B8403A" },
+  { id: "corrigir", nome: "Corrigir", cor: "#7A7F8C" },
+  { id: "recuperar", nome: "Recuperar", cor: "#5560B0" },
+  { id: "fechar", nome: "Fechar", cor: "#3F8A6C" },
 ];
 
 export function faseDaAula(texto) {

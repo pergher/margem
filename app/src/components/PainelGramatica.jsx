@@ -47,8 +47,8 @@ export function PainelGramatica({ item, anchor, gramaticas, onNavegar, onAbrir, 
         {erro ? <Erro>{erro}</Erro> : !g ? <Carregando>Lendo a gramática…</Carregando> : (
           <>
             <div className="mb-3 flex flex-wrap gap-1.5">
-              {g.anos.map((a) => <span key={a} className="rounded-full bg-accent px-2.5 py-0.5 text-xs">{a}º ano</span>)}
-              {g.assuntos && <span className="rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">{g.assuntos}</span>}
+              {g.anos.map((a) => <span key={a} className="rounded-lg bg-accent px-2.5 py-0.5 text-xs">{a}º ano</span>)}
+              {g.assuntos && <span className="rounded-lg border px-2.5 py-0.5 text-xs text-muted-foreground">{g.assuntos}</span>}
             </div>
             {g.secoes.map((s) => (
               <section key={s.id} data-secao={s.nome} className={"mb-5 scroll-mt-2 " + (anchor && sem(anchor) === sem(s.nome) ? "rounded-lg bg-accent/40 p-2 -mx-2" : "")}>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { itemColuna } from "@/components/ui/estilos";
 import { useEffect } from "react";
 import { IconKeyboard as Keyboard, IconUsers as Users, IconFileText as FileText, IconFolderOpen as FolderOpen, IconDownload as Download, IconPalette as Palette, IconSun as Sun, IconMoon as Moon, IconHome as House, IconBook as BookText, IconHelpCircle as CircleHelp, IconClipboardCheck as ClipboardCheck, IconSearch as Search, IconSettings as Settings, IconFileCheck as FileCheck, IconCalendarEvent as CalendarDays, IconSchool as GraduationCap, IconInfoCircle as Info, IconSparkles as Sparkles } from "@tabler/icons-react";
 import { invoke, isTauri } from "@/lib/api";
@@ -45,7 +46,7 @@ export function SettingsPage({ tema, overrides, setOverrides, items = [], onRefr
         <h1 className="px-2 pb-3 pt-2 font-serif text-lg font-semibold">Configurações</h1>
         {SECOES.filter((s) => isTauri || !s.soApp).map((s) => (
           <button key={s.id} onClick={() => setSecao(s.id)} aria-current={secao === s.id ? "page" : undefined}
-            className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-accent", secao === s.id && "bg-accent font-medium")}>
+            className={itemColuna(secao === s.id)}>
             <s.icon className="h-4 w-4" strokeWidth={1.6} />{s.label}
           </button>
         ))}
@@ -192,7 +193,7 @@ function ModelosDeNota({ items, onRefresh, onOpen }) {
                 return (
                   <div key={m.path} className="rounded-lg border p-2.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}{k === 0 && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-normal text-muted-foreground">padrão</span>}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}{k === 0 && <span className="ml-2 rounded-lg bg-accent px-2 py-0.5 text-xs font-normal text-muted-foreground">padrão</span>}</span>
                       <button onClick={() => onOpen?.(m.path)} className="h-8 rounded-md border px-3 text-sm hover:bg-accent">Abrir</button>
                       <button onClick={() => executa(() => criarModelo(items, tipo, { nome: `${m.name} (cópia)`, texto: m.texto }), "Modelo duplicado.")} className="h-8 rounded-md border px-3 text-sm hover:bg-accent">Duplicar</button>
                       {confirma === m.path
@@ -347,7 +348,7 @@ function Aparencia({ modoCompacto, tema: { temaClaro, setTemaClaro, temaEscuro, 
   return (
     <Pagina titulo="Aparência" previa={previa}>
       {modoCompacto && <Grupo titulo="Tela compacta (celular)" nota="Em uma coluna e com barra inferior. Automático liga abaixo de 768 px de largura."><OpcoesModoCompacto {...modoCompacto} /></Grupo>}
-      <Grupo titulo="Modo" nota="O botão de sol/lua no menu lateral também alterna.">
+      <Grupo titulo="Modo" nota="A paleta de comandos também alterna.">
         <Opcoes rotulo="Modo" valor={dark} onPick={setDark} opcoes={[{ id: false, nome: "Claro", icone: Sun }, { id: true, nome: "Escuro", icone: Moon }]} />
       </Grupo>
       <Grupo titulo="Tema claro" nota={dark ? undefined : "em uso"}>
@@ -384,7 +385,7 @@ function Aparencia({ modoCompacto, tema: { temaClaro, setTemaClaro, temaEscuro, 
                   <span aria-hidden className="h-5 w-5 rounded-full border" style={{ background: o.valor }} />
                 </button>
               ))}
-              <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs hover:bg-accent">
+              <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs hover:bg-accent">
                 Outra <input type="color" aria-label={`Outra cor para o ${nome.toLowerCase()}`} value={/^#[0-9a-f]{6}$/i.test(destaques[k]) ? destaques[k] : "#888888"} onChange={(e) => setDestaques({ ...destaques, [k]: e.target.value })} className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0" />
               </label>
               {destaques[k] !== DESTAQUES_PADRAO[k] && <button onClick={() => setDestaques({ ...destaques, [k]: DESTAQUES_PADRAO[k] })} className="text-xs text-muted-foreground underline hover:text-foreground">padrão</button>}

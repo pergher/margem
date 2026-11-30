@@ -39,7 +39,7 @@ function useTurmas(items) {
   return turmas;
 }
 
-export function AnoAbas({ aba, setAba, items, onOpen, onRefresh, onCiclo, onMarkdown, onRename, onDelete, correcao }) {
+export function AnoAbas({ aba, setAba, caminho, items, onOpen, onRefresh, onCiclo, onMarkdown, onRename, onDelete, correcao }) {
   const { foco, vista, corrigir, turma, voltar } = correcao;
   const compacto = useEhCompacto();
   const turmas = useTurmas(items);
@@ -49,32 +49,32 @@ export function AnoAbas({ aba, setAba, items, onOpen, onRefresh, onCiclo, onMark
   if (aba === "prod" && foco) return <div className="flex min-h-0 flex-1 flex-col"><CorrecaoPage items={items} onOpen={onOpen} focoPath={foco} vistaInicial={vista} onVoltar={voltar} /></div>;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className={cn("flex shrink-0 items-stretch border-b", compacto ? "flex-col gap-0 px-0" : "flex-wrap gap-x-6 gap-y-2 px-8")}>
-        <div role="tablist" aria-label="Seções do ano" className={cn("flex gap-1 overflow-x-auto", compacto && "px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}>
+      {compacto && <div className="flex shrink-0 flex-col items-stretch border-b">
+        {compacto && <div role="tablist" aria-label="Seções do ano" className={cn("flex gap-1 overflow-x-auto", compacto && "px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}>
           {ABAS_ANO.map((a) => (
             <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} title={a.dica} onClick={() => setAba(a.id)}
               className={cn("shrink-0 whitespace-nowrap border-b-[3px] py-3 text-base", compacto ? "min-h-11 px-4" : "px-5",
               " transition-colors hover:text-foreground", aba === a.id ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground")}>{a.nome}</button>
           ))}
-        </div>
+        </div>}
         {turmas.length > 1 && (
           <div role="group" aria-label="Turma" className={cn("flex items-center gap-2 py-2", compacto ? "flex-nowrap overflow-x-auto px-4 [&>*]:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "ml-auto flex-wrap justify-end self-center")}>
             <span className="text-sm text-muted-foreground">Turma</span>
             {[{ t: "", nome: "Todas" }, ...turmas.map((t) => ({ t, nome: t }))].map((o) => (
               <button key={o.t} type="button" aria-pressed={turmaGlobal === o.t} title={o.t ? `Só a turma ${o.t}` : "Todas as turmas"} onClick={() => setFiltro(o.t)}
-                className={cn("inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm", turmaGlobal === o.t ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground")}>
+                className={cn("inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1 text-sm", turmaGlobal === o.t ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground")}>
                 {o.t && <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: corTurma(o.t) }} />}{o.nome}
               </button>
             ))}
           </div>
         )}
-      </div>
+      </div>}
       <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
-        {aba === "semana" && <SemanaPage items={items} onOpen={onOpen} onRefresh={onRefresh} turmaGlobal={turmaGlobal} />}
-        {aba === "plano" && <AnoPage items={items} onOpen={onOpen} onRefresh={onRefresh} onCiclo={onCiclo} turmaGlobal={turmaGlobal} />}
-        {aba === "prod" && <CorrecoesPage items={items} turmasAno={turmas} onRefresh={onRefresh} onCorrigir={corrigir} onTurma={turma} onOpen={onOpen} onRename={onRename} onDelete={onDelete} turmaGlobal={turmaGlobal} />}
-        {aba === "fechamento" && <FechamentoPage items={items} onOpen={onOpen} onCorrigir={(p) => { corrigir(p); setAba("prod"); }} onDiario={() => setAba("diario")} onRefresh={onRefresh} turmaGlobal={turmaGlobal} />}
-        {aba === "diario" && <DiarioPage items={items} onOpen={onOpen} onMarkdown={onMarkdown} onRefresh={onRefresh} turmaGlobal={turmaGlobal} />}
+        {aba === "semana" && <SemanaPage items={items} onOpen={onOpen} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "plano" && <AnoPage items={items} onOpen={onOpen} onRefresh={onRefresh} onCiclo={onCiclo} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "prod" && <CorrecoesPage items={items} turmasAno={turmas} onRefresh={onRefresh} onCorrigir={corrigir} onTurma={turma} onOpen={onOpen} onRename={onRename} onDelete={onDelete} turmaGlobal={turmaGlobal} onFiltrarTurma={compacto ? undefined : setFiltro} caminho={caminho} />}
+        {aba === "fechamento" && <FechamentoPage items={items} onOpen={onOpen} onCorrigir={(p) => { corrigir(p); setAba("prod"); }} onDiario={() => setAba("diario")} onRefresh={onRefresh} turmaGlobal={turmaGlobal} turmas={turmas} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "diario" && <DiarioPage items={items} onOpen={onOpen} onMarkdown={onMarkdown} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 // Aba "IA" do painel direito: conversa sobre a nota aberta. A IA só propõe; quem aplica é o usuário, no diálogo de diferenças.
+import { ACAO } from "@/components/ui/estilos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { parseFm } from "@/lib/frontmatter";
@@ -99,7 +100,7 @@ export function PainelIA({ ia, texto, getContexto, onVerProposta, onAbrirConfig 
       <div className="flex flex-col gap-2 border-t px-3 py-2">
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={incluir} onChange={(e) => { setIncluir(e.target.checked); setPrevia(null); }} />Incluir a nota aberta</label>
-          <button onClick={ver} className="underline-offset-2 hover:underline">{previa !== null ? "Ocultar" : "Ver o que foi enviado"}</button>
+          <button onClick={ver} className={ACAO}>{previa !== null ? "Ocultar" : "Ver o que foi enviado"}</button>
           <span className="flex-1" />
           {ia.msgs.length > 0 && <button onClick={ia.nova} disabled={ia.ocupado} className="hover:text-foreground disabled:opacity-50">Nova conversa</button>}
         </div>

@@ -146,7 +146,7 @@ export function SaudePage({ items, onOpen, onRefresh }) {
               <button onClick={() => setAberto({ ...aberto, [code]: !aberto[code] })} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                 <span className="w-5 text-muted-foreground">{aberto[code] ? "▾" : "▸"}</span>
                 <span className="font-medium">{CODIGOS[code] ?? code}</span>
-                <span className={cn("rounded-full bg-muted px-2 text-xs", COR[xs[0].severity])}>{xs.length}</span>
+                <span className={cn("rounded-lg bg-muted px-2 text-xs", COR[xs[0].severity])}>{xs.length}</span>
                 <span className="text-xs text-muted-foreground">{{ erro: "erro", aviso: "aviso", info: "observação" }[xs[0].severity] ?? xs[0].severity}</span>
               </button>
               {CODIGOS_AUTOMATICOS.has(code) && <button onClick={() => prever(code, xs)} disabled={aplicando} className="rounded-md border px-2.5 py-1 text-xs hover:bg-accent disabled:opacity-50">Corrigir todos…</button>}

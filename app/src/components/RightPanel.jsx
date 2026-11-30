@@ -143,7 +143,7 @@ export function RightPanel({ tab, setTab, info, text, onSet, onOpen, onGoLine, p
             className={cn("relative flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs text-muted-foreground hover:bg-accent hover:text-foreground", tab === id ? "flex-1 bg-accent text-foreground" : "shrink-0")}>
             <Icon className="h-4 w-4" strokeWidth={1.7} />
             {tab === id && <span className="truncate">{label}</span>}
-            {id === "links" && n > 0 && <span className="absolute right-1 top-0.5 rounded-full bg-warn px-1 text-[10px] leading-4 text-white">{n}</span>}
+            {id === "links" && n > 0 && <span className="absolute right-1 top-0.5 rounded-full bg-warn px-1 text-[10px] leading-4 text-background">{n}</span>}
           </button>
         ))}
       </div>

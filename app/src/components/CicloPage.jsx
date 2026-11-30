@@ -80,7 +80,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename }
         {c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre · ciclo ${c.ciclo}` : "Fora de um ano (não está no Planejamento)"}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} aulas
       </div>
       <div className="mb-4 flex flex-wrap gap-1.5 text-xs">
-        {contagem.map(({ f, n }) => <span key={f.id} className="rounded-full border px-2 py-0.5"><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: f.cor }} />{f.nome} · {n}</span>)}
+        {contagem.map(({ f, n }) => <span key={f.id} className="rounded-lg border px-2 py-0.5"><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: f.cor }} />{f.nome} · {n}</span>)}
       </div>
       {c.conteudos.length > 0 && <section className="mb-4"><h2 className="mb-1 text-xs font-semibold text-muted-foreground">Conteúdos</h2><ul className="list-disc pl-5 text-sm">{c.conteudos.map((x, i) => <li key={i}>{x}</li>)}</ul></section>}
       {c.habTexto.length > 0 && <section className="mb-4"><h2 className="mb-1 text-xs font-semibold text-muted-foreground">Habilidades</h2>
@@ -136,7 +136,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename }
 
         <div className="mt-5 text-xs font-semibold text-muted-foreground">Etapas</div>
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-          {contagem.map(({ f, n }) => <span key={f.id} className="rounded-full border px-2 py-0.5"><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: f.cor }} />{f.nome} · {n}</span>)}
+          {contagem.map(({ f, n }) => <span key={f.id} className="rounded-lg border px-2 py-0.5"><span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: f.cor }} />{f.nome} · {n}</span>)}
         </div>
       </aside>
       <ResizeHandle width={wDados} setWidth={setWDados} min={240} max={560} side="left" />

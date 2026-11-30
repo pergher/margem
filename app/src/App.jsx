@@ -1,12 +1,13 @@
 import { definirProvedorDeLinks } from "@/lib/wikilinks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@/lib/api";
-import { IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconListNumbers as ListOrdered, IconListTree as ListTree, IconLayoutSidebar as PanelLeft, IconSearch as Search, IconMaximize as Maximize2, IconPlus as Plus, IconSettings as Engrenagem } from "@tabler/icons-react";
+import { IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconListNumbers as ListOrdered, IconListTree as ListTree, IconSearch as Search, IconPlus as Plus, IconSettings as Engrenagem } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { definirRaiz, raizDe } from "@/lib/raiz";
 import { Carregando } from "@/components/ui/estado";
-import { Menu } from "@/components/Menu";
 import BotoesJanela, { temBotoesJanela } from "@/components/BotoesJanela";
+import { MenuTopo } from "@/components/MenuTopo";
+import { idDoTipo } from "@/lib/tiposNota";
 import { BarraInferior } from "@/components/BarraInferior";
 import { useCompacto, CompactoContext } from "@/lib/useCompacto";
 import { definirTabelasEditaveis } from "@/lib/livePreview";
@@ -72,6 +73,19 @@ function RailButton({ label, active, onClick, disabled, size = "lg", children })
   );
 }
 
+
+// Item do menu a destacar. Numa nota aberta (ou num ciclo), vale a área do tipo dela.
+const AREA_DO_TIPO = { aula: "documentos:aula", gramatica: "documentos:gramatica", texto: "documentos:texto", ciclo: "documentos:ciclo", semana: "ano:semana", diario: "ano:diario", aluno: "ano:diario", correcao: "ano:prod" };
+function itemDoMenu({ page, rel, secao, tipoFiltro, anoAba }) {
+  if (page === "ciclo") return "documentos:ciclo";
+  if (page === "ano") return "ano:" + anoAba;
+  if (page === "documentos" && tipoFiltro) return "documentos:" + tipoFiltro;
+  if (page === "editor" && rel) {
+    if (/^Anos\/[^/]+\/Planejamento/.test(rel)) return "ano:plano";
+    return AREA_DO_TIPO[idDoTipo(rel)] ?? (secao === "documentos" ? secao : null);
+  }
+  return secao;
+}
 
 export default function App() {
   const [items, setItems] = useState([]);
@@ -254,7 +268,7 @@ export default function App() {
     { id: "numeros", label: "Mostrar/ocultar a numeração das linhas", keys: pretty(keys.toggleNumeros), run: () => setNumeros((v) => !v) },
     { id: "foco", label: "Modo foco (esconde menus e barras)", keys: pretty(keys.focus), run: () => setFoco((v) => !v) },
     { id: "ia", label: "Abrir o painel de IA", keys: pretty(keys.ia), run: () => { setShowOutline(true); setPanelTab("ia"); } },
-    { id: "lado", label: "Reduzir/ampliar o menu lateral", keys: pretty(keys.toggleSide), run: () => setShowSide((v) => !v) },
+    { id: "lado", label: "Menu com os nomes ou só ícones", keys: pretty(keys.toggleSide), run: () => setShowSide((v) => !v) },
     { id: "painel", label: "Ocultar/mostrar painel lateral", run: () => setShowOutline((v) => !v) },
     { id: "tema", label: dark ? "Tema claro" : "Tema escuro", run: () => setDark((v) => !v) },
     { id: "voltar", label: "Voltar na navegação", keys: pretty(keys.back), run: () => go(-1) },
@@ -333,7 +347,31 @@ export default function App() {
   const goLine = (line) => { ed.current.goTo(lineStart(ed.current.getText(), line)); };
   const temPainel = page === "editor" && !!current; // o painel lateral só existe com uma nota aberta no editor
   const outlineVisible = showOutline && temPainel && !foco && !compacto;
-  const ativoMenu = secao === "documentos" && documentosTipo.tipo ? "documentos:" + documentosTipo.tipo : secao === "ano" && page === "ano" ? "ano:" + anoAba : secao;
+  const ativoMenu = itemDoMenu({ page, rel, secao, tipoFiltro: documentosTipo.tipo, anoAba });
+  const notaAberta = page === "editor" && !!current;
+  // Sem nota aberta, a linha do rodapé só existe para erro, proposta ou mensagem; a mensagem some depois de um tempo e o erro fica.
+  useEffect(() => {
+    if (notaAberta || !status || /^Erro/.test(status)) return;
+    const t = setTimeout(() => setStatus(""), 6000);
+    return () => clearTimeout(t);
+  }, [status, notaAberta]);
+  const aulaNova = personalizada && visao.id === "aula" && !compacto && !foco; // a aula tem as próprias colunas e ações
+  const caminhoNaPagina = aulaNova || page === "inicio" || (page === "ano" && !(anoAba === "prod" && correcaoFoco)) || (page === "documentos" && documentosAba !== "montar"); // telas já no desenho novo mostram o caminho acima do próprio título
+  const temRodape = notaAberta || !!status || props.lista.length > 0;
+  const caminho = (lista, className) => (
+    <nav aria-label="Caminho" className={cn("flex min-w-0 items-center gap-1 truncate text-muted-foreground", className)}>
+      {lista.length === 0 && <span>Selecione um arquivo</span>}
+      {lista.map((c, i) => {
+        const last = i === lista.length - 1;
+        return (
+          <span key={i} className="flex items-center gap-1">
+            {i > 0 && <span aria-hidden>/</span>}
+            {c.ir && !last ? <button onClick={c.ir} className="rounded px-1 hover:bg-accent hover:text-foreground">{c.t}</button> : <span className={last ? "font-medium text-foreground" : undefined}>{c.t}</span>}
+          </span>
+        );
+      })}
+    </nav>
+  );
 
   if (vaultRoot === undefined) return <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Abrindo…</div>;
   if (vaultRoot === null) return <EscolherVault onDone={setVaultRoot} />;
@@ -342,54 +380,46 @@ export default function App() {
 
   return (
     <CompactoContext.Provider value={compacto}>
-    <div className={cn("flex h-full", compacto && "flex-col")}>
-      {!foco && !compacto && <Menu ativo={ativoMenu} onGo={irSecao} dark={dark} setDark={setDark} compacto={!showSide} />}
+    <div className={cn("flex h-full flex-col", !compacto && !foco && "bg-[hsl(var(--frame,var(--accent)))] px-2 pb-2")}>
+      {!foco && !compacto && <MenuTopo ativo={ativoMenu} onGo={irSecao} nomes={showSide} onAlternarNomes={() => setShowSide(!showSide)} onBuscar={() => setSearchOpen(true)}
+        voltar={{ rotulo: `Voltar (${pretty(keys.back)})`, ir: () => go(-1), pode: canBack }} avancar={{ rotulo: `Avançar (${pretty(keys.forward)})`, ir: () => go(1), pode: canFwd }} />}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", !compacto && !foco && "overflow-hidden rounded-lg bg-background shadow-[0_1px_2px_rgba(0,0,0,.05),0_8px_24px_rgba(0,0,0,.06)]")}>
         {foco &&<button onClick={() => setFoco(false)} title={`Sair do modo foco (Esc ou ${pretty(keys.focus)})`} className="fixed right-3 top-3 z-20 rounded-md border bg-background/80 px-2 py-1 text-xs text-muted-foreground opacity-40 hover:opacity-100">Sair do foco (Esc)</button>}
-        {!foco && <header data-tauri-drag-region={temBotoesJanela || undefined} className={cn("flex shrink-0 items-center gap-2 border-b py-2", compacto ? "min-h-12 px-2" : "min-h-[3.5rem] px-4")}>
-          {!compacto && <RailButton size="sm" label={`Reduzir/ampliar o menu (${pretty(keys.toggleSide)})`} active={showSide} onClick={() => setShowSide(!showSide)}><PanelLeft className="h-4 w-4" /></RailButton>}
-          <RailButton size="sm" label={compacto ? "Voltar" : `Voltar (${pretty(keys.back)})`} onClick={() => go(-1)} disabled={!canBack}><ArrowLeft className="h-4 w-4" /></RailButton>
-          <RailButton size="sm" label={compacto ? "Avançar" : `Avançar (${pretty(keys.forward)})`} onClick={() => go(1)} disabled={!canFwd}><ArrowRight className="h-4 w-4" /></RailButton>
-          <nav aria-label="Caminho" data-tauri-drag-region={temBotoesJanela || undefined} className="ml-2 flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground max-md:text-sm">
-            {crumbs.length === 0 && <span>Selecione um arquivo</span>}
-            {(compacto ? crumbs.slice(-1) : crumbs).map((c, i, lista) => {
-              const last = i === lista.length - 1;
-              return (
-                <span key={i} className="flex items-center gap-1">
-                  {i > 0 && <span aria-hidden>/</span>}
-                  {c.ir && !last ? <button onClick={c.ir} className="rounded px-1 hover:bg-accent hover:text-foreground">{c.t}</button> : <span className={last ? "font-medium text-foreground" : undefined}>{c.t}</span>}
-                </span>
-              );
-            })}
-          </nav>
-          <div id={compacto ? "slot-barra-aula" : undefined} data-tauri-drag-region={temBotoesJanela || undefined} className="flex min-w-0 flex-1 items-center gap-2 pl-3" />
+        {!foco && compacto && <header data-tauri-drag-region={temBotoesJanela || undefined} className="flex min-h-12 shrink-0 items-center gap-2 border-b px-2 py-2">
+          <RailButton size="sm" label="Voltar" onClick={() => go(-1)} disabled={!canBack}><ArrowLeft className="h-4 w-4" /></RailButton>
+          <RailButton size="sm" label="Avançar" onClick={() => go(1)} disabled={!canFwd}><ArrowRight className="h-4 w-4" /></RailButton>
+          {caminho(crumbs.slice(-1), "ml-2 text-sm")}
+          <div id="slot-barra-aula" className="flex min-w-0 flex-1 items-center gap-2 pl-3" />
           <RailButton size="sm" label="Buscar" onClick={() => setSearchOpen(true)}><Search className="h-4 w-4" /></RailButton>
-          {compacto && <RailButton size="sm" label="Configurações" active={page === "config"} onClick={() => setPage("config")}><Engrenagem className="h-4 w-4" /></RailButton>}
-          {!compacto && <RailButton size="sm" label={`Modo foco (${pretty(keys.focus)})`} onClick={() => setFoco(true)}><Maximize2 className="h-4 w-4" /></RailButton>}
+          <RailButton size="sm" label="Configurações" active={page === "config"} onClick={() => setPage("config")}><Engrenagem className="h-4 w-4" /></RailButton>
           <BotoesJanela />
         </header>}
         {!compacto && <AvisoAtualizacao versao={novaVersao} onDepois={() => setNovaVersao(null)} />}
         <div className="flex min-h-0 flex-1">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {!foco && !compacto && temPainel && <div className="absolute right-6 top-3 z-10 flex items-center gap-1 rounded-lg bg-background/85 p-0.5 backdrop-blur-sm">
-          <div id="slot-ferramentas" className="flex items-center gap-1" />
-          {visao && page === "editor" && !compacto && (
-            <div role="group" aria-label="Modo de exibição" className="flex overflow-hidden rounded-md border text-xs">
-              <button onClick={() => escolherVisao("markdown")} className={cn("px-3 py-1", !personalizada ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent")}>Editar</button>
-              <button onClick={() => escolherVisao("personalizado")} className={cn("border-l px-3 py-1", personalizada ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent")}>Ver</button>
-            </div>
-          )}
-          {temPainel && !compacto && <RailButton size="sm" label={`${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`} active={numeros} onClick={() => setNumeros(!numeros)}><ListOrdered className="h-4 w-4" /></RailButton>}
-          {temPainel && !compacto && <RailButton size="sm" label="Painel lateral" active={outlineVisible} onClick={() => setShowOutline(!showOutline)}><ListTree className="h-4 w-4" /></RailButton>}
+        {!foco && !compacto && !caminhoNaPagina && <div className="flex min-h-12 shrink-0 items-center gap-3 px-6 pt-2">
+          {caminho(crumbs, "text-xs")}
+          <div className="flex-1" />
+          {temPainel && <div className="flex shrink-0 items-center gap-1">
+            <div id="slot-ferramentas" className="flex items-center gap-1" />
+            {visao && page === "editor" && !compacto && (
+              <div role="group" aria-label="Modo de exibição" className="flex overflow-hidden rounded-md border text-xs">
+                <button onClick={() => escolherVisao("markdown")} className={cn("px-3 py-1", !personalizada ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent")}>Editar</button>
+                <button onClick={() => escolherVisao("personalizado")} className={cn("border-l px-3 py-1", personalizada ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent")}>Ver</button>
+              </div>
+            )}
+            {temPainel && !compacto && <RailButton size="sm" label={`${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`} active={numeros} onClick={() => setNumeros(!numeros)}><ListOrdered className="h-4 w-4" /></RailButton>}
+            {temPainel && !compacto && <RailButton size="sm" label="Painel lateral" active={outlineVisible} onClick={() => setShowOutline(!showOutline)}><ListTree className="h-4 w-4" /></RailButton>}
+          </div>}
         </div>}
 
         {page === "config" && <SettingsPage tema={{ temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, dark, setDark, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, forma, setForma, destaques, setDestaques }} overrides={overrides} setOverrides={setOverrides} items={items} onRefresh={refresh} onOpen={open} modoCompacto={{ modo: modoTela, setModo: setModoTela }} atalhoGlobal={{ ligado: P.atalhoGlobal, setLigado: P.setAtalhoGlobal, erro: erroAtalhoGlobal, bandeja: P.bandeja, setBandeja: P.setBandeja, erroBandeja }} />}
         {!carregado && page !== "config" && page !== "editor" && !personalizada && <Carregando>Lendo o vault…</Carregando>}
         {(carregado || page === "config" || (page === "editor" && !personalizada)) && <>
-        {page === "documentos" && <DocumentosPage filtroNav={documentosTipo} items={items} dirs={dirs} onOpen={open} onRefresh={refresh} onNovo={(id) => (id === "ciclo" ? novoCiclo(subDaPasta(documentosPasta, "Ciclos")) : id === "aula" ? novaAula(subDaPasta(documentosPasta, "Aulas")) : id === "gramatica" ? novaGramatica(subDaPasta(documentosPasta, "Gramática")) : novoRecurso(id))} onAtividade={(p) => { setTextoAtiv(p); irMontarProva(); }} aba={documentosAba} setAba={setDocumentosAba} pasta={documentosPasta} setPasta={setDocumentosPasta} onRename={renomearNota} onMove={moverEntrada} onDelete={excluirEntrada} onNovaPasta={criarPastaEm} textoInicial={textoAtiv} onUsouTexto={() => setTextoAtiv(null)} />}
-        {page === "inicio" && <HojePage items={items} caixaTick={caixaTick} onCapturar={() => setCapturaOpen(true)} onFechamento={() => irAno("fechamento")} onOpen={open} onRefresh={refresh} onCorrecao={(p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); irAno("prod"); }} onSemana={() => irAno("semana")} onDiario={() => irAno("diario")} onSaude={() => setPage("saude")} />}
-        {page === "ano" && <AnoAbas aba={anoAba} setAba={setAnoAba} items={items} onOpen={open} onRefresh={refresh} onMarkdown={abrirMarkdown} onRename={renomearNota} onDelete={excluirEntrada} onCiclo={(c) => { const rel = items.find((i) => i.path === c.path)?.rel; if (visaoDe(rel)?.id === "ciclo") open(c.path); else { setCiclo(c); setPage("ciclo"); } }}
+        {page === "documentos" && <DocumentosPage caminho={caminho(crumbs, "text-xs")} filtroNav={documentosTipo} items={items} dirs={dirs} onOpen={open} onRefresh={refresh} onNovo={(id) => (id === "ciclo" ? novoCiclo(subDaPasta(documentosPasta, "Ciclos")) : id === "aula" ? novaAula(subDaPasta(documentosPasta, "Aulas")) : id === "gramatica" ? novaGramatica(subDaPasta(documentosPasta, "Gramática")) : novoRecurso(id))} onAtividade={(p) => { setTextoAtiv(p); irMontarProva(); }} aba={documentosAba} setAba={setDocumentosAba} pasta={documentosPasta} setPasta={setDocumentosPasta} onRename={renomearNota} onMove={moverEntrada} onDelete={excluirEntrada} onNovaPasta={criarPastaEm} textoInicial={textoAtiv} onUsouTexto={() => setTextoAtiv(null)} />}
+        {page === "inicio" && <HojePage caminho={caminho(crumbs, "text-xs")} items={items} caixaTick={caixaTick} onCapturar={() => setCapturaOpen(true)} onFechamento={() => irAno("fechamento")} onOpen={open} onRefresh={refresh} onCorrecao={(p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); irAno("prod"); }} onSemana={() => irAno("semana")} onDiario={() => irAno("diario")} onSaude={() => setPage("saude")} />}
+        {page === "ano" && <AnoAbas caminho={caminho(crumbs, "text-xs")} aba={anoAba} setAba={setAnoAba} items={items} onOpen={open} onRefresh={refresh} onMarkdown={abrirMarkdown} onRename={renomearNota} onDelete={excluirEntrada} onCiclo={(c) => { const rel = items.find((i) => i.path === c.path)?.rel; if (visaoDe(rel)?.id === "ciclo") open(c.path); else { setCiclo(c); setPage("ciclo"); } }}
           correcao={{ foco: correcaoFoco, vista: correcaoVista, corrigir: (p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); }, turma: (p) => { setCorrecaoVista("turma"); setCorrecaoFoco(p); }, voltar: () => { setCorrecaoFoco(null); setCorrecaoVista("aluno"); } }} />}
         {page === "saude" && <SaudePage items={items} onOpen={open} onRefresh={refresh} />}
         {page === "ciclo" && ciclo && <CicloPage ciclo={ciclo} items={items} onOpen={open} onAno={() => irSecao("ciclos")} onChange={setCiclo} onRename={renomearNota} />}
@@ -397,7 +427,13 @@ export default function App() {
         {personalizada && visao.id === "semana" && <SemanaPage items={items} onOpen={open} onRefresh={refresh} focoPath={current} />}
         {personalizada && visao.id === "prova" && <ProvaDaNota item={items.find((i) => i.path === current)} items={items} onOpen={open} tick={verTick} />}
         {personalizada && (visao.id === "diario" || visao.id === "aluno") && <DiarioPage items={items} onOpen={open} onMarkdown={abrirMarkdown} onRefresh={refresh} focoPath={current} />}
-        {personalizada && visao.id === "aula" && <AulaDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} onGramatica={setGramAberta} textoInicial={ed.current?.getText()} numeros={numeros} onRename={renomearNota} />}
+        {personalizada && visao.id === "aula" && <AulaDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} onGramatica={setGramAberta} textoInicial={ed.current?.getText()} numeros={numeros} onRename={renomearNota}
+          tela={aulaNova ? {
+            caminho: caminho(crumbs, "text-xs"), palavras: words, editar: () => escolherVisao("markdown"),
+            painelAberto: showOutline, alternarPainel: () => setShowOutline(!showOutline), mostrarColuna: showOutline && panelTab !== "ia",
+            alternarNumeros: () => setNumeros(!numeros), rotuloNumeros: `${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`,
+            histTick, restaurar: restaurarNota, abrirIA: isTauri ? () => { setShowOutline(true); setPanelTab("ia"); } : null,
+          } : null} />}
         {personalizada && visao.id === "banco" && <BancoDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} numeros={numeros} onRename={renomearNota} />}
         {personalizada && visao.id === "correcao" && <CorrecaoPage items={items} onOpen={open} focoPath={current} />}
         </>}
@@ -411,7 +447,7 @@ export default function App() {
           <Editor ref={ed} titulo={(current || "").split(/[\\/]/).pop().replace(/\.md$/i, "")} onChange={onChange} onSave={save} onLink={link} onRename={(n) => current && renomearNota(current, n).catch((e) => setStatus("Erro: " + (e?.message ?? e)))} onRevisao={aoRevisar} numeros={numeros} />
         </main>
         </div>
-        {outlineVisible && !(personalizada && visao.id === "aula" && gramAberta) && (
+        {outlineVisible && !(personalizada && visao.id === "aula" && gramAberta) && !(aulaNova && panelTab !== "ia") && (
           <>
             <ResizeHandle width={outlineW} setWidth={setOutlineW} min={160} max={480} side="right" />
             <div style={{ width: outlineW }} className="shrink-0">
@@ -428,16 +464,16 @@ export default function App() {
           {props.desfazer.texto}<button onClick={props.desfazerAgora} className="font-medium text-primary hover:underline">Desfazer</button>
           <button aria-label="Fechar aviso" onClick={props.dispensarDesfazer} className="text-muted-foreground hover:text-foreground">×</button></div>}
         {!foco && compacto && status && <div role="status" className={cn("shrink-0 border-t px-3 py-1.5 text-xs", /^Erro/.test(status) ? "font-medium text-err" : "text-muted-foreground")}>{status}</div>}
-        {!foco && !compacto && <footer className="flex h-[1.875rem] shrink-0 items-center gap-5 border-t px-6 text-xs text-muted-foreground">
+        {!foco && !compacto && temRodape && <footer className="flex h-[1.875rem] shrink-0 items-center gap-5 border-t px-6 text-xs text-muted-foreground">
           <span className={/^Erro/.test(status) ? "font-medium text-err" : undefined}>{status}</span>
           <span className="flex-1" />
-          {current && info?.issues.length > 0 && <button onClick={() => { setShowOutline(true); setPanelTab("links"); }} className="text-warn hover:underline">{info.issues.length} aviso{info.issues.length > 1 ? "s" : ""}</button>}
-          {import.meta.env.DEV && current && <button onClick={() => invoke("propor_teste", { path: current }).then(() => props.recarregar()).catch((e) => setStatus("Erro: " + e))} className="hover:text-foreground">Propor (teste)</button>}
-          {isTauri && <button onClick={() => { setShowOutline(true); setPanelTab("ia"); }} title={`Painel de IA (${pretty(keys.ia)})`} className="hover:text-foreground">IA</button>}
+          {notaAberta && info?.issues.length > 0 && <button onClick={() => { setShowOutline(true); setPanelTab("links"); }} className="text-warn hover:underline">{info.issues.length} aviso{info.issues.length > 1 ? "s" : ""}</button>}
+          {import.meta.env.DEV && notaAberta && <button onClick={() => invoke("propor_teste", { path: current }).then(() => props.recarregar()).catch((e) => setStatus("Erro: " + e))} className="hover:text-foreground">Propor (teste)</button>}
+          {isTauri && notaAberta && <button onClick={() => { setShowOutline(true); setPanelTab("ia"); }} title={`Painel de IA (${pretty(keys.ia)})`} className="hover:text-foreground">IA</button>}
           {props.lista.length > 0 && <button onClick={() => revisarProposta(props.lista[0].id)} className="font-medium text-primary hover:underline">{props.lista.length} proposta{props.lista.length > 1 ? "s" : ""}</button>}
-          {current && <span>{words} palavras</span>}
+          {notaAberta && <span>{words} palavras</span>}
           {zoom !== 1 && <button onClick={() => setZoom(1)} title={`Restaurar (${pretty(keys.zoomReset)})`} className="hover:text-foreground">{Math.round(zoom * 100)}%</button>}
-          <span>Salva sozinho</span>
+          {notaAberta && <span>Salva sozinho</span>}
         </footer>}
         {propostaVista === "disco" && difDisco && <PropostaDialog proposta={difDisco} titulo="Diferenças com o disco" rotuloAplicar="Usar os trechos marcados" rotuloRecusar="Fechar"
           onClose={() => { setPropostaVista(null); setDifDisco(null); }}

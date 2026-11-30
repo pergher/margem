@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { IconBook2 as BookOpen, IconClipboardCheck as ClipboardCheck, IconPencil as Pencil, IconPlus as Plus, IconSearch as Search, IconUser as User, IconUserPlus as UserPlus, IconX as X } from "@tabler/icons-react";
+import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO, itemColuna } from "@/components/ui/estilos";
+import { TelaComColuna, CabecalhoTela, RotuloColuna, FiltroTurmas } from "@/components/ui/Coluna";
+import { SeloAviso } from "@/components/ui/Aviso";
+import { IconeDoTipo } from "@/lib/tiposNota";
+import { IconClipboardCheck as ClipboardCheck, IconPencil as Pencil, IconPlus as Plus, IconSearch as Search, IconUserPlus as UserPlus, IconX as X } from "@tabler/icons-react";
 import { invoke } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { corTurma } from "@/lib/cores";
@@ -23,7 +27,7 @@ const Grupo = ({ nome, children }) => (
   <div className="flex flex-wrap items-center gap-2"><span className="w-24 shrink-0 text-xs font-medium text-muted-foreground max-md:w-full">{nome}</span>{children}</div>
 );
 
-export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, turmaGlobal }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
+export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
   // focoPath: abre já filtrado pela nota de diário ou de aluno escolhida (visão personalizada da nota).
   const compacto = useEhCompacto(); // celular: consultar e registrar ocorrência (sem novo aluno, novo diário nem edição em Markdown)
   const foco = focoPath ? items.find((i) => i.path === focoPath) : null;
@@ -43,6 +47,7 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
   const [soDiario, setSoDiario] = useState(null);
   const [vista, setVista] = useState(() => ler("margem.diario.vista", "aulas")); // "aulas" | "alunos"
   const [alunoFoco, setAlunoFoco] = useState("");
+  const [colunaAlunos, setColunaAlunos] = useState(null); // onde a aba Alunos desenha a lista dela, dentro da coluna
 
   useEffect(() => gravar("margem.diario.vista", vista), [vista]);
   useEffect(() => { lerSemanas(items).then(setSemanas).catch(() => {}); }, [items]);
@@ -64,6 +69,7 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
   const todasTurmas = useMemo(() => [...new Set([...diarios.map((d) => d.turma), ...alunos.map((a) => a.turma), ...semanas.flatMap((s) => s.turmas.flatMap((t) => turmasDe(t.turma)))])].sort(), [diarios, alunos, semanas]);
   const mesesTodos = useMemo(() => [...new Set((regs ?? []).map((r) => r.mes).filter(Boolean))].sort().reverse(), [regs]);
   const algumFiltro = !!(q.trim() || turmas.length || meses.length || aprovar || soDiario);
+  const limparTudo = () => { limpar(); onTurma?.(""); };
   const limpar = () => { setQ(""); setTurmas([]); setMeses([]); setAprovar(false); setSoDiario(null); };
 
   // Aba Aulas: só as aulas, com os filtros de busca, turma, mês e transcrição.
@@ -104,69 +110,80 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
     setRecarga((x) => x + 1); await onRefresh();
   };
 
+  const nDe = (teste) => (regs ?? []).filter((r) => r.tipo === "aula" && teste(r)).length;
+  const nAlunos = new Set(alunos.map((a) => `${a.turma}|${a.name}`)).size;
+  const filtrarTurma = onTurma ?? ((t) => setTurmas(t ? [t] : []));
+  const coluna = vista === "alunos" ? <div ref={setColunaAlunos} className="flex flex-col gap-1" /> : <>
+    <RotuloColuna>Mostrar</RotuloColuna>
+    <button type="button" aria-pressed={aprovar} onClick={() => setAprovar((v) => !v)} className={itemColuna(aprovar)}>
+      <span className="min-w-0 flex-1 truncate">A aprovar</span><span className="text-xs font-normal text-muted-foreground">{nDe((r) => r.transcricao !== "aprovada") || ""}</span>
+    </button>
+    {soDiario && <button type="button" aria-pressed onClick={() => setSoDiario(null)} className={itemColuna(true)}><span className="min-w-0 flex-1 truncate">Só o diário aberto</span><X aria-hidden className="h-3 w-3" /></button>}
+    <FiltroTurmas turmas={todasTurmas} atual={turmas[0] ?? ""} onSelect={filtrarTurma} contar={(t) => nDe((r) => !t || r.turma === t)} depois />
+    {mesesTodos.length > 1 && <>
+      <RotuloColuna depois>Mês</RotuloColuna>
+      {mesesTodos.map((m) => <button key={m} type="button" aria-pressed={meses.includes(m)} onClick={() => setMeses((v) => alterna(v, m))} className={itemColuna(meses.includes(m))}>
+        <span className="min-w-0 flex-1 truncate">{nomeDoMes(m)}</span><span className="text-xs font-normal text-muted-foreground">{nDe((r) => r.mes === m)}</span></button>)}
+    </>}
+    {algumFiltro && <button type="button" onClick={limparTudo} className={cn(ACAO, "mt-3 self-start")}><X aria-hidden className="h-3.5 w-3.5" />Limpar filtros</button>}
+  </>;
+
   return (
-    <div className="min-h-0 flex-1 overflow-auto"><div className={cn("flex min-h-full w-full flex-col gap-4", compacto ? "px-4 py-4" : "px-8 py-8")}>
-      <header className="flex flex-wrap items-end gap-3">
-        <div className={compacto ? "min-w-0 flex-1 basis-full" : "min-w-[16rem] flex-1"}>
-          <h1 className="font-serif text-2xl font-semibold leading-tight md:text-3xl">Diário</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {regs ? <>{regs.filter((r) => r.tipo === "aula").length} aulas · {regs.filter((r) => r.tipo === "ocorrencia").length} ocorrências de alunos</> : "Lendo os diários…"}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">Dados sensíveis: o Claude só vê o que você enviar na conversa.</p>
-        </div>
-        {!compacto && <button onClick={() => setDialogo("aluno")} className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm hover:bg-accent"><UserPlus className="h-4 w-4" />Novo aluno</button>}
-        {!compacto && <button onClick={() => setDialogo("diario")} className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm hover:bg-accent"><Plus className="h-4 w-4" />Novo diário</button>}
-        <button onClick={() => setDialogo("registrar")} className={cn("inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90", compacto && "min-h-11 w-full justify-center")}><Plus className="h-4 w-4" />{compacto ? "Nova ocorrência" : "Registrar ocorrência"}</button>
-      </header>
+    <TelaComColuna rotulo={vista === "alunos" ? "Turmas e alunos" : "Filtros"} coluna={coluna} caminho={caminho}>
+    <div className="flex min-h-full w-full flex-col gap-6">
+      <CabecalhoTela titulo="Diário" resumo={<>
+        {regs ? <>{regs.filter((r) => r.tipo === "aula").length} aulas · {regs.filter((r) => r.tipo === "ocorrencia").length} ocorrências de alunos</> : "Lendo os diários…"}
+        <span className="block text-xs">Dados sensíveis: o Claude só vê o que você enviar na conversa.</span>
+      </>}>
+        {!compacto && vista === "alunos" && <button onClick={() => setDialogo("aluno")} className={BOTAO}><UserPlus className="h-4 w-4" />Novo aluno</button>}
+        {!compacto && vista === "aulas" && <button onClick={() => setDialogo("diario")} className={BOTAO}><Plus className="h-4 w-4" />Novo diário</button>}
+        <button onClick={() => setDialogo("registrar")} className={cn(PRINCIPAL, compacto && "min-h-11 w-full")}><Plus className="h-4 w-4" />{compacto ? "Nova ocorrência" : "Registrar ocorrência"}</button>
+      </CabecalhoTela>
 
       {erro && <Estado tipo="err" className="text-sm">Erro: {erro} <button className="underline" onClick={() => setErro("")}>ok</button></Estado>}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="Visão do diário" className="inline-flex gap-0.5 rounded-lg border bg-card p-0.5">
-          {[["aulas", "Aulas", BookOpen], ["alunos", "Alunos", User]].map(([id, nome, I]) => (
-            <button key={id} role="tab" aria-selected={vista === id} onClick={() => setVista(id)} className={cn("inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition-colors", compacto && "min-h-11", vista === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><I aria-hidden className="h-4 w-4" />{nome}</button>
-          ))}
-        </div>
+      <div role="tablist" aria-label="Páginas do diário" className="flex gap-8 border-b">
+        {[["aulas", "Aulas", "aula", regs ? nDe(() => true) : ""], ["alunos", "Alunos", "aluno", nAlunos]].map(([id, nome, tipo, n]) => (
+          <button key={id} role="tab" aria-selected={vista === id} onClick={() => setVista(id)}
+            className={cn("-mb-px flex min-h-11 items-center gap-2 border-b-2 text-sm !bg-transparent", vista === id ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            <IconeDoTipo tipo={tipo} />{nome}<span className="rounded-lg bg-accent px-2 text-xs font-normal text-foreground">{n}</span>
+          </button>
+        ))}
       </div>
 
       {regs === null ? <Carregando>Lendo os diários…</Carregando>
         : !diarios.length && !alunos.length ? <Vazio titulo="Nenhum diário ainda" acao={compacto ? undefined : { rotulo: "Criar o primeiro diário", onClick: () => setDialogo("diario") }}>Cada semana tem um diário por turma, com uma seção por aula e as ocorrências dos alunos.</Vazio>
-        : vista === "alunos" ? <DiarioAlunos regs={regs} alunos={alunos} items={items} ano={ano} turmas={turmaGlobal ? [turmaGlobal] : todasTurmas} turmaInicial={turmas[0]} alunoInicial={alunoFoco} onOpen={onOpen} onRefresh={onRefresh} />
+        : vista === "alunos" ? <DiarioAlunos regs={regs} alunos={alunos} items={items} ano={ano} turmas={todasTurmas} turmaGlobal={turmaGlobal} onTurma={onTurma} coluna={compacto ? null : colunaAlunos} turmaInicial={turmas[0]} alunoInicial={alunoFoco} onOpen={onOpen} onRefresh={onRefresh} />
         : <>
-          <label className="flex h-10 min-w-[14rem] items-center gap-2 rounded-full border bg-background px-4 text-sm text-muted-foreground focus-within:border-primary">
+          <label className="flex h-10 shrink-0 items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground focus-within:border-primary">
             <Search aria-hidden className="h-4 w-4 shrink-0" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por tema ou texto da aula…" aria-label="Buscar" className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
             {q && <button onClick={() => setQ("")} aria-label="Limpar busca" className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>}
           </label>
 
-          <div className="flex flex-col gap-2" role="group" aria-label="Filtros">
-            <Grupo nome="Mostrar">
-              <Chip ativo={aprovar} onClick={() => setAprovar((v) => !v)}><ClipboardCheck aria-hidden className="h-3.5 w-3.5" />Transcrição a aprovar</Chip>
-              {soDiario && <Chip ativo onClick={() => setSoDiario(null)}>Só o diário aberto <X aria-hidden className="h-3 w-3" /></Chip>}
-            </Grupo>
-            {turmaGlobal === undefined && todasTurmas.length > 1 && <Grupo nome="Turma">{todasTurmas.map((t) => <Chip key={t} ativo={turmas.includes(t)} onClick={() => setTurmas((v) => alterna(v, t))}><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: corTurma(t) }} />{t}</Chip>)}</Grupo>}
-            {mesesTodos.length > 1 && <Grupo nome="Mês">{mesesTodos.map((m) => <Chip key={m} ativo={meses.includes(m)} onClick={() => setMeses((v) => alterna(v, m))}>{nomeDoMes(m)}</Chip>)}</Grupo>}
-          </div>
+          {compacto && (
+            <div className="flex flex-col gap-2" role="group" aria-label="Filtros">
+              <Grupo nome="Mostrar"><Chip ativo={aprovar} onClick={() => setAprovar((v) => !v)}><ClipboardCheck aria-hidden className="h-3.5 w-3.5" />Transcrição a aprovar</Chip></Grupo>
+              {mesesTodos.length > 1 && <Grupo nome="Mês">{mesesTodos.map((m) => <Chip key={m} ativo={meses.includes(m)} onClick={() => setMeses((v) => alterna(v, m))}>{nomeDoMes(m)}</Chip>)}</Grupo>}
+            </div>
+          )}
 
-          <div className="flex min-h-8 flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <span>{nAulas} {nAulas === 1 ? "aula" : "aulas"}{algumFiltro && " com esses filtros"}</span>
-            {algumFiltro && <button onClick={limpar} className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-xs hover:text-foreground"><X className="h-3.5 w-3.5" />Limpar filtros</button>}
-          </div>
+          {algumFiltro && <p className="text-sm text-muted-foreground">{nAulas} {nAulas === 1 ? "aula" : "aulas"} com esses filtros</p>}
 
           {grupos.length === 0
-            ? <p className="py-6 text-sm text-muted-foreground">{algumFiltro ? <>Nada com esses filtros. <button onClick={limpar} className="text-primary underline">Limpar filtros</button></> : "Nenhuma aula registrada ainda."}</p>
+            ? <p className="py-6 text-sm text-muted-foreground">{algumFiltro ? "Nada com esses filtros." : "Nenhuma aula registrada ainda."}</p>
             : grupos.map((g) => (
-              <section key={g.k} aria-label={g.titulo} className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
-                  <h2 className="text-sm font-medium">{g.titulo}<span className="ml-2 text-xs font-normal text-muted-foreground">{g.itens.length}</span></h2>
+              <section key={g.k} aria-label={g.titulo} className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-base font-semibold">{g.titulo}</h2>
                   {[...new Map(g.itens.filter((r) => r.transcricao !== "aprovada").map((r) => [r.diario, r]))].map(([path, r]) => (
-                    <span key={path} className="inline-flex items-center gap-2 rounded-full border border-warn/50 py-0.5 pl-2.5 pr-1 text-xs text-warn">
+                    <SeloAviso key={path} icone className="gap-2 py-1 pl-3 pr-1">
                       Turma {r.turma}: transcrição a aprovar
-                      <button onClick={() => (r.foto ? setConfirmaAprovar({ path, turma: r.turma, foto: r.foto }) : aprovarDiario(path))} title="Marca a transcrição desta semana como conferida" className="rounded-full bg-warn/15 px-2 py-0.5 font-medium hover:bg-warn/25">Aprovar</button>
-                    </span>
+                      <button onClick={() => (r.foto ? setConfirmaAprovar({ path, turma: r.turma, foto: r.foto }) : aprovarDiario(path))} title="Marca a transcrição desta semana como conferida" className="inline-flex min-h-7 items-center rounded-lg border bg-background px-3 text-foreground hover:bg-accent">Aprovar</button>
+                    </SeloAviso>
                   ))}
                 </div>
-                <div className="overflow-hidden rounded-xl border">
+                <div className={BLOCO}>
                   {g.itens.map((r) => <Linha key={r.id} r={r} onEditar={() => editar(r.diario)} />)}
                 </div>
               </section>
@@ -189,7 +206,8 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
         onOk={async (turma, semana, aulas, arquivo) => { const foto = arquivo ? await guardarFotoDiario(items, { ano, turma, semana, arquivo }) : ""; const p = await criarDiario(items, { ano, turma, semana, aulas, foto }); setDialogo(null); await onRefresh(); editar(p); }} />}
       {dialogo === "registrar" && <Registrar turmas={todasTurmas} turmaInicial={turmas[0]} diarios={diarios} alunos={alunos} onClose={() => setDialogo(null)}
         onOk={async (d) => { await gravarOcorrencia(d); setDialogo(null); }} />}
-    </div></div>
+    </div>
+    </TelaComColuna>
   );
 }
 
@@ -197,17 +215,14 @@ export function DiarioPage({ items, onOpen, onMarkdown, onRefresh, focoPath, tur
 function Linha({ r, onEditar }) {
   const compacto = useEhCompacto();
   return (
-    <div className="group flex min-h-11 items-start gap-3 border-b px-3 py-2.5 text-sm last:border-b-0 hover:bg-accent/60">
-      <BookOpen aria-label="Aula" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
-      <div className="min-w-0 flex-1">
-        <span className="font-medium">{r.aula}{r.tema && <> · {r.tema}</>}</span>
+    <div className={cn(LINHA_BLOCO, "flex-nowrap items-start gap-3 hover:bg-accent/50")}>
+      <IconeDoTipo tipo="aula" className="mt-0.5 h-4 w-4 shrink-0" />
+      <div className="min-w-0 flex-1 text-sm">
+        <strong className="font-semibold">{r.aula}{r.tema && <> · {r.tema}</>}</strong>
         {r.texto && <p className="mt-0.5 leading-relaxed text-muted-foreground">{r.texto}</p>}
       </div>
-      <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
-        <span>{r.aula}</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: corTurma(r.turma) }} />{r.turma}</span>
-      </span>
-      {!compacto && <button onClick={onEditar} aria-label="Editar o diário em Markdown" title="Editar o diário (Markdown)" className="shrink-0 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"><Pencil className="h-4 w-4" /></button>}
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: corTurma(r.turma) }} />{r.turma}</span>
+      {!compacto && <button onClick={onEditar} aria-label="Editar o diário em Markdown" title="Editar o diário (Markdown)" className="-my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"><Pencil className="h-4 w-4" /></button>}
     </div>
   );
 }

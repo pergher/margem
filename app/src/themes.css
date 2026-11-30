@@ -755,24 +755,27 @@
   --radius: 0.625rem;
 }
 
-/* Margem (padrão do app) */
+/* Margem (claro): paleta neblina e azul do redesign. `--frame` é a moldura em volta do box (os outros temas usam `--accent`). */
 .t-margem {
-  --background: 40 33% 98%; --foreground: 36 9% 11%;
-  --card: 40 33% 98%; --card-foreground: 36 9% 11%;
-  --primary: 186 35% 28%; --primary-foreground: 0 0% 100%;
-  --secondary: 42 20% 92%; --secondary-foreground: 36 9% 11%;
-  --muted: 40 22% 95%; --muted-foreground: 38 6% 39%;
-  --accent: 42 20% 92%; --accent-foreground: 36 9% 11%;
-  --border: 40 17% 88%; --input: 40 14% 86%; --ring: 186 35% 28%;
-  --chart-3: 104 27% 29%; --chart-4: 40 100% 25%;
+  --frame: 220 25.7% 92.9%; --sel: 224.2 70.4% 94.7%;
+  --background: 0 0% 100%; --foreground: 222 17.9% 11%;
+  --card: 0 0% 100%; --card-foreground: 222 17.9% 11%;
+  --primary: 224.7 61.3% 47.6%; --primary-foreground: 0 0% 100%;
+  --secondary: 222.9 25.9% 94.7%; --secondary-foreground: 222 17.9% 11%;
+  --muted: 228 33.3% 97.1%; --muted-foreground: 221.7 11.4% 39.4%;
+  --accent: 222.9 25.9% 94.7%; --accent-foreground: 222 17.9% 11%;
+  --border: 225 19% 91.8%; --input: 225 19% 91.8%; --ring: 224.7 61.3% 47.6%;
+  --chart-1: 224.7 61.3% 47.6%; --chart-3: 150.8 57.4% 26.7%; --chart-4: 44.7 94.2% 26.9%;
 }
+/* Margem (escuro): paleta neblina e azul do redesign */
 .t-margem-escuro {
-  --background: 36 8% 10%; --foreground: 40 20% 94%;
-  --card: 36 8% 10%; --card-foreground: 40 20% 94%;
-  --primary: 186 40% 62%; --primary-foreground: 36 8% 10%;
-  --secondary: 36 6% 17%; --secondary-foreground: 40 20% 94%;
-  --muted: 36 8% 13%; --muted-foreground: 38 8% 62%;
-  --accent: 36 6% 17%; --accent-foreground: 40 20% 94%;
-  --border: 36 6% 20%; --input: 36 6% 22%; --ring: 186 40% 62%;
-  --chart-3: 100 30% 70%; --chart-4: 40 80% 70%;
+  --frame: 225 20% 7.8%; --sel: 223.2 33.3% 22%;
+  --background: 223.6 17.5% 12.4%; --foreground: 225 26.7% 94.1%;
+  --card: 223.6 17.5% 12.4%; --card-foreground: 225 26.7% 94.1%;
+  --primary: 225.6 100% 78.8%; --primary-foreground: 225 27.3% 8.6%;
+  --secondary: 224 16.1% 18.2%; --secondary-foreground: 225 26.7% 94.1%;
+  --muted: 221.5 16.9% 15.1%; --muted-foreground: 222.5 14.5% 67.5%;
+  --accent: 224 16.1% 18.2%; --accent-foreground: 225 26.7% 94.1%;
+  --border: 224 14.6% 20.2%; --input: 224 14.6% 20.2%; --ring: 225.6 100% 78.8%;
+  --chart-1: 225.6 100% 78.8%; --chart-3: 147.2 44.9% 67.3%; --chart-4: 43.2 74.7% 64.3%;
 }

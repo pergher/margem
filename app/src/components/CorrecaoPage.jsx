@@ -82,7 +82,7 @@ export function CorrecaoPage({ items, onOpen, focoPath, onVoltar, vistaInicial }
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {turma && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: corTurma(turma) }} />Turma {turma}</span>}
             {d.mes && <span>{d.mes}</span>}
-            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-primary">{d.status || "sem status"}</span>
+            <span className="rounded-lg bg-primary/10 px-2.5 py-0.5 text-primary">{d.status || "sem status"}</span>
             {d.transcricao === "aprovada" && <span className="inline-flex items-center gap-1 text-ok"><CircleCheck aria-hidden className="h-3.5 w-3.5" />Transcrição aprovada</span>}
             {!onVoltar && <select value={lote} onChange={(e) => setLote(e.target.value)} aria-label="Lote de correção" className="h-7 rounded-lg border bg-background px-2 text-xs text-foreground">
               {lotes.map((l) => <option key={l.path} value={l.path}>{l.pasta}</option>)}

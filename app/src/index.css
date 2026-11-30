@@ -5,36 +5,36 @@
 @layer base {
   html { font-size: calc(16px * var(--densidade, 1)); }
   :root {
-    --background: 40 33% 98%; --foreground: 36 9% 11%;
-    --primary: 186 35% 28%; --primary-foreground: 0 0% 100%;
-    --secondary: 42 20% 92%; --secondary-foreground: 36 9% 11%;
-    --muted: 40 22% 95%; --muted-foreground: 38 6% 39%;
-    --accent: 42 20% 92%; --accent-foreground: 36 9% 11%;
-    --border: 40 17% 88%; --input: 40 14% 86%; --ring: 186 35% 28%;
+    --background: 0 0% 100%; --foreground: 222 17.9% 11%;
+    --primary: 224.7 61.3% 47.6%; --primary-foreground: 0 0% 100%;
+    --secondary: 222.9 25.9% 94.7%; --secondary-foreground: 222 17.9% 11%;
+    --muted: 228 33.3% 97.1%; --muted-foreground: 221.7 11.4% 39.4%;
+    --accent: 222.9 25.9% 94.7%; --accent-foreground: 222 17.9% 11%;
+    --border: 225 19% 91.8%; --input: 225 19% 91.8%; --ring: 224.7 61.3% 47.6%;
     --radius: 0.5rem;
-    --ok: 152 45% 28%; --warn: 30 85% 33%; --err: 4 65% 42%;
+    --ok: 150.8 57.4% 26.7%; --warn: 44.7 94.2% 26.9%; --err: 4 65% 42%;
     /* Cor de cada ano: símbolo das turmas no app (ver lib/cores.js) */
     --ano-6: 217 70% 48%; --ano-7: 275 55% 52%; --ano-8: 332 65% 50%; --ano-9: 78 55% 36%; --ano-0: 38 6% 45%;
     /* Cor de cada tipo de nota (lib/tiposNota.jsx) */
-    --tipo-aula: 186 45% 33%; --tipo-gramatica: 262 50% 52%; --tipo-texto: 28 80% 42%; --tipo-banco: 222 65% 50%; --tipo-oficina: 330 60% 50%; --tipo-ciclo: 140 42% 34%; --tipo-prova: 2 65% 48%; --tipo-correcao: 46 80% 36%; --tipo-semana: 78 50% 34%; --tipo-diario: 295 45% 48%; --tipo-aluno: 16 45% 42%; --tipo-nota: 38 6% 45%;
+    --tipo-aula: 184.9 62.8% 30.6%; --tipo-gramatica: 259.7 51.4% 52.4%; --tipo-texto: 335.2 65.2% 45.1%; --tipo-banco: 221.7 65.5% 50%; --tipo-oficina: 307.2 53.7% 39.8%; --tipo-ciclo: 139.2 44.4% 33.1%; --tipo-prova: 2.4 63.4% 46.1%; --tipo-correcao: 199.4 77.3% 34.5%; --tipo-semana: 80.5 57.8% 28.8%; --tipo-diario: 276 45.5% 45.3%; --tipo-aluno: 235.9 25.4% 44.7%; --tipo-nota: 222 9.5% 41.2%;
   }
   .dark {
-    --background: 36 8% 10%; --foreground: 40 20% 94%;
-    --primary: 186 40% 62%; --primary-foreground: 36 8% 10%;
-    --secondary: 36 6% 17%; --secondary-foreground: 40 20% 94%;
-    --muted: 36 8% 13%; --muted-foreground: 38 8% 62%;
-    --accent: 36 6% 17%; --accent-foreground: 40 20% 94%;
-    --border: 36 6% 20%; --input: 36 6% 22%; --ring: 186 40% 62%;
-    --ok: 152 40% 62%; --warn: 35 85% 65%; --err: 4 75% 70%;
+    --background: 223.6 17.5% 12.4%; --foreground: 225 26.7% 94.1%;
+    --primary: 225.6 100% 78.8%; --primary-foreground: 225 27.3% 8.6%;
+    --secondary: 224 16.1% 18.2%; --secondary-foreground: 225 26.7% 94.1%;
+    --muted: 221.5 16.9% 15.1%; --muted-foreground: 222.5 14.5% 67.5%;
+    --accent: 224 16.1% 18.2%; --accent-foreground: 225 26.7% 94.1%;
+    --border: 224 14.6% 20.2%; --input: 224 14.6% 20.2%; --ring: 225.6 100% 78.8%;
+    --ok: 147.2 44.9% 67.3%; --warn: 43.2 74.7% 64.3%; --err: 4 75% 70%;
     --ano-6: 217 85% 68%; --ano-7: 275 70% 74%; --ano-8: 332 80% 71%; --ano-9: 78 55% 58%; --ano-0: 38 8% 62%;
-    --tipo-aula: 186 45% 60%; --tipo-gramatica: 262 70% 76%; --tipo-texto: 28 85% 62%; --tipo-banco: 222 85% 71%; --tipo-oficina: 330 75% 70%; --tipo-ciclo: 140 45% 58%; --tipo-prova: 2 78% 69%; --tipo-correcao: 46 85% 60%; --tipo-semana: 78 55% 58%; --tipo-diario: 295 55% 72%; --tipo-aluno: 16 55% 64%; --tipo-nota: 38 8% 62%;
+    --tipo-aula: 184.4 48.5% 61.2%; --tipo-gramatica: 257.6 81% 79.4%; --tipo-texto: 336.2 84.1% 75.3%; --tipo-banco: 220.7 91.6% 76.7%; --tipo-oficina: 307.2 61.5% 73.5%; --tipo-ciclo: 138.2 42.2% 64.7%; --tipo-prova: 2.4 79% 75.7%; --tipo-correcao: 199.5 71.8% 68%; --tipo-semana: 77.8 51% 62.4%; --tipo-diario: 277 68.1% 76.7%; --tipo-aluno: 235.2 44.6% 78%; --tipo-nota: 221.1 12.4% 70%;
   }
   /* Controles nativos (select, scrollbar, date) seguem o tema; as opções do select herdam as cores do app */
   :root { color-scheme: light; }
   .dark { color-scheme: dark; }
   select option, select optgroup { background-color: hsl(var(--background)); color: hsl(var(--foreground)); }
   * { @apply border-border; }
-  /* Tokens (rodada 2026-11-13): raios 8/12/pílula; espaçamento 4·8·12·16·24·32; controles 40px; texto 15px;
+  /* Tokens (rodada 2026-11-13, revista no redesign): raio único de 8px; espaçamento 4·8·12·16·24·32; controles 40px; texto 15px;
      estados: --ok/--warn/--err (sempre com ícone ou texto). Ver docs/afazeres.md. */
   /* Foco visível em tudo que se clica ou foca por teclado (o editor e as células da tabela têm o seu próprio) */
   :where(button, a[href], select, summary, [role="button"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])):focus-visible:not(.cm-content, .cm-content *) {
@@ -133,9 +133,9 @@
 .cm-callout-last { box-shadow: inset var(--co-bar) 0 0 0 var(--c-bar), inset var(--co-ring) 0 0 0 var(--c-ring), inset calc(-1 * var(--co-ring)) 0 0 0 var(--c-ring), inset 0 calc(-1 * var(--co-ring)) 0 0 var(--c-ring); }
 .cm-callout-first.cm-callout-last { box-shadow: inset var(--co-bar) 0 0 0 var(--c-bar), inset var(--co-ring) 0 0 0 var(--c-ring), inset calc(-1 * var(--co-ring)) 0 0 0 var(--c-ring), inset 0 var(--co-ring) 0 0 var(--c-ring), inset 0 calc(-1 * var(--co-ring)) 0 0 var(--c-ring); }
 [data-callout="barra"] .cm-callout, [data-callout="discreto"] .cm-callout { border-radius: 0 !important; }
-.cm-callout-first { border-radius: 10px 10px 0 0; padding-top: .75rem !important; border-top: .6rem solid transparent; background-clip: padding-box; }
-.cm-callout-last { border-radius: 0 0 10px 10px; padding-bottom: .75rem !important; border-bottom: .6rem solid transparent; background-clip: padding-box; }
-.cm-callout-first.cm-callout-last { border-radius: 10px; }
+.cm-callout-first { border-radius: 8px 8px 0 0; padding-top: .75rem !important; border-top: .6rem solid transparent; background-clip: padding-box; }
+.cm-callout-last { border-radius: 0 0 8px 8px; padding-bottom: .75rem !important; border-bottom: .6rem solid transparent; background-clip: padding-box; }
+.cm-callout-first.cm-callout-last { border-radius: 8px; }
 .cm-callout-tip, .cm-callout-professor, .cm-callout-example { --c-fg: var(--chart-3); }
 .cm-callout-warning, .cm-callout-attention, .cm-callout-important { --c-fg: var(--chart-4); }
 .cm-callout-margem { --c-fg: var(--err); }
@@ -148,7 +148,7 @@
 .cm-titulo input:focus { background: hsl(var(--background)); box-shadow: 0 0 0 2px hsl(var(--ring)); }
 .cm-titulo { font-family: var(--f-h1, 'Source Serif 4 Variable', Georgia, serif); font-size: 2.3rem; font-weight: 600; line-height: 1.2; padding: 0 0 1.1rem; }
 .cm-props { padding: 0 0 2rem; font-family: var(--f-ui, 'Inter Variable', sans-serif); font-size: .875rem; line-height: 1.5; }
-.cm-props-card { position: relative; display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1.25rem; padding: .9rem 4.5rem .9rem 1.1rem; background: hsl(var(--secondary) / .55); border: 1px solid hsl(var(--border)); border-radius: 10px; }
+.cm-props-card { position: relative; display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1.25rem; padding: .9rem 4.5rem .9rem 1.1rem; background: hsl(var(--secondary) / .55); border: 1px solid hsl(var(--border)); border-radius: 8px; }
 .cm-prop { display: contents; }
 .cm-prop-k { color: hsl(var(--muted-foreground)); font-weight: 500; }
 .cm-prop-v { color: hsl(var(--foreground) / .9); min-width: 0; overflow-wrap: anywhere; }
@@ -192,7 +192,7 @@
 .aula-md li + li { margin-top: .25rem; }
 .aula-md a { color: hsl(var(--primary)); text-decoration: underline; }
 .aula-md code { font-family: var(--f-mono, monospace); font-size: .85em; background: hsl(var(--muted)); padding: .05em .3em; border-radius: 4px; }
-.aula-md pre { background: hsl(var(--muted)); padding: .75rem 1rem; border-radius: 10px; overflow: auto; } .aula-md pre code { background: none; padding: 0; }
+.aula-md pre { background: hsl(var(--muted)); padding: .75rem 1rem; border-radius: 8px; overflow: auto; } .aula-md pre code { background: none; padding: 0; }
 .aula-md blockquote { border-left: 3px solid hsl(var(--border)); padding-left: 1rem; color: hsl(var(--muted-foreground)); font-style: italic; }
 .aula-md table { width: 100%; border-collapse: collapse; font-size: .92em; }
 .aula-md th, .aula-md td { border-bottom: 1px solid hsl(var(--border)); padding: .45rem .7rem; text-align: left; }
@@ -206,7 +206,7 @@
 .ia-md pre { font-size: .8rem; padding: .5rem .7rem; }
 .ia-md table { display: block; overflow-x: auto; }
 .ia-md .ia-link { text-decoration: underline; text-underline-offset: 2px; }
-.aula-callout { --c-fg: var(--chart-1); border: 1px solid hsl(var(--c-fg) / .35); border-left-width: 4px; background: hsl(var(--c-fg) / .08); border-radius: 10px; padding: .7rem 1rem; font-style: normal; color: hsl(var(--foreground)); }
+.aula-callout { --c-fg: var(--chart-1); border: 1px solid hsl(var(--c-fg) / .35); border-left-width: 4px; background: hsl(var(--c-fg) / .08); border-radius: 8px; padding: .7rem 1rem; font-style: normal; color: hsl(var(--foreground)); }
 .aula-callout > * + * { margin-top: .4rem; }
 .aula-callout-t { font-family: var(--f-ui, sans-serif); font-size: .85rem; font-weight: 600; color: hsl(var(--c-fg)); }
 .aula-callout-tip, .aula-callout-professor, .aula-callout-example { --c-fg: var(--chart-3); }
@@ -231,7 +231,7 @@
 
 /* mapa mental (```mermaid) desenhado no lugar do código */
 .cm-mermaid { margin: .5rem 0; }
-.cm-mermaid .mm-corpo { overflow: auto; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--background)); padding: .75rem; }
+.cm-mermaid .mm-corpo { overflow: auto; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--background)); padding: .75rem; }
 .cm-mermaid .mm-corpo svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .cm-mermaid .mm-carregando, .cm-mermaid .mm-erro { font-family: var(--f-ui, sans-serif); font-size: .85rem; color: hsl(var(--muted-foreground)); min-height: 5rem; display: flex; align-items: center; justify-content: center; text-align: center; }
 .cm-mermaid .mm-erro { color: hsl(var(--warn)); }
@@ -240,7 +240,7 @@
 /* widgets de bloco: sem margem vertical (o CodeMirror não a conta no mapa de alturas e o cursor vertical passa a pular linhas); folga por padding e margens dos filhos contidas */
 .cm-bloco { padding: .6rem 0; display: flow-root; cursor: pointer; }
 .ex-lista { list-style: none; padding: 0 !important; display: flex; flex-direction: column; gap: .7rem; }
-.ex-item { border: 1px solid hsl(var(--border)); border-radius: 10px; padding: .55rem .9rem; display: flex; flex-direction: column; gap: .25rem; }
+.ex-item { border: 1px solid hsl(var(--border)); border-radius: 8px; padding: .55rem .9rem; display: flex; flex-direction: column; gap: .25rem; }
 .ex-l { display: flex; gap: .8rem; align-items: baseline; }
 .ex-r { flex: none; width: 5.2rem; font-family: var(--f-ui, sans-serif); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: hsl(var(--muted-foreground)); }
 .ex-errado .ex-r { color: hsl(var(--err)); } .ex-certo .ex-r { color: hsl(var(--ok)); }
@@ -272,7 +272,7 @@
 .bl-btn { font-family: var(--f-ui, sans-serif); font-size: .7rem; padding: .15rem .5rem; border: 1px solid hsl(var(--border)); border-radius: 6px; background: hsl(var(--background)); color: hsl(var(--muted-foreground)); cursor: pointer; }
 .bl-btn:hover { color: hsl(var(--foreground)); background: hsl(var(--accent)); }
 /* Autocompletar ([[ e /): lista na fonte da interface, linhas folgadas, pasta/descrição à direita e item ativo em destaque */
-.cm-tooltip.cm-tooltip-autocomplete { border: 1px solid hsl(var(--border)) !important; border-radius: 10px; background: hsl(var(--card)) !important; color: hsl(var(--foreground)) !important; box-shadow: 0 10px 30px -8px rgb(0 0 0 / .25), 0 2px 6px rgb(0 0 0 / .08); overflow: hidden; padding: 4px; }
+.cm-tooltip.cm-tooltip-autocomplete { border: 1px solid hsl(var(--border)) !important; border-radius: 8px; background: hsl(var(--card)) !important; color: hsl(var(--foreground)) !important; box-shadow: 0 10px 30px -8px rgb(0 0 0 / .25), 0 2px 6px rgb(0 0 0 / .08); overflow: hidden; padding: 4px; }
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--f-ui, sans-serif) !important; font-size: .85rem; min-width: 17rem; max-width: min(32rem, 85vw); max-height: 16rem; scrollbar-width: thin; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: baseline; gap: .75rem; padding: .35rem .6rem !important; margin: 1px 0; border-radius: 6px; line-height: 1.3; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: hsl(var(--primary) / .16) !important; color: hsl(var(--foreground)) !important; }
@@ -287,7 +287,7 @@
 [data-sec="intro"] .aula-ed .cm-editor .cm-scroller { padding-bottom: 0; }
 
 /* Revisão de proposta da IA dentro da nota (lib/revisao.js): vermelho = sai, verde = entra. */
-.cm-rev { margin: .6rem 0; border: 1px solid hsl(var(--border)); border-radius: 10px; overflow: hidden; font-size: .92em; }
+.cm-rev { margin: .6rem 0; border: 1px solid hsl(var(--border)); border-radius: 8px; overflow: hidden; font-size: .92em; }
 .cm-rev-atual { border-color: hsl(var(--primary) / .6); box-shadow: 0 0 0 1px hsl(var(--primary) / .25); }
 .cm-rev-cab { display: flex; align-items: center; gap: .5rem; padding: .3rem .6rem; background: hsl(var(--muted) / .6); font-family: var(--f-ui, sans-serif); font-size: .78rem; color: hsl(var(--muted-foreground)); }
 .cm-rev-esp { flex: 1; }
@@ -316,7 +316,7 @@
 /* Barra flutuante do editor (lib/barraFlutuante.js) */
 .cm-tooltip:has(.cm-barra-flutuante) { border: none !important; background: transparent !important; }
 .cm-tooltip.cm-barra-flutuante { border: 0 !important; }
-.cm-barra-flutuante { display: flex; align-items: center; gap: 1px; padding: 3px; border: 0; border-radius: 10px; background: hsl(var(--card)) !important; color: hsl(var(--foreground)); box-shadow: 0 4px 14px hsl(0 0% 0% / .14); font-family: var(--f-ui, sans-serif); font-size: .8rem; margin-bottom: 4px; }
+.cm-barra-flutuante { display: flex; align-items: center; gap: 1px; padding: 3px; border: 0; border-radius: 8px; background: hsl(var(--card)) !important; color: hsl(var(--foreground)); box-shadow: 0 4px 14px hsl(0 0% 0% / .14); font-family: var(--f-ui, sans-serif); font-size: .8rem; margin-bottom: 4px; }
 .cm-barra-flutuante button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 30px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; line-height: 1; }
 .cm-barra-flutuante button:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground, var(--foreground))); }
 .dark .cm-barra-flutuante { box-shadow: 0 4px 16px hsl(0 0% 0% / .5); }

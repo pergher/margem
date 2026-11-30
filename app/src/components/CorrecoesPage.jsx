@@ -8,6 +8,9 @@ import { Carregando } from "@/components/ui/estado";
 import { NovaCorrecaoDialog } from "@/components/NovaCorrecaoDialog";
 import { IconPlus as Plus } from "@tabler/icons-react";
 import { useEhCompacto } from "@/lib/useCompacto";
+import { FiltroTurmas } from "@/components/ui/Coluna";
+import { ACAO } from "@/components/ui/estilos";
+import { SeloAviso } from "@/components/ui/Aviso";
 
 const finalizado = (s) => /^(finalizado|arquivado)$/i.test(s ?? "");
 const MESES = ["janeiro", "fevereiro", "março", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -15,15 +18,13 @@ const SITUACOES = [{ id: "pendente", nome: "A corrigir", ponto: "bg-warn" }, { i
 const rotuloAcao = (x) => (x.feita ? "Ver correção" : x.feitas ? "Continuar" : "Corrigir");
 
 const fmt = (n) => n.toFixed(1).replace(".", ",");
-/** Botão da ação do lote: "Corrigir"/"Continuar" são cheios (há trabalho a fazer); "Ver correção" é só contorno (já terminou). */
+/** Botão da ação do lote. Todos com borda: a ação preenchida da tela é "Nova correção". */
 function BotaoAcao({ x, onClick, className = "" }) {
-  const ver = x.feita;
-  return <button onClick={(e) => { e.stopPropagation(); onClick(); }}
-    className={`rounded-md px-2.5 py-0.5 text-xs ${ver ? "border border-border bg-transparent text-foreground hover:bg-accent" : x.feitas ? "border border-primary bg-primary/10 font-medium text-primary hover:bg-primary/20" : "bg-primary text-primary-foreground hover:opacity-90"} ${className}`}>{rotuloAcao(x)}</button>;
+  return <button onClick={(e) => { e.stopPropagation(); onClick(); }} className={`${ACAO} ${x.feita ? "" : "border-primary text-primary"} ${className}`}>{rotuloAcao(x)}</button>;
 }
 
 /** Correção: os lotes (uma pasta por atividade e turma), no explorador comum; daqui abre-se a tela de correção ou o arquivo. */
-export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, onTurma, onOpen, onRename, onDelete, turmaGlobal }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
+export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, onTurma, onOpen, onRename, onDelete, turmaGlobal, onFiltrarTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
   const compacto = useEhCompacto(); // celular: só o andamento de cada lote (a correção pede o computador)
   const [listaTodas, setLista] = useState(undefined);
   const [nova, setNova] = useState(false);
@@ -55,6 +56,8 @@ export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, on
   return (<>
     {nova && <NovaCorrecaoDialog items={items} turmas={turmasNova} turmaInicial={turmaGlobal} onClose={() => setNova(false)} onCriada={(p) => { setNova(false); onRefresh?.(); onCorrigir(p); }} />}
     <Explorador
+      lateral caminho={caminho} descricao={(x) => (x.aprovada ? null : <SeloAviso icone>Transcrição a aprovar</SeloAviso>)}
+      colunaTopo={onFiltrarTurma && <FiltroTurmas turmas={turmasNova} atual={turmaGlobal} onSelect={onFiltrarTurma} />}
       botoes={<button onClick={() => setNova(true)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90"><Plus className="h-4 w-4" />Nova correção</button>}
       chave="correcoes" titulo="Produções" unidade={["lote", "lotes"]} buscaDica="Buscar por atividade, turma ou mês…"
       subtitulo={<>{pend} a corrigir · {lista.length - pend} já corrigidas</>}
@@ -93,7 +96,7 @@ export function CorrecoesPage({ items, turmasAno = [], onRefresh, onCorrigir, on
         { id: "prog", nome: "Progresso", w: "w-40", ordem: "prog", render: (x) => (
           <span className="flex items-center gap-2 text-xs text-muted-foreground"><span role="img" aria-label={`${x.feitas} de ${x.total} corrigidas`} className="h-1.5 w-16 rounded-full bg-muted"><span className="block h-1.5 rounded-full bg-primary" style={{ width: `${pct(x)}%` }} /></span>{x.feitas}/{x.total}</span>) },
         { id: "media", nome: "Média", w: "w-24", ordem: "media", render: (x) => <span className="text-xs text-muted-foreground" title="Média da atividade">{x.media != null ? <><b className="font-medium text-foreground">{fmt(x.media)}</b>{x.maximo ? ` / ${fmt(x.maximo).replace(",0", "")}` : ""}</> : "—"}</span> },
-        { id: "acao", nome: "", w: "w-40", render: (x) => <span className="flex items-center gap-1.5"><BotaoAcao x={x} onClick={() => onCorrigir(x.path)} className="py-1" /></span> },
+        { id: "acao", nome: "", w: "w-32", render: (x) => <span className="flex items-center gap-1.5"><BotaoAcao x={x} onClick={() => onCorrigir(x.path)} className="py-1" /></span> },
       ]}
       menuExtra={(x) => [{ nome: rotuloAcao(x), Icone: ClipboardCheck, fazer: () => onCorrigir(x.path) }, { nome: "Resumo da turma", Icone: ChartColumn, fazer: () => onTurma(x.path) }, { nome: "Abrir arquivo", Icone: ClipboardCheck, fazer: () => onOpen(x.path) }]}
       onOpen={(x) => { if (!compacto) onTurma(x.path); }} onRename={onRename} onDelete={onDelete} onAtualizar={onRefresh}

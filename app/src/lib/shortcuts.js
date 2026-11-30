@@ -5,7 +5,7 @@ export const ACTIONS = [
   { id: "search", label: "Buscar arquivo", def: "Ctrl+K" },
   { id: "palette", label: "Paleta de comandos", def: "Ctrl+P" },
   { id: "save", label: "Salvar agora", def: "Ctrl+S" },
-  { id: "toggleSide", label: "Reduzir/ampliar o menu lateral", def: "Ctrl+B" },
+  { id: "toggleSide", label: "Menu com os nomes ou só ícones", def: "Ctrl+B" },
   { id: "focus", label: "Modo foco (esconde menus e barras)", def: "Ctrl+Shift+F" },
   { id: "captura", label: "Captura rápida (Caixa de entrada)", def: "Ctrl+Alt+M" },
   { id: "ia", label: "Abrir o painel de IA", def: "Ctrl+Shift+I" },

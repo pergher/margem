@@ -68,7 +68,7 @@ async function lerMeta(a) {
 }
 
 /** Documentos: toda a pasta Acervo (aulas, gramática, textos, bancos, oficinas, ciclos e qualquer outro .md) e as provas, numa só lista. */
-export function DocumentosPage({ filtroNav, items, dirs, onOpen, onRefresh, aba, setAba, textoInicial, onUsouTexto, pasta, setPasta, onRename, onMove, onDelete, onNovaPasta, onAtividade, onNovo }) {
+export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefresh, aba, setAba, textoInicial, onUsouTexto, pasta, setPasta, onRename, onMove, onDelete, onNovaPasta, onAtividade, onNovo }) {
   const [banco, setBanco] = useState(null);
   const [metas, setMetas] = useState({});
   const todos = useMemo(() => [
@@ -112,6 +112,8 @@ export function DocumentosPage({ filtroNav, items, dirs, onOpen, onRefresh, aba,
   const generos = [...new Set(lista.map((i) => i.genero).filter(Boolean))].sort(cmp);
   const letivos = [...new Set(lista.filter((i) => i.letivo).map((i) => i.letivo))].sort().reverse();
   const tiposPresentes = TIPOS.filter((t) => n(t.id) > 0 || FILTROS_FIXOS.includes(t.id)); // os tipos principais têm filtro mesmo sem documentos
+  const tipoTela = TIPOS.find((t) => t.id === filtroNav?.tipo); // aberta pelo menu em um tipo só: a tela é dele
+  const doTipo = tipoTela ? n(tipoTela.id) : 0;
   const resumo = tiposPresentes.filter((t) => n(t.id) > 0).map((t) => `${n(t.id)} ${t.nome.toLowerCase()}`).join(" · ");
 
   const importar = async (arquivos, pastaAtual) => {
@@ -128,8 +130,9 @@ export function DocumentosPage({ filtroNav, items, dirs, onOpen, onRefresh, aba,
   return (
     <Explorador
       filtroNav={filtroNav && { n: filtroNav.n, sels: filtroNav.tipo ? { tipo: [filtroNav.tipo] } : {} }}
-      chave="documentos" titulo="Documentos" unidade={["documento", "documentos"]} buscaDica="Buscar por título, assunto, autor ou trecho…"
-      subtitulo={<>{todos.length} {todos.length === 1 ? "documento" : "documentos"}{resumo && <> · {resumo}</>}</>}
+      lateral caminho={caminho} travados={tipoTela ? ["tipo"] : []} raizNome="Documentos" descricao={(i) => i.trecho}
+      chave="documentos" titulo={tipoTela?.nome ?? "Documentos"} unidade={tipoTela ? [tipoTela.um.toLowerCase(), tipoTela.nome.toLowerCase()] : ["documento", "documentos"]} buscaDica="Buscar por título, assunto, autor ou trecho…"
+      subtitulo={tipoTela ? <>{doTipo} {(doTipo === 1 ? tipoTela.um : tipoTela.nome).toLowerCase()}</> : <>{todos.length} {todos.length === 1 ? "documento" : "documentos"}{resumo && <> · {resumo}</>}</>}
       itens={lista} pasta={pasta} setPasta={setPasta} raiz={{ rel: RAIZ, abs: raizAbs }} pastasRel={pastasRel} colunaPasta={false} favoritos
       filtros={[
         { id: "tipo", nome: "Tipo", opcoes: tiposPresentes.map((t) => ({ id: t.id, nome: t.nome })), de: (i) => [i.tipo_] },
@@ -164,11 +167,11 @@ export function DocumentosPage({ filtroNav, items, dirs, onOpen, onRefresh, aba,
         {i.atividades && <ListChecks aria-label="Tem atividades" className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.6} />}
       </>; }}
       colunas={[
-        { id: "tipo", nome: "Tipo", w: "w-28", ordem: "tipo", render: (i) => <span className="text-xs text-muted-foreground">{i.tipo_ === "prova" && i.letivo ? `Prova · ${i.letivo}` : tipoNome(i.tipo_)}</span> },
+        !tipoTela && { id: "tipo", nome: "Tipo", w: "w-28", ordem: "tipo", render: (i) => <span className="text-xs text-muted-foreground">{i.tipo_ === "prova" && i.letivo ? `Prova · ${i.letivo}` : tipoNome(i.tipo_)}</span> },
         { id: "ano", nome: "Ano", w: "w-20", ordem: "ano", render: (i) => (i.anos.length ? <Anos anos={i.anos} /> : <span className="text-xs text-muted-foreground">—</span>) },
-        { id: "sit", nome: "Situação", w: "w-28", ordem: "situacao", render: (i) => (TEM_SITUACAO.includes(i.tipo_) ? <Situacao id={i.situacao || "pendente"} /> : <span className="text-xs text-muted-foreground">—</span>) },
+        (!tipoTela || TEM_SITUACAO.includes(tipoTela.id)) && { id: "sit", nome: "Situação", w: "w-28", ordem: "situacao", render: (i) => (TEM_SITUACAO.includes(i.tipo_) ? <Situacao id={i.situacao || "pendente"} /> : <span className="text-xs text-muted-foreground">—</span>) },
         { id: "mod", nome: "Modificado em", w: "w-36", ordem: "modificado", render: (i) => <span className="text-xs text-muted-foreground">{quando(i.modified)}</span> },
-      ]}
+      ].filter(Boolean)}
       menuExtra={(i) => (i.tipo_ === "banco" && i.lido ? [{ nome: "Montar prova com este banco", Icone: Plus, fazer: () => montar(i.path) }] : i.tipo_ === "texto" && onAtividade ? [{ nome: "Atividade a partir deste texto", Icone: Plus, fazer: () => onAtividade(i.path) }] : [])}
       onOpen={(i) => onOpen(i.path)} onRename={onRename} onMove={onMove} onDelete={onDelete} onAtualizar={(paths) => { if (paths?.length) setMetas((m) => { const n = { ...m }; paths.forEach((x) => delete n[x]); return n; }); return onRefresh(); }} onNovaPasta={onNovaPasta} onImportar={importar}
       botoes={<BotaoNovo onEscolher={(id) => (id === "prova" ? montar(null) : onNovo?.(id))} />}

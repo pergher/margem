@@ -23,6 +23,9 @@ export function parseSemana(text) {
   return { afazer, turmas };
 }
 
+/** Título de tela: o rótulo gravado na nota pode já vir como "Semana 10". */
+export const tituloSemana = (rotulo) => (/^semana\b/i.test(String(rotulo)) ? String(rotulo) : `Semana de ${rotulo}`);
+
 export async function lerSemana(items) {
   const it = items.filter((i) => /^Anos\/\d{4}\/Planejamento\/Planejamento\.md$/.test(i.rel)).sort((a, b) => a.rel.localeCompare(b.rel)).pop();
   if (!it) return null;

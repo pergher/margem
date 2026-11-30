@@ -166,7 +166,7 @@ export function BancoDaNota({ item, items, tick, onRename, onLink, onOpen, numer
               <div className="text-xs text-muted-foreground">Banco de questões</div>
               <TituloEditavel nome={item.name} onRename={onRename ? (n) => onRename(item.path, n) : null} rotulo="banco" />
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent py-0.5 pl-2.5 pr-2 text-xs font-medium text-foreground hover:bg-accent/70 focus-within:ring-2 focus-within:ring-ring" title="Clique para mudar o status">
+                <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent py-0.5 pl-2.5 pr-2 text-xs font-medium text-foreground hover:bg-accent/70 focus-within:ring-2 focus-within:ring-ring" title="Clique para mudar o status">
                   <span className={cn("h-1.5 w-1.5 rounded-full", statusAtual === "finalizado" ? "bg-ok" : statusAtual ? "bg-warn" : "bg-muted-foreground")} />
                   {statusAtual || "sem status"}<ChevronDown className="h-3 w-3 text-muted-foreground" />
                   <select aria-label="Status do banco" value={statusAtual} onChange={(e) => mudarProp("status", e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">

@@ -129,7 +129,7 @@ export function Turma({ d, est, rotulo, onAluno, onTodas }) {
         <div role="group" aria-label="Filtrar alunos" className="mb-3 flex flex-wrap gap-2">
           {filtros.map((f) => (
             <button key={f.id} onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id} title={f.dica}
-              className={"inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs " + (filtro === f.id ? "border-primary bg-primary/10 font-medium text-primary" : "hover:bg-accent")}>
+              className={"inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs " + (filtro === f.id ? "border-primary bg-primary/10 font-medium text-primary" : "hover:bg-accent")}>
               {f.nome}<span className="tabular-nums text-muted-foreground">{f.n}</span>
             </button>))}
         </div>

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EditorView } from "@codemirror/view";
 import { html } from "@/lib/aulaHtml";
@@ -8,13 +8,14 @@ import { desenharMermaid, partirMermaid } from "@/lib/mermaid";
 import { parseAula, secoesBrutas, trocarSecao, corpoBruto, trocarCorpo, acrescentarMemoria } from "@/lib/aula";
 import { DaUltimaVez, NotaDestaVez } from "@/components/MemoriaDaAula";
 import { JogoDialog } from "@/components/JogoDialog";
-import { MenuAcoes } from "@/components/ui/MenuAcoes";
+import { SumarioAula, SobreAula, PropriedadesAula } from "@/components/aula/Colunas";
+import { headingsOf } from "@/components/Outline";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { parseFm, setProp } from "@/lib/frontmatter";
-import { IconChevronDown as ChevronDown, IconPlus as Plus, IconNote as StickyNote, IconPencil as Pencil, IconCheck as Check, IconList as List, IconX as X } from "@tabler/icons-react";
+import { IconChevronDown as ChevronDown, IconPlus as Plus, IconNote as StickyNote, IconPencil as Pencil, IconCheck as Check, IconList as List, IconX as X, IconListTree as ListTree, IconListNumbers as ListNumbers } from "@tabler/icons-react";
 import { lerSemanas, situacaoAula } from "@/lib/semana";
 import { useEhCompacto } from "@/lib/useCompacto";
-import { Chips, Text, Historico } from "@/components/RightPanel";
+import { Historico } from "@/components/RightPanel";
 import { Editor } from "@/components/Editor";
 import { Carregando, Erro, useToast } from "@/components/ui/estado";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,11 @@ export function Abas({ rotulo, abas, atual, onSelect, extra, mt = "mt-5" }) {
 }
 
 export const STATUS = ["pendente", "andamento", "finalizado", "arquivado"];
-const LISTAS = ["assuntos", "tags", "turmas", "habilidades"];
+const ICONE = "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent";
+const BOTAO = "inline-flex min-h-9 items-center justify-center rounded-lg border bg-background px-4 text-sm font-medium hover:bg-accent";
+const PRINCIPAL = "inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90";
+/** Títulos que entram no sumário: até o segundo nível abaixo do primeiro que aparece. */
+const titulosDe = (md) => { const h = headingsOf(md), min = h.length ? Math.min(...h.map((x) => x.level)) : 1; return h.filter((x) => x.level <= min + 1); };
 
 /** Teclado no topo da aula: ↑/↓ andam entre título, status e o primeiro editor (elementos `data-topo-aula`). */
 function andarNoTopo(e, dir) {
@@ -100,7 +105,8 @@ function andarNoTopo(e, dir) {
 }
 
 /** Título que vira campo ao clicar (renomeia o arquivo); Enter grava, Esc cancela. */
-export function TituloEditavel({ nome, onRename, rotulo = "aula" }) {
+export function TituloEditavel({ nome, onRename, rotulo = "aula", amplo = false }) {
+  const letra = amplo ? "text-[2rem] font-semibold leading-tight" : "font-serif text-2xl font-semibold leading-tight md:text-3xl";
   const [edit, setEdit] = useState(false), [v, setV] = useState(nome), [erro, setErro] = useState("");
   useEffect(() => { setV(nome); setEdit(false); }, [nome]);
   const fim = async (grava) => {
@@ -109,62 +115,18 @@ export function TituloEditavel({ nome, onRename, rotulo = "aula" }) {
     if (!grava || !novo || novo === nome) { setV(nome); return; }
     try { setErro(""); await onRename(novo); } catch (e) { setV(nome); setErro(String(e?.message ?? e)); }
   };
-  if (!onRename) return <h1 className="mt-1 font-serif text-2xl font-semibold leading-tight md:text-3xl">{nome}</h1>;
+  if (!onRename) return <h1 className={cn("mt-1", letra)}>{nome}</h1>;
   return (
     <>
       {edit
         ? <input autoFocus data-topo-aula value={v} onChange={(e) => setV(e.target.value)} onBlur={() => fim(true)} aria-label={`Título d${rotulo === "aula" ? "a" : "o"} ${rotulo}`}
             onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { e.preventDefault(); fim(false); } else if (e.key === "ArrowDown") { const el = e.currentTarget; andarNoTopo(e, 1); el.blur(); } }}
-            className="mt-1 w-full rounded-md border bg-background px-1.5 py-0.5 font-serif text-2xl font-semibold leading-tight md:text-3xl" />
+            className={cn("mt-1 w-full rounded-md border bg-background px-1.5 py-0.5", letra)} />
         : <h1 role="button" tabIndex={0} data-topo-aula title={`Clique para renomear ${rotulo === "aula" ? "a" : "o"} ${rotulo}`} onClick={() => setEdit(true)}
             onKeyDown={(e) => { if (e.key === "Enter") setEdit(true); else if (e.key === "ArrowDown") andarNoTopo(e, 1); else if (e.key === "ArrowUp") andarNoTopo(e, -1); }}
-            className="mt-1 cursor-text rounded-sm font-serif text-2xl font-semibold leading-tight md:text-3xl hover:bg-accent/60">{nome}</h1>}
+            className={cn("mt-1 cursor-text rounded-sm hover:bg-accent/60", letra)}>{nome}</h1>}
       {erro && <div className="mt-1 text-xs text-err">{erro}</div>}
     </>
-  );
-}
-
-/** Ano(s) escolar(es) da aula: 6º a 9º, um ou vários (grava `ano: 6` ou `ano: [6, 7]`). */
-function Anos({ valor, onChange }) {
-  const ativos = [...new Set(valor.join(" ").match(/[6-9]/g) ?? [])];
-  const alternar = (x) => { const n = ativos.includes(x) ? ativos.filter((y) => y !== x) : [...ativos, x].sort(); onChange(n.length === 1 ? n[0] : n); };
-  return (
-    <div role="group" aria-label="Ano escolar" className="flex flex-wrap gap-1">
-      {["6", "7", "8", "9"].map((x) => <button key={x} type="button" aria-pressed={ativos.includes(x)} onClick={() => alternar(x)}
-        className={cn("h-7 rounded-md border px-2 text-xs", ativos.includes(x) ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:bg-accent")}>{x}º</button>)}
-    </div>
-  );
-}
-
-/** Propriedades (frontmatter) da aula, editáveis aqui mesmo. */
-export function Propriedades({ texto, onSet, status }) {
-  const fm = parseFm(texto), [novo, setNovo] = useState(null);
-  const linhas = fm.entries.filter((e) => e.key !== "tipo");
-  return (
-    <div>
-      <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5">
-        {linhas.map((e) => (
-          <Fragment key={e.key}>
-            <div className="pt-1 text-xs capitalize text-muted-foreground">{e.key}</div>
-            {e.items || LISTAS.includes(e.key)
-              ? <Chips items={e.items ?? []} onChange={(it) => onSet(e.key, it)} />
-              : e.key === "status"
-                ? <select value={e.value} onChange={(ev) => onSet("status", ev.target.value)} className="h-7 w-full rounded-md border bg-background px-1.5 text-xs">
-                    {!status.includes(e.value) && <option value={e.value}>{e.value || "—"}</option>}
-                    {status.map((x) => <option key={x}>{x}</option>)}
-                  </select>
-                : e.key === "ano"
-                  ? <Anos valor={e.items ?? [e.value]} onChange={(v) => onSet("ano", v)} />
-                  : <Text value={e.value} onCommit={(v) => onSet(e.key, v)} />}
-          </Fragment>
-        ))}
-      </div>
-      {novo === null
-        ? <button onClick={() => setNovo("")} className="mt-3 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><Plus className="h-3.5 w-3.5" />Propriedade</button>
-        : <input autoFocus value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="nome da propriedade" onBlur={() => setNovo(null)}
-            onKeyDown={(e) => { if (e.key === "Enter" && /^[\w-]+$/.test(novo.trim()) && !fm.entries.some((x) => x.key === novo.trim())) { onSet(novo.trim(), LISTAS.includes(novo.trim()) ? [] : ""); setNovo(null); } else if (e.key === "Escape") setNovo(null); }}
-            className="mt-3 h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus:border-primary" />}
-    </div>
   );
 }
 
@@ -180,7 +142,7 @@ export function PainelShell({ rotulo, aba, setAba, avisos = 0, ficha, conexoes }
         {[["ficha", "Ficha"], ["conexoes", "Conexões"]].map(([id, nome]) => (
           <button key={id} role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
             className={cn("-mb-px h-9 border-b-2 px-3 text-sm", aba === id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-            {nome}{id === "conexoes" && avisos > 0 && <span className="ml-1.5 rounded-full bg-warn px-1.5 text-[10px] leading-4 text-white">{avisos}</span>}
+            {nome}{id === "conexoes" && avisos > 0 && <span className="ml-1.5 rounded-full bg-warn px-1.5 text-[10px] leading-4 text-background">{avisos}</span>}
           </button>
         ))}
       </div>
@@ -212,7 +174,7 @@ export function ConexoesComuns({ info, onOpen, path, texto, onRestore, histTick,
 }
 
 /** Visão de uma aula do acervo: abas (objetivos, habilidades, conteúdo, mindmap, atividades) e as anotações na margem. */
-export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, onRename, info, items, onTexto, onGramatica }) {
+export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, onRename, info, items, onTexto, onGramatica, tela }) { // tela: desenho do computador (nulo no celular e no modo foco)
   const [t, setT] = useState(textoInicial ?? null), [erro, setErro] = useState("");
   const [vista, setVista] = useState(null), [prog, setProg] = useState(0), [rev, setRev] = useState(0); // rev: muda quando o texto muda por fora do editor (memória) e ele precisa recomeçar
   const [jogo, setJogo] = useState(false);
@@ -223,6 +185,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
   const [slot, setSlot] = useState(null); // lugar, no cabeçalho do app, onde o sumário se junta aos breadcrumbs
   useEffect(() => { setSlot(document.getElementById("slot-ferramentas") ?? document.getElementById("slot-barra-aula")); });
   const rolagem = useRef(null);
+  const [tituloAtual, setTituloAtual] = useState(0); // índice, no sumário, do trecho que está na tela
   const [gram, setGram] = useState(null); // gramática aberta no painel lateral: { item, anchor }
   const gramaticas = (nome) => { const n = nome.split("/").pop().trim().toLowerCase(); return items?.find((i) => /^Acervo\/Gram[aá]tica\//.test(i.rel) && i.name.toLowerCase() === n) ?? null; };
   // `[[Crase]]` de uma gramática abre no painel; os demais links seguem o caminho de sempre.
@@ -278,6 +241,20 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
     const els = [...r.querySelectorAll("[data-sec]")];
     const el = fim ? els[els.length - 1] : els.filter((e) => e.getBoundingClientRect().top <= topo).pop() ?? els[0];
     setVista(el?.dataset.sec ?? null);
+    const ed = editorDoCorpo();
+    if (!ed) return;
+    const titulos = titulosDe(ed.state.doc.toString());
+    let k = 0;
+    titulos.forEach((h, i) => { if (ed.documentTop + ed.lineBlockAt(h.pos).top <= topo + 20) k = i; });
+    setTituloAtual(fim && titulos.length ? titulos.length - 1 : k); // no fim da página, vale o último título
+  };
+  // No computador a nota é um editor só: o sumário rola até a linha do título dentro dele.
+  const editorDoCorpo = () => { const el = rolagem.current?.querySelector(".aula-corpo .cm-content"); return el ? EditorView.findFromDOM(el) : null; };
+  const irAoTitulo = (i) => {
+    const ed = editorDoCorpo(), h = ed && titulosDe(ed.state.doc.toString())[i];
+    if (!h) return;
+    ed.dispatch({ effects: EditorView.scrollIntoView(h.pos, { y: "start", yMargin: 72 }) });
+    setTituloAtual(i);
   };
   const ir = async (x) => {
     await gravar();
@@ -326,7 +303,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
         </div>
         {aberta && (
           <div className="min-w-0 pb-4">
-            {x.tipo === "habilidades" && a.codigos.length > 0 && <div className="mb-3 flex flex-wrap gap-1.5">{a.codigos.map((c) => <span key={c} className="rounded-full border px-2.5 py-0.5 font-mono text-xs">{c}</span>)}</div>}
+            {x.tipo === "habilidades" && a.codigos.length > 0 && <div className="mb-3 flex flex-wrap gap-1.5">{a.codigos.map((c) => <span key={c} className="rounded-lg border px-2.5 py-0.5 font-mono text-xs">{c}</span>)}</div>}
             {emEdicao
               ? <EditorSecao key={`${item.path}:${x.id}:${brutas.length}`} md={bruta.md} onChange={(md) => editar(x.id, md)} onSave={gravar} onLink={aoLink} numeros={numeros} linhaInicial={bruta.linha0} />
               : <MarkdownComMapa md={x.md} />}
@@ -340,20 +317,34 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
   };
   const statusLista = info?.status?.length ? info.status : STATUS;
   const anosAula = (a.meta.ano.match(/[6-9]/g) ?? []), meta = [anosAula.length && `${anosAula.join("º, ")}º ano`, a.meta.assuntos].filter(Boolean);
+  const margem = compacto ? "px-4" : "px-6 min-[1100px]:px-12";
+  const textoAtual = texto.current ?? t;
   return (
     <div className="flex min-h-0 flex-1">
+    {tela && <SumarioAula titulos={titulosDe(corpo.md)} atual={tituloAtual} onIr={irAoTitulo} />}
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {slot && !compacto && createPortal(<MenuAcoes pequeno itens={[{ rotulo: "Gerar jogo", fn: () => setJogo(true) }]} />, slot)}
       {/* O sumário do celular entra no cabeçalho do app; a linha fina abaixo mostra quanto da aula já foi lido */}
       {slot && compacto && createPortal(<><div className="flex-1" /><button type="button" aria-label="Sumário da aula" onClick={() => setGaveta(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><List className="h-5 w-5" strokeWidth={1.7} /></button></>, slot)}
-      <div role="progressbar" aria-label="Progresso de leitura" aria-valuenow={Math.round(prog * 100)} aria-valuemin={0} aria-valuemax={100} className="h-0.5 shrink-0 bg-border"><div className="h-full bg-primary transition-[width] duration-100" style={{ width: `${prog * 100}%` }} /></div>
+      <div role="progressbar" aria-label="Progresso de leitura" aria-valuenow={Math.round(prog * 100)} aria-valuemin={0} aria-valuemax={100} className={cn("h-0.5 shrink-0", !tela && "bg-border")}><div className="h-full bg-primary transition-[width] duration-100" style={{ width: `${prog * 100}%` }} /></div>
       <div ref={rolagem} onScroll={aoRolar} {...(compacto ? aoTocar : {})} className="min-h-0 min-w-0 flex-1 overflow-auto">
-        <div className={compacto ? "px-4 pt-4" : "px-8 pt-8"}>
-          <div className="mx-auto" style={{ maxWidth: largura }}>
-            <div className="text-xs text-muted-foreground">Aula do acervo</div>
-            <TituloEditavel nome={item.name} onRename={onRename ? renomear : null} />
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent py-0.5 pl-2.5 pr-2 text-xs font-medium text-foreground hover:bg-accent/70 focus-within:ring-2 focus-within:ring-ring" title="Clique para mudar o status">
+        <div className={cn(margem, compacto ? "pb-6 pt-4" : "pb-24 pt-6")}>
+          {tela && <>
+            <div className="mb-3">{tela.caminho}</div>
+            {/* as ações acompanham a rolagem, no canto */}
+            <div className="sticky top-3 z-10 float-right ml-4 flex flex-wrap items-center justify-end gap-2 rounded-lg bg-background shadow-[0_0_0_8px_hsl(var(--background))]">
+              <button type="button" aria-label="Mostrar ou ocultar o painel lateral" title="Mostrar ou ocultar o painel lateral" aria-pressed={tela.painelAberto} onClick={tela.alternarPainel} className={cn(ICONE, tela.painelAberto && "text-primary")}><ListTree aria-hidden className="h-4 w-4" /></button>
+              <button type="button" aria-label={tela.rotuloNumeros} title={tela.rotuloNumeros} aria-pressed={numeros} onClick={tela.alternarNumeros} className={cn(ICONE, numeros && "text-primary")}><ListNumbers aria-hidden className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setJogo(true)} className={BOTAO}>Gerar jogo</button>
+              <button type="button" title="Editar o Markdown da nota" onClick={async () => { await gravar(); tela.editar(); }} className={BOTAO}>Editar</button>
+              <button type="button" title="Marca como dada, na Semana, a próxima aula que cita esta nota" onClick={darAula} className={PRINCIPAL}>Dar aula</button>
+            </div>
+          </>}
+          {!tela && <div className="text-xs text-muted-foreground">Aula do acervo</div>}
+          <TituloEditavel nome={item.name} onRename={onRename ? renomear : null} amplo={!!tela} />
+          {tela
+            ? <div className="clear-both pt-6"><PropriedadesAula texto={textoAtual} onSet={mudarProp} status={statusLista} obrigatorias={info?.required ?? []} palavras={tela.palavras} /></div>
+            : <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent py-0.5 pl-2.5 pr-2 text-xs font-medium text-foreground hover:bg-accent/70 focus-within:ring-2 focus-within:ring-ring" title="Clique para mudar o status">
                 <span className={cn("h-1.5 w-1.5 rounded-full", a.meta.status === "finalizado" ? "bg-ok" : a.meta.status ? "bg-warn" : "bg-muted-foreground")} />
                 {a.meta.status || "sem status"}<ChevronDown className="h-3 w-3 text-muted-foreground" />
                 <select aria-label="Status da aula" data-topo-aula value={a.meta.status} onChange={(e) => mudarProp("status", e.target.value)}
@@ -363,14 +354,13 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
                 </select>
               </label>
               {meta.map((m) => <span key={m}>{m}</span>)}
-            </div>
-            <DaUltimaVez entradas={a.memoria} />
-          </div>
-        </div>
-        <div className={cn("mx-auto pt-4", compacto ? "px-4 pb-6" : "px-8 pb-8")} style={{ maxWidth: compacto ? "100%" : `calc(${largura} + 4rem)` }}>
+            </div>}
+          <DaUltimaVez entradas={a.memoria} />
+          <div className="pt-4">
           {compacto ? abas.map(secaoCompacta) : <EditorCorpo key={`${item.path}:${rev}`} md={corpo.md} linhaInicial={corpo.ini} onChange={editarCorpo} onSave={gravar} onLink={aoLink} numeros={numeros} />}
           {compacto && !atual && <p className="text-sm text-muted-foreground">Esta aula ainda não tem conteúdo.</p>}
           {!compacto && <div className="mt-2"><NotaDestaVez key={item.path} onAdicionar={adicionarMemoria} /></div>}
+          </div>
         </div>
       </div>
       {compacto && (
@@ -401,7 +391,8 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
         </div>
       )}
     </div>
-    {jogo && <JogoDialog items={items} aula={item.name} textoAula={texto.current ?? t} onClose={() => setJogo(false)} />}
+    {tela?.mostrarColuna && !gram && <SobreAula info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} />}
+    {jogo && <JogoDialog items={items} aula={item.name} textoAula={textoAtual} onClose={() => setJogo(false)} />}
     {gram && <PainelGramatica item={gram.item} anchor={gram.anchor} gramaticas={gramaticas} onNavegar={(it, anchor) => setGram({ item: it, anchor })} onAbrir={onLink} onFechar={() => setGram(null)} />}
     </div>
   );

@@ -53,7 +53,7 @@ export function LoteDialog({ tipo, alvos, nomeDe, caminhoDe, onClose, onFeito, o
         <div className="border-b px-4 py-3"><h2 className="text-sm font-medium">{titulo} · {alvos.length} {alvos.length === 1 ? "item" : "itens"}</h2></div>
         {tipo === "status" && (
           <div role="radiogroup" aria-label="Novo status" className="flex flex-wrap gap-2 border-b px-4 py-3">
-            {STATUS_LOTE.map((s) => <button key={s} role="radio" aria-checked={status === s} onClick={() => setStatus(s)} className={cn("h-8 rounded-full border px-3 text-sm", status === s ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:bg-accent")}>{s}</button>)}
+            {STATUS_LOTE.map((s) => <button key={s} role="radio" aria-checked={status === s} onClick={() => setStatus(s)} className={cn("h-8 rounded-lg border px-3 text-sm", status === s ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:bg-accent")}>{s}</button>)}
           </div>
         )}
         {tipo === "tag" && (

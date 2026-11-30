@@ -125,14 +125,14 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
               {bancos.map((x) => <option key={x.path} value={x.path}>{x.name}</option>)}
             </select>
           </div>
-          <label className="flex h-10 shrink-0 items-center gap-2 rounded-full border bg-background px-4 text-sm text-muted-foreground focus-within:border-primary">
+          <label className="flex h-10 shrink-0 items-center gap-2 rounded-lg border bg-background px-4 text-sm text-muted-foreground focus-within:border-primary">
             <Search aria-hidden className="h-4 w-4 shrink-0" />
             <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar por conteúdo (ex.: crase, sujeito)" aria-label="Filtrar questões" className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
             {filtro && <button onClick={() => setFiltro("")} aria-label="Limpar filtro" className="hover:text-foreground"><X className="h-4 w-4" /></button>}
           </label>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-muted-foreground">Conteúdos excluídos</span>
-            {b.excluidos.length ? b.excluidos.map((e) => <span key={e} className="rounded-full bg-err/15 px-2.5 py-0.5 text-err">{e}</span>) : <span className="text-muted-foreground">nenhum</span>}
+            {b.excluidos.length ? b.excluidos.map((e) => <span key={e} className="rounded-lg bg-err/15 px-2.5 py-0.5 text-err">{e}</span>) : <span className="text-muted-foreground">nenhum</span>}
           </div>
           <div className="text-xs">
             {b.textos.filter((t) => t.questoes.some((q) => passa(q, t.titulo))).map((t) => (
