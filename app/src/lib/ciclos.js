@@ -11,6 +11,7 @@ export const FASES = [
   { id: "explicar", nome: "Explicar", cor: "#2A8A8F" },
   { id: "sistematizar", nome: "Sistematizar", cor: "#5F8F4A" },
   { id: "exercitar", nome: "Exercitar", cor: "#A8458F" },
+  { id: "escrever", nome: "Escrever", cor: "#B0681F" },
   { id: "revisar", nome: "Revisar", cor: "#C05070" },
   { id: "avaliar", nome: "Avaliar", cor: "#B8403A" },
   { id: "corrigir", nome: "Corrigir", cor: "#7A7F8C" },
@@ -27,6 +28,7 @@ export function faseDaAula(texto) {
   if (/finalizacao|fechamento/.test(t)) return "fechar";
   if (/revisao/.test(t)) return "revisar";
   if (/^\W*exercicios/.test(t) || texto.trim().startsWith("🔻")) return "exercitar";
+  if (/produc(ao|oes) (textual|textuais|de textos?)\b|escrita criativa|\bredac(ao|oes)\b|\breescrita\b/.test(t.replace(/[*_]/g, ""))) return "escrever";
   if (/leitura|interpreta/.test(t)) return "ler";
   if (/sistematiza|definicao/.test(t)) return "sistematizar";
   if (/exercicios/.test(t)) return "exercitar";

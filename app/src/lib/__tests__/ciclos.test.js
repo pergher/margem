@@ -36,6 +36,14 @@ describe("faseDaAula", () => {
     expect(C.faseDaAula("Exercícios de fixação")).toBe("exercitar");
     expect(C.faseDaAula("Conversa livre")).toBe("explicar");
   });
+  it("reconhece as aulas de escrita, sem passar à frente de revisão, correção e exercícios", () => {
+    for (const t of ["Produção textual: crônica", "**Produção** textual", "Produção de texto", "Produções textuais", "Escrita criativa", "Redação", "Reescrita do conto", "Leitura e produção textual"]) expect(C.faseDaAula(t), t).toBe("escrever");
+    expect(C.faseDaAula("Correção da redação")).toBe("corrigir");
+    expect(C.faseDaAula("Revisão e reescrita")).toBe("revisar");
+    expect(C.faseDaAula("Exercícios de reescrita")).toBe("exercitar");
+    expect(C.faseDaAula("A escrita no Brasil")).toBe("explicar");
+    expect(C.FASES.map((f) => f.id)).toContain("escrever");
+  });
 });
 
 describe("parseCiclo", () => {
