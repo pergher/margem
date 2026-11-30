@@ -1,11 +1,11 @@
 import { IconInfoCircle as Info } from "@tabler/icons-react";
-import { CAB } from "./estilos";
+import { CAB, TITULO } from "./estilos";
 import { Inline, Marca } from "./Inline";
 
 export function Transcricao({ a, ver, setVer, titulo, par }) {
   return (
         <section aria-label="Transcrição" className="flex min-w-[260px] flex-1 flex-col">
-          <div className={CAB}><span className="font-semibold">Transcrição</span>
+          <div className={CAB}><h2 className={TITULO}>Transcrição</h2>
             <span className="group relative">
               <button aria-label="Como marcar a transcrição" className="rounded-full p-1 text-muted-foreground hover:text-foreground focus-visible:text-foreground"><Info className="h-4 w-4" /></button>
               <div role="tooltip" className="invisible absolute left-0 top-full z-20 mt-1 w-72 space-y-2 rounded-lg border bg-background p-3 text-xs text-foreground shadow-lg group-focus-within:visible group-hover:visible">

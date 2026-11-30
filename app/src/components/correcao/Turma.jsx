@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconDownload as Download, IconChevronRight as ChevronRight, IconArrowRight as ArrowRight } from "@tabler/icons-react";
+import { IconChevronRight as ChevronRight, IconArrowRight as ArrowRight } from "@tabler/icons-react";
 import { Estado } from "@/components/ui/estado";
 import { Button } from "@/components/ui/button";
 import { fmt, num } from "@/lib/correcao";
@@ -29,7 +29,7 @@ function Variacao({ dif }) {
   );
 }
 
-export function Turma({ d, est, rotulo, onAluno, onTodas }) {
+export function Turma({ d, est, rotulo, onAluno }) {
   const [ordem, setOrdem] = useState("original");
   const [abertos, setAbertos] = useState(new Set());
   const [filtro, setFiltro] = useState("todos");
@@ -57,25 +57,20 @@ export function Turma({ d, est, rotulo, onAluno, onTodas }) {
     { k: "Pendências", v: est.marcas ? `${est.pendentes}` : "Nenhuma", tom: est.marcas ? "warn" : "ok", sub: est.marcas ? `produções · ${est.marcas} ${est.marcas === 1 ? "marca" : "marcas"} na transcrição` : "transcrições sem marcas" },
   ];
   return (
-    <div className="min-h-0 flex-1 overflow-auto"><div className="flex w-full flex-col gap-8 px-8 py-8">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-lg font-semibold">Resumo da turma <span className="font-normal text-muted-foreground">· {n} produções</span></h2>
-        <Button size="sm" variant="outline" onClick={onTodas}><Download aria-hidden className="h-4 w-4" />Baixar todas as devolutivas</Button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div className="min-h-0 flex-1 overflow-auto"><div className="flex w-full flex-col gap-8 px-6 pb-16 pt-6">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]">
         {cartoes.map((c) => (
-          <div key={c.k} className="rounded-xl border p-4">
+          <div key={c.k} className="rounded-lg border px-5 py-4">
             <div className="text-xs text-muted-foreground">{c.k}</div>
-            <div className={"mt-1 font-serif text-2xl font-semibold " + (c.tom === "warn" ? "text-warn" : c.tom === "ok" ? "text-ok" : "")}>{c.v}</div>
+            <div className={"mt-1 text-[1.75rem] font-semibold leading-9 " + (c.tom === "warn" ? "text-warn" : c.tom === "ok" ? "text-ok" : "")}>{c.v}</div>
             {c.barra != null && <div role="img" aria-label={`${Math.round(c.barra)}% do máximo`} className="mt-2 h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${c.barra}%` }} /></div>}
             {c.sub && <div className="mt-1.5 text-xs text-muted-foreground">{c.sub}</div>}
           </div>))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border p-5">
-          <h3 className="text-sm font-semibold">Distribuição das notas</h3>
+        <section className="rounded-lg border p-5">
+          <h2 className="text-base font-semibold">Distribuição das notas</h2>
           <p className="mb-4 text-xs text-muted-foreground">Quantos alunos em cada faixa de 1 ponto (de 0 a 1, de 1 a 2…) · máximo {fmt(est.maximo)}</p>
           <div className="flex h-40 items-end gap-1.5">
             {est.faixas.map((f, k) => {
@@ -102,8 +97,8 @@ export function Turma({ d, est, rotulo, onAluno, onTodas }) {
           <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-warn/70" />faixa abaixo da média ({fmt(d.media)})</p>
         </section>
 
-        <section className="rounded-xl border p-5">
-          <h3 className="text-sm font-semibold">Média por critério</h3>
+        <section className="rounded-lg border p-5">
+          <h2 className="text-base font-semibold">Média por critério</h2>
           <p className="mb-4 text-xs text-muted-foreground">Quanto a turma tirou em cada critério, em relação ao máximo dele</p>
           <ul className="space-y-3.5">
             {est.porCriterio.map((c) => {
@@ -122,24 +117,24 @@ export function Turma({ d, est, rotulo, onAluno, onTodas }) {
 
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <h3 className="mr-auto text-lg font-semibold">Alunos</h3>
+          <h2 className="mr-auto text-base font-semibold">Alunos <span className="ml-2 text-xs font-normal text-muted-foreground">{n} produções</span></h2>
           <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar alunos" className="h-8 rounded-lg border bg-background px-2 text-xs">
             <option value="original">Ordem da lista</option><option value="nota-">Maior nota</option><option value="nota+">Menor nota</option></select>
         </div>
         <div role="group" aria-label="Filtrar alunos" className="mb-3 flex flex-wrap gap-2">
           {filtros.map((f) => (
             <button key={f.id} onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id} title={f.dica}
-              className={"inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs " + (filtro === f.id ? "border-primary bg-primary/10 font-medium text-primary" : "hover:bg-accent")}>
+              className={"inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs " + (filtro === f.id ? "border-primary bg-sel font-semibold text-primary" : "hover:bg-accent")}>
               {f.nome}<span className="tabular-nums text-muted-foreground">{f.n}</span>
             </button>))}
         </div>
-        {lista.length === 0 && <p className="rounded-xl border p-4 text-sm text-muted-foreground">Nenhum aluno neste filtro.</p>}
-        <div className={"rounded-xl border " + (lista.length ? "" : "hidden")}>
+        {lista.length === 0 && <p className="rounded-lg border p-4 text-sm text-muted-foreground">Nenhum aluno neste filtro.</p>}
+        <div className={"rounded-lg border " + (lista.length ? "" : "hidden")}>
           {lista.map(({ x, i }) => {
             const baixo = x.total != null && x.total < d.media, aberto = abertos.has(i);
             const cs = est.porCriterio.map((c, k) => ({ nome: c.nome.replace(/\s*\(.*\)/, ""), cheio: c.nome, max: c.max || 1, v: num(x.criterios[k]?.nota), turma: c.media, com: (x.criterios[k]?.comentario ?? "").replace(/[*~^_{}|]/g, "").trim() }));
             return (
-              <div key={x.n} className="group/linha border-b first:rounded-t-xl last:rounded-b-xl last:border-b-0">
+              <div key={x.n} className="group/linha border-b first:rounded-t-lg last:rounded-b-lg last:border-b-0">
                 <div className="flex items-center gap-2 rounded-[inherit] pr-3 hover:bg-accent/50">
                   <button onClick={() => alternar(i)} aria-expanded={aberto} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 pl-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
                     <ChevronRight aria-hidden className={"h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform " + (aberto ? "rotate-90" : "")} />
@@ -157,10 +152,10 @@ export function Turma({ d, est, rotulo, onAluno, onTodas }) {
                         </span>); })}
                     </span>
                     {x.marcas > 0 && <Estado tipo="warn" inline className="text-xs">{x.marcas} {x.marcas === 1 ? "marca" : "marcas"}</Estado>}
-                    <span className={"w-10 shrink-0 text-right font-serif text-base font-semibold tabular-nums " + (baixo ? "text-err" : "")}>{fmt(x.total)}</span>
+                    <span className={"w-10 shrink-0 text-right text-base font-semibold tabular-nums " + (baixo ? "text-err" : "")}>{fmt(x.total)}</span>
                     <Variacao dif={x.total != null && est.media != null ? x.total - est.media : null} />
                   </button>
-                  <Button size="sm" variant="outline" className="opacity-0 transition-opacity focus-visible:opacity-100 group-focus-within/linha:opacity-100 group-hover/linha:opacity-100" onClick={() => onAluno(i)} title={`Abrir a correção de ${rotulo(x)}`}>Corrigir<ArrowRight aria-hidden className="h-4 w-4" /></Button>
+                  <Button size="sm" variant="outline" onClick={() => onAluno(i)} title={`Abrir a correção de ${rotulo(x)}`}>Corrigir<ArrowRight aria-hidden className="h-4 w-4" /></Button>
                 </div>
                 {aberto && <p className="rounded-b-[inherit] border-t bg-muted/40 px-4 py-2.5 pl-10 text-sm text-foreground/85">{resumo(x, cs)}</p>}
               </div>);

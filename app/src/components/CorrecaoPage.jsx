@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { IconArrowLeft as ArrowLeft, IconChartBar as ChartColumn, IconPencil as Pencil, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconCircleCheck as CircleCheck } from "@tabler/icons-react";
+import { IconDownload as Download, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconCircleCheck as CircleCheck } from "@tabler/icons-react";
 import { ResizeHandle } from "@/components/ResizeHandle";
 import { useWidth } from "@/lib/useWidth";
 import { abreviar } from "@/lib/diario";
 import { listaCorrecoes, lerCorrecao, estatisticas, devolutiva, opcoesDe, num, gravarNota, aprovarTranscricao } from "@/lib/correcao";
 import { Carregando, Erro, Vazio, useToast } from "@/components/ui/estado";
 import { handlers } from "@/lib/shortcuts";
-import { Button } from "@/components/ui/button";
+import { BOTAO, PRINCIPAL } from "@/components/ui/estilos";
 import { corTurma } from "@/lib/cores";
 import { baixar } from "./correcao/baixar";
 import { PainelEnunciado } from "./correcao/PainelEnunciado";
@@ -73,38 +73,51 @@ export function CorrecaoPage({ items, onOpen, focoPath, onVoltar, vistaInicial }
   const copiar = (t) => navigator.clipboard?.writeText(t).then(() => dizer("Devolutiva copiada"));
   const nomeArq = (x) => `Devolutiva ${abreviar(x.nome)}.md`;
 
+  const naTurma = vista === "turma";
+  const nomeAtividade = d.atividade || "Correção";
+  const baixarTodas = () => baixar(`Devolutivas ${d.turma} - ${d.atividade}.md`, d.alunos.map((x) => devolutiva(d, x)).join("\n---\n\n"));
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 flex-wrap items-end gap-x-4 gap-y-2 border-b px-6 py-3">
-        <div className="min-w-0 flex-1">
-          {onVoltar && <button onClick={onVoltar} className="mb-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft aria-hidden className="h-3.5 w-3.5" />Todas as produções</button>}
-          <h1 className="truncate font-serif text-2xl font-semibold leading-tight">{d.atividade || "Correção"}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {turma && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: corTurma(turma) }} />Turma {turma}</span>}
-            {d.mes && <span>{d.mes}</span>}
-            <span className="rounded-lg bg-primary/10 px-2.5 py-0.5 text-primary">{d.status || "sem status"}</span>
-            {d.transcricao === "aprovada" && <span className="inline-flex items-center gap-1 text-ok"><CircleCheck aria-hidden className="h-3.5 w-3.5" />Transcrição aprovada</span>}
-            {!onVoltar && <select value={lote} onChange={(e) => setLote(e.target.value)} aria-label="Lote de correção" className="h-7 rounded-lg border bg-background px-2 text-xs text-foreground">
-              {lotes.map((l) => <option key={l.path} value={l.path}>{l.pasta}</option>)}
-            </select>}
-          </div>
-        </div>
-        {vista === "aluno" && (
-          <div role="group" aria-label="Navegar entre alunos" className="flex h-9 items-center gap-1 rounded-lg border bg-background px-1 text-xs">
-            <button aria-label="Aluno anterior" onClick={() => go(-1)} className="rounded p-1 hover:bg-accent"><ChevronLeft className="h-4 w-4" /></button>
-            <SeletorAluno total={d.alunos.length} pend={pend} ordem={ordem} setOrdem={setOrdem} lista={lista} sel={sel} setSel={setSel} rotulo={rotulo} />
-            <button aria-label="Próximo aluno" onClick={() => go(1)} className="rounded p-1 hover:bg-accent"><ChevronRight className="h-4 w-4" /></button>
-          </div>
+      <header className="shrink-0 px-6 pt-4">
+        {onVoltar && (
+          <nav aria-label="Caminho da correção" className="mb-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+            <button type="button" onClick={onVoltar} title="Todas as produções" className="rounded px-1 hover:bg-accent hover:text-foreground">Produções</button>
+            <span aria-hidden>/</span><span className="font-medium text-foreground">{nomeAtividade}</span>
+          </nav>
         )}
-        <div className="flex items-center gap-2">
-          {d.transcricao !== "aprovada" && <Button size="sm" variant="outline" onClick={aprovar} disabled={est.marcas > 0} title={est.marcas > 0 ? `Ainda há ${est.marcas} marca(s) [?]/[ilegível] nos textos` : ""}>Aprovar transcrição</Button>}
-          <Button size="sm" variant={vista === "aluno" ? "outline" : "default"} onClick={() => setVista(vista === "aluno" ? "turma" : "aluno")}>{vista === "aluno" ? <ChartColumn aria-hidden className="h-4 w-4" /> : <Pencil aria-hidden className="h-4 w-4" />}{vista === "aluno" ? "Resumo da turma" : "Corrigir"}</Button>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="min-w-0 flex-1 basis-56">
+            <h1 className="truncate text-[2rem] font-semibold leading-tight">{naTurma ? "Resumo da turma" : nomeAtividade}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {naTurma && <span>{nomeAtividade}</span>}
+              {turma && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: corTurma(turma) }} />Turma {turma}</span>}
+              {d.mes && <span>{d.mes}</span>}
+              <span>{d.status || "sem status"}</span>
+              {d.transcricao === "aprovada" && <span className="inline-flex items-center gap-1 text-ok"><CircleCheck aria-hidden className="h-3.5 w-3.5" />Transcrição aprovada</span>}
+              {!onVoltar && <select value={lote} onChange={(e) => setLote(e.target.value)} aria-label="Lote de correção" className="h-8 rounded-lg border bg-background px-2 text-xs text-foreground">
+                {lotes.map((l) => <option key={l.path} value={l.path}>{l.pasta}</option>)}
+              </select>}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {!naTurma && (
+              <div role="group" aria-label="Navegar entre alunos" className="flex h-9 items-center gap-1 rounded-lg border bg-background px-1 text-sm">
+                <button aria-label="Aluno anterior" onClick={() => go(-1)} className="rounded-lg p-1 hover:bg-accent"><ChevronLeft className="h-4 w-4" /></button>
+                <SeletorAluno total={d.alunos.length} pend={pend} ordem={ordem} setOrdem={setOrdem} lista={lista} sel={sel} setSel={setSel} rotulo={rotulo} />
+                <button aria-label="Próximo aluno" onClick={() => go(1)} className="rounded-lg p-1 hover:bg-accent"><ChevronRight className="h-4 w-4" /></button>
+              </div>
+            )}
+            {naTurma && <button type="button" onClick={baixarTodas} className={BOTAO}><Download aria-hidden className="h-4 w-4" />Baixar devolutivas</button>}
+            {!naTurma && d.transcricao !== "aprovada" && <button type="button" onClick={aprovar} disabled={est.marcas > 0} title={est.marcas > 0 ? `Ainda há ${est.marcas} marca(s) [?]/[ilegível] nos textos` : ""} className={BOTAO}>Aprovar transcrição</button>}
+            <button type="button" onClick={() => setVista(naTurma ? "aluno" : "turma")} className={PRINCIPAL}>{naTurma ? "Corrigir" : "Resumo da turma"}</button>
+          </div>
         </div>
       </header>
       <PainelEnunciado d={d} onSalvo={carregar} dizer={dizer} onErro={setErro} />
 
-      {vista === "turma" ? <Turma d={d} est={est} rotulo={rotulo} onAluno={(i) => { setSel(i); setVista("aluno"); }} onTodas={() => baixar(`Devolutivas ${d.turma} - ${d.atividade}.md`, d.alunos.map((x) => devolutiva(d, x)).join("\n---\n\n"))} /> : (
-      <div className="flex min-h-0 flex-1 overflow-x-auto"> {/* em janela estreita as colunas encolhem até o mínimo e, abaixo disso, rola de lado */}
+      {vista === "turma" ? <Turma d={d} est={est} rotulo={rotulo} onAluno={(i) => { setSel(i); setVista("aluno"); }} /> : (
+      <div className="flex min-h-0 flex-1 overflow-x-auto border-t"> {/* em janela estreita as colunas encolhem até o mínimo e, abaixo disso, rola de lado */}
         <PainelFoto largura={wFoto} a={a} zoom={zoom} setZoom={setZoom} rot={rot} setRot={setRot} lupa={lupa} setLupa={setLupa} />
         <ResizeHandle width={wFoto} setWidth={setWFoto} min={200} max={700} side="left" />
 

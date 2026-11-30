@@ -11,9 +11,9 @@ export function PainelEnunciado({ d, onSalvo, dizer, onErro }) {
   const comecar = () => { setTxt(d.enunciado); setEdit(true); setAberto(true); };
   const copiar = () => navigator.clipboard?.writeText(d.enunciado).then(() => dizer("Enunciado copiado"));
   return (
-    <section aria-label="Enunciado" className="shrink-0 border-b bg-muted/30 px-6 py-2 text-sm">
+    <section aria-label="Enunciado" className="mx-6 my-4 shrink-0 rounded-lg border px-4 py-2 text-sm">
       <div className="flex items-center gap-2">
-        <button onClick={() => setAberto(!aberto)} aria-expanded={aberto} className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground">
+        <button onClick={() => setAberto(!aberto)} aria-expanded={aberto} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg text-sm font-semibold">
           <ChevronDown aria-hidden className={"h-3.5 w-3.5 transition-transform " + (aberto ? "" : "-rotate-90")} />Enunciado
         </button>
         {!d.enunciado && !edit && <button onClick={comecar} className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"><Plus aria-hidden className="h-3 w-3" />Adicionar enunciado</button>}

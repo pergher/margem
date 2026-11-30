@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { IconArrowLeft as ArrowLeft, IconSearch as Search, IconAdjustmentsHorizontal as SlidersHorizontal, IconX as X } from "@tabler/icons-react";
-import { ResizeHandle } from "@/components/ResizeHandle";
-import { useWidth } from "@/lib/useWidth";
-import { MenuAcoes } from "@/components/ui/MenuAcoes";
+import { useEffect, useState } from "react";
+import { IconSearch as Search, IconX as X, IconDownload as Download, IconPrinter as Imprimir, IconCopy as Copiar, IconPencil as Lapis, IconQuote as Citacao } from "@tabler/icons-react";
+import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna } from "@/components/ui/estilos";
+import { IconeDoTipo } from "@/lib/tiposNota";
+import { useEhCompacto } from "@/lib/useCompacto";
+import { cn } from "@/lib/utils";
 import { AtividadeDialog } from "@/components/AtividadeDialog";
 import { useConfigProva } from "@/lib/useConfigProva";
 import { PADRAO } from "@/lib/configProva";
@@ -10,7 +11,7 @@ import { listaBancos, lerBanco, verificar, provaEmMarkdown, sugerir, fonteDoText
 import { Estado, Carregando, Erro, Vazio, useToast } from "@/components/ui/estado";
 
 export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto, bancoInicial, onVoltar }) {
-  const [wBanco, setWBanco] = useWidth("prova.banco", 460);
+  const compacto = useEhCompacto();
   const bancos = listaBancos(items);
   const [path, setPath] = useState(bancos.find((x) => x.path === bancoInicial)?.path ?? bancos[0]?.path ?? null);
   const [b, setB] = useState(null);
@@ -67,88 +68,97 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
     const on = sel.has(q.n), [enun, ...resto] = q.corpo.split("\n");
     return (
       <li key={q.n} className="border-b last:border-b-0">
-        <label onClick={(e) => { e.preventDefault(); toggle(q.n); }} /* sem a ativação nativa do label o checkbox escondido não recebe foco, e o navegador não rola a página até ele */ className={`relative block cursor-pointer -ml-[2px] border-l-2 py-3 pl-4 pr-10 transition-colors focus-within:bg-accent/50 ${on ? "border-primary bg-primary/5" : "border-transparent hover:bg-accent/40"}`}>
+        <label onClick={(e) => { e.preventDefault(); toggle(q.n); }} /* sem a ativação nativa do label o checkbox escondido não recebe foco, e o navegador não rola a página até ele */ className={cn("flex cursor-pointer items-start gap-3 px-4 py-3 focus-within:bg-accent/50", on ? "bg-sel" : "hover:bg-accent/50")}>
           <input type="checkbox" checked={on} readOnly aria-label={`Questão ${q.rotulo ?? q.n}`} className="sr-only" />
-          <span aria-hidden className={`absolute right-2 top-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "border border-dashed text-transparent"}`}>{on ? numeros.get(q.n) : ""}</span>
-          <div className="text-sm text-muted-foreground">Questão {q.rotulo ?? q.n} · {rot}</div>
-          <div className="mt-1 text-[17px] leading-relaxed">{enun}</div>
-          {on && resto.length > 0 && <div className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">{resto.join("\n")}</div>}
+          <span aria-hidden className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold", on ? "bg-primary text-primary-foreground" : "border border-dashed")}>{on ? numeros.get(q.n) : ""}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-muted-foreground">Questão {q.rotulo ?? q.n} · {rot}</span>
+            <span className="block text-sm leading-relaxed">{enun}</span>
+            {on && resto.length > 0 && <span className="mt-1 block whitespace-pre-line text-xs leading-relaxed text-muted-foreground">{resto.join("\n")}</span>}
+          </span>
         </label>
       </li>
     );
   };
 
   const rotuloQ = (n) => n === 1 ? "questão" : "questões";
-  const campo = "mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus:border-primary";
+  const campo = "mt-1 h-9 w-full rounded-lg border bg-background px-3 text-sm text-foreground outline-none focus:border-primary";
+  // Assuntos das questões independentes, para filtrar com um clique.
+  const assuntos = [...b.independentes.reduce((m, q) => (q.assunto ? m.set(q.assunto, (m.get(q.assunto) ?? 0) + 1) : m), new Map())];
+  const textosVisiveis = b.textos.filter((t) => t.questoes.some((q) => passa(q, t.titulo))), soltas = b.independentes.filter((q) => passa(q));
+  const lateral = (borda) => cn("flex flex-col gap-1 px-3", compacto ? "w-full shrink-0 py-3" : cn("w-[13.5rem] shrink-0 overflow-auto py-6", borda));
+  const exportar = [
+    ["Baixar DOCX", Download, async () => baixar(nomeArq("Prova"), await docxBlob(ps(), opcExport()))],
+    ["PDF ou imprimir", Imprimir, () => imprimir(ps(), "Prova", opcExport())],
+    ["Baixar gabarito", Download, async () => baixar(nomeArq("Gabarito"), await docxBlob(gabarito(b, sel)))],
+    ["Copiar em Markdown", Copiar, copiar],
+  ];
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto"><div className="flex min-h-full flex-col gap-4 px-8 py-8">
+    <div className={cn("flex min-h-0 flex-1", compacto && "flex-col overflow-auto")}>
       {ativ && <AtividadeDialog items={items} banco={b} textoInicial={textoInicial} onClose={() => { setAtiv(false); onUsouTexto?.(); }}
         onDone={(n) => { setAtiv(false); onUsouTexto?.(); dizer(`${n} questão(ões) inseridas no banco`); const it = bancos.find((x) => x.path === path); if (it) lerBanco(it).then(setB); }} />}
 
-      <header className="flex shrink-0 flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          {onVoltar && <button onClick={onVoltar} className="mb-1.5 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Banco de questões e provas</button>}
-          <h1 className="font-serif text-3xl font-semibold leading-tight">Montar prova</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{b.ano}º ano · {sel.size} {rotuloQ(sel.size)} {sel.size === 1 ? "selecionada" : "selecionadas"}</p>
+      <aside aria-label="Banco e filtros" className={lateral("border-r")}>
+        <h2 className={ROTULO}>Banco de questões</h2>
+        {bancos.map((x) => <button key={x.path} type="button" aria-current={x.path === path ? "true" : undefined} onClick={() => setPath(x.path)} className={itemColuna(x.path === path)}><IconeDoTipo tipo="banco" /><span className="truncate">{x.name}</span></button>)}
+        <button type="button" onClick={() => onOpen(b.path)} className={ACAO + " mt-2 min-h-9 w-full justify-start"}><Lapis aria-hidden className="h-4 w-4" />Abrir banco no editor</button>
+        <button type="button" onClick={() => setAtiv(true)} title="Monta o pedido para o Claude e insere as questões no banco" className={ACAO + " mt-1 min-h-9 w-full justify-start"}><Citacao aria-hidden className="h-4 w-4" />Atividade de um texto</button>
+        {assuntos.length > 0 && <>
+          <h2 className={ROTULO + " pt-5"}>Conteúdo</h2>
+          {assuntos.map(([nome, n]) => <button key={nome} type="button" aria-pressed={filtro === nome} onClick={() => setFiltro(filtro === nome ? "" : nome)} className={itemColuna(filtro === nome)}><span className="min-w-0 flex-1 truncate">{nome}</span><span className="text-xs font-normal text-muted-foreground">{n}</span></button>)}
+        </>}
+        <h2 className={ROTULO + " pt-5"}>Conteúdos excluídos</h2>
+        <div className="flex flex-wrap gap-1.5 px-3 text-xs">
+          {b.excluidos.length ? b.excluidos.map((e) => <span key={e} className="rounded-lg bg-accent px-2 py-0.5">{e}</span>) : <span className="text-muted-foreground">Nenhum</span>}
         </div>
-        <Detalhes>
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <label>Turma<input value={dados.turma} onChange={(e) => setDados({ ...dados, turma: e.target.value })} placeholder="81" className={campo} /></label>
-            <label>Data<input type="date" value={dados.data} onChange={(e) => setDados({ ...dados, data: e.target.value })} className={campo} /></label>
-            <label>Valor<input type="number" value={dados.valor} onChange={(e) => setDados({ ...dados, valor: e.target.value })} className={campo} /></label>
-            <label>Linhas por folha<input type="number" value={limite} onChange={(e) => setLimite(Number(e.target.value) || LIMITE_PADRAO)} className={campo} /></label>
-          </div>
-          <div className="mt-3 flex flex-col gap-1.5 text-xs">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={cfg.duasColunas} onChange={(e) => mudarCfg({ ...cfg, duasColunas: e.target.checked })} className="accent-[hsl(var(--primary))]" />Prova em duas colunas</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={fonte} onChange={(e) => setFonte(e.target.checked)} className="accent-[hsl(var(--primary))]" />Incluir a fonte dos textos</label>
-          </div>
-          <p className="mt-2.5 text-xs text-muted-foreground">Cabeçalho da escola e logo: Configurações → Cabeçalho das provas.</p>
-        </Detalhes>
-        <MenuAcoes itens={[
-          { rotulo: "Abrir banco no editor", fn: () => onOpen(b.path) },
-          { rotulo: "Atividade de um texto", fn: () => setAtiv(true), dica: "Monta o pedido para o Claude e insere as questões no banco" },
-          { rotulo: "Sugerir questões", fn: () => setSel(sugerir(b)), dica: "2 de interpretação, 2 de conteúdo e 6 independentes, sem conteúdos excluídos" },
-          { rotulo: "Limpar seleção", fn: () => setSel(new Set()), off: !sel.size },
-          { rotulo: "Copiar (Markdown)", fn: copiar, off: !sel.size },
-          { rotulo: "Baixar DOCX", fn: async () => baixar(nomeArq("Prova"), await docxBlob(ps(), opcExport())), off: !sel.size },
-          { rotulo: "PDF / imprimir", fn: () => imprimir(ps(), "Prova", opcExport()), off: !sel.size },
-          { rotulo: "Baixar gabarito", fn: async () => baixar(nomeArq("Gabarito"), await docxBlob(gabarito(b, sel))), off: !sel.size },
-        ]} />
-        <button onClick={gravar} disabled={!sel.size} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-40">Salvar como arquivo</button>
-      </header>
+      </aside>
 
-      <div className="flex">
-        <section aria-label="Banco de questões" style={{ width: wBanco }} className="flex shrink-0 flex-col gap-3 self-start pr-5">
-          <div className="flex items-center gap-2">
-            <select value={path} onChange={(e) => setPath(e.target.value)} aria-label="Banco de questões" className="h-10 min-w-0 flex-1 truncate rounded-md border bg-background px-3 text-sm">
-              {bancos.map((x) => <option key={x.path} value={x.path}>{x.name}</option>)}
-            </select>
+      <div className={cn("min-w-0 flex-1", compacto ? "px-4 py-4" : "overflow-auto px-6 pb-16 pt-6 min-[1400px]:px-12")}>
+        {onVoltar && (
+          <nav aria-label="Caminho" className="mb-3 flex items-center gap-1 text-xs text-muted-foreground">
+            <button type="button" onClick={onVoltar} title="Banco de questões e provas" className="rounded px-1 hover:bg-accent hover:text-foreground">Documentos</button>
+            <span aria-hidden>/</span><span className="font-medium text-foreground">Montar prova</span>
+          </nav>
+        )}
+        <div className="flex flex-wrap items-start gap-4">
+          <header className="min-w-0 flex-1 basis-52">
+            <h1 className="text-[2rem] font-semibold leading-tight">Montar prova</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{b.ano}º ano · {sel.size} {rotuloQ(sel.size)} {sel.size === 1 ? "selecionada" : "selecionadas"}</p>
+          </header>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setSel(sugerir(b))} title="2 de interpretação, 2 de conteúdo e 6 independentes, sem conteúdos excluídos" className={BOTAO}>Sugerir questões</button>
+            <button type="button" onClick={() => setSel(new Set())} disabled={!sel.size} className={BOTAO}>Limpar seleção</button>
+            <button type="button" onClick={gravar} disabled={!sel.size} className={PRINCIPAL}>Salvar como arquivo</button>
           </div>
-          <label className="flex h-10 shrink-0 items-center gap-2 rounded-lg border bg-background px-4 text-sm text-muted-foreground focus-within:border-primary">
-            <Search aria-hidden className="h-4 w-4 shrink-0" />
-            <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar por conteúdo (ex.: crase, sujeito)" aria-label="Filtrar questões" className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
-            {filtro && <button onClick={() => setFiltro("")} aria-label="Limpar filtro" className="hover:text-foreground"><X className="h-4 w-4" /></button>}
-          </label>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-muted-foreground">Conteúdos excluídos</span>
-            {b.excluidos.length ? b.excluidos.map((e) => <span key={e} className="rounded-lg bg-err/15 px-2.5 py-0.5 text-err">{e}</span>) : <span className="text-muted-foreground">nenhum</span>}
-          </div>
-          <div className="text-xs">
-            {b.textos.filter((t) => t.questoes.some((q) => passa(q, t.titulo))).map((t) => (
-              <div key={t.n}>
-                <div className="pb-1.5 pt-3"><div className="text-xs text-muted-foreground">Texto {t.n} · {t.genero}</div><div className="font-serif text-sm font-semibold">{t.titulo}</div></div>
-                <ul className="ml-1.5 border-l-2 border-foreground/15">{t.questoes.filter((q) => passa(q, t.titulo)).map((q) => itemQ(q, `${q.categoria} · ${q.formato}`))}</ul>
-              </div>
-            ))}
-            <div className="mt-3 border-t pb-1.5 pt-3 text-xs text-muted-foreground">Questões independentes</div>
-            <ul className="ml-1.5 border-l-2 border-foreground/15">{b.independentes.filter((q) => passa(q)).map((q) => itemQ(q, q.assunto))}</ul>
-          </div>
-        </section>
-        <ResizeHandle width={wBanco} setWidth={setWBanco} min={300} max={720} side="left" />
+        </div>
 
-        <section aria-label="Prova" className="sticky top-4 flex min-w-0 flex-1 flex-col gap-3 self-start pl-5">
-          <div aria-label="Prévia da prova" className="flex max-h-[calc(100vh-8.5rem)] justify-center overflow-auto rounded-lg bg-muted p-6">
+        <div className="mt-6 grid items-start gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr))]">
+          <section aria-label="Banco de questões" className="flex min-w-0 flex-col gap-3">
+            <h2 className="text-base font-semibold">Questões</h2>
+            <label className="flex h-10 shrink-0 items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground focus-within:border-primary">
+              <Search aria-hidden className="h-4 w-4 shrink-0" />
+              <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar por conteúdo (ex.: crase, sujeito)" aria-label="Filtrar questões" className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+              {filtro && <button onClick={() => setFiltro("")} aria-label="Limpar filtro" className="hover:text-foreground"><X className="h-4 w-4" /></button>}
+            </label>
+            <div className={BLOCO}>
+              {textosVisiveis.map((t) => (
+                <div key={t.n}>
+                  <div className="border-b bg-muted px-4 py-2"><div className="text-xs text-muted-foreground">Texto {t.n} · {t.genero}</div><strong className="text-sm font-semibold">{t.titulo}</strong></div>
+                  <ul className="border-b">{t.questoes.filter((q) => passa(q, t.titulo)).map((q) => itemQ(q, `${q.categoria} · ${q.formato}`))}</ul>
+                </div>
+              ))}
+              {soltas.length > 0 && <>
+                <div className="border-b bg-muted px-4 py-2 text-sm font-semibold">Questões independentes</div>
+                <ul>{soltas.map((q) => itemQ(q, q.assunto))}</ul>
+              </>}
+              {!textosVisiveis.length && !soltas.length && <p className="px-4 py-3 text-sm text-muted-foreground">Nenhuma questão com esse filtro.</p>}
+            </div>
+          </section>
+
+        <section aria-label="Prova" className="sticky top-0 flex min-w-0 flex-col gap-3 self-start">
+          <h2 className="text-base font-semibold">Prévia</h2>
+          <div aria-label="Prévia da prova" className="flex max-h-[calc(100vh-9rem)] justify-center overflow-auto rounded-lg bg-muted p-4">
             <div className="w-[560px] max-w-full shrink-0 self-start bg-white p-9 font-serif text-[#1F1D1A] shadow" style={{ minHeight: 792 }}>
               {cfg.logo && <img src={cfg.logo} alt="" className="mx-auto mb-1 h-12" />}
               {cfg.escola && <div className="text-center text-[11px] font-semibold">{cfg.escola}</div>}
@@ -172,28 +182,28 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
             </div>
           </div>
         </section>
+        </div>
       </div>
-    </div></div>
-  );
-}
 
-function Detalhes({ children }) {
-  const [aberto, setAberto] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e) => { if (!ref.current?.contains(e.target)) setAberto(false); };
-    const esc = (e) => { if (e.key === "Escape") setAberto(false); };
-    document.addEventListener("mousedown", fora); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", fora); document.removeEventListener("keydown", esc); };
-  }, [aberto]);
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setAberto(!aberto)} aria-haspopup="dialog" aria-expanded={aberto} className="flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm hover:bg-accent"><SlidersHorizontal className="h-4 w-4" />Detalhes</button>
-      {aberto && <div role="dialog" aria-label="Detalhes da prova" className="absolute right-0 top-full z-30 mt-1 w-72 rounded-md border bg-background p-4 shadow-lg">{children}</div>}
+      <aside aria-label="Detalhes e exportação" className={lateral("border-l")}>
+        <h2 className={ROTULO}>Detalhes da prova</h2>
+        <div className="flex flex-col gap-2 px-3 text-xs text-muted-foreground">
+          <label>Turma<input value={dados.turma} onChange={(e) => setDados({ ...dados, turma: e.target.value })} placeholder="81" className={campo} /></label>
+          <label>Data<input type="date" value={dados.data} onChange={(e) => setDados({ ...dados, data: e.target.value })} className={campo} /></label>
+          <label>Valor<input type="number" value={dados.valor} onChange={(e) => setDados({ ...dados, valor: e.target.value })} className={campo} /></label>
+          <label>Linhas por folha<input type="number" value={limite} onChange={(e) => setLimite(Number(e.target.value) || LIMITE_PADRAO)} className={campo} /></label>
+          <label className="mt-1 flex min-h-8 items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={cfg.duasColunas} onChange={(e) => mudarCfg({ ...cfg, duasColunas: e.target.checked })} className="accent-primary" />Duas colunas</label>
+          <label className="flex min-h-8 items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={fonte} onChange={(e) => setFonte(e.target.checked)} className="accent-primary" />Incluir a fonte dos textos</label>
+          <p>Cabeçalho da escola e logo: Configurações, Escola e professor.</p>
+        </div>
+        <h2 className={ROTULO + " pt-5"}>Exportar</h2>
+        {exportar.map(([nome, Icone, fn]) => <button key={nome} type="button" onClick={fn} disabled={!sel.size} className={ACAO + " mb-1 min-h-9 w-full shrink-0 justify-start"}><Icone aria-hidden className="h-4 w-4" />{nome}</button>)}
+      </aside>
     </div>
   );
 }
+
+const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
 
 function Folha({ q, n }) {
   const [primeira, ...resto] = q.corpo.split("\n");

@@ -8,7 +8,7 @@ import { temBandeja } from "@/lib/bandeja";
 
 export let capturing = false; // lido pelo tratador global de teclas, para não disparar ações durante a captura
 
-export function ShortcutsPage({ overrides, setOverrides, atalhoGlobal }) {
+export function ShortcutsPage({ overrides, setOverrides, atalhoGlobal, caminho }) {
   const [rec, setRec] = useState(null);   // id da ação em captura
   const [msg, setMsg] = useState(null);
   const map = effective(overrides);
@@ -40,10 +40,11 @@ export function ShortcutsPage({ overrides, setOverrides, atalhoGlobal }) {
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="w-full px-8 py-8">
+      <div className="w-full px-6 pb-16 pt-6 min-[1100px]:px-12">
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Atalhos de teclado</h1>
+            {caminho && <div className="mb-3">{caminho}</div>}
+            <h1 className="text-[2rem] font-semibold leading-tight">Atalhos de teclado</h1>
             <p className="mt-1 text-sm text-muted-foreground">Clique numa combinação e pressione a nova. Esc cancela.</p>
           </div>
           <button onClick={() => { apply({}); setMsg(null); setRec(null); }} disabled={!Object.keys(overrides).length}

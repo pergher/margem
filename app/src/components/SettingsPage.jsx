@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { itemColuna } from "@/components/ui/estilos";
 import { useEffect } from "react";
 import { IconKeyboard as Keyboard, IconUsers as Users, IconFileText as FileText, IconFolderOpen as FolderOpen, IconDownload as Download, IconPalette as Palette, IconSun as Sun, IconMoon as Moon, IconHome as House, IconBook as BookText, IconHelpCircle as CircleHelp, IconClipboardCheck as ClipboardCheck, IconSearch as Search, IconSettings as Settings, IconFileCheck as FileCheck, IconCalendarEvent as CalendarDays, IconSchool as GraduationCap, IconInfoCircle as Info, IconSparkles as Sparkles } from "@tabler/icons-react";
@@ -6,8 +6,6 @@ import { invoke, isTauri } from "@/lib/api";
 import { escolherPastaDoVault, noAndroid, CaminhoDigitado } from "@/components/VaultGate";
 import { Logo } from "@/components/Logo";
 import { FONTES, TAMANHOS_TEXTO } from "@/lib/fontes";
-import { ResizeHandle } from "@/components/ResizeHandle";
-import { useWidth } from "@/lib/useWidth";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { FORMAS } from "@/lib/forma";
 import { procurarAtualizacao, instalarAtualizacao, versaoDoApp } from "@/lib/atualizar";
@@ -35,15 +33,19 @@ const SECOES = [
   { id: "sobre", label: "Sobre o Margem", icon: Info, soApp: true },
 ];
 
-export function SettingsPage({ tema, overrides, setOverrides, items = [], onRefresh, onOpen, modoCompacto, atalhoGlobal }) {
+// Caminho acima do título de cada seção ("Configurações / Aparência"); quem monta é o App.
+const CaminhoDaSecao = createContext(null);
+
+export function SettingsPage({ tema, overrides, setOverrides, items = [], onRefresh, onOpen, modoCompacto, atalhoGlobal, menu, caminho }) {
   const compacto = useEhCompacto();
   const [secao, setSecao] = useState("aparencia");
-  const [wNav, setWNav] = useWidth("config.menu", 208);
   if (compacto) return <ConfiguracoesCompactas tema={tema} modoCompacto={modoCompacto} />;
+  const nomeDaSecao = SECOES.find((s) => s.id === secao)?.label;
   return (
+    <CaminhoDaSecao.Provider value={caminho?.(nomeDaSecao) ?? null}>
     <div className="flex min-h-0 flex-1">
-      <nav aria-label="Seções das configurações" style={{ width: wNav }} className="flex shrink-0 flex-col gap-1 overflow-auto p-3">
-        <h1 className="px-2 pb-3 pt-2 font-serif text-lg font-semibold">Configurações</h1>
+      <nav aria-label="Seções das configurações" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">
+        <h2 className="px-3 pb-1 text-xs font-normal text-muted-foreground">Configurações</h2>
         {SECOES.filter((s) => isTauri || !s.soApp).map((s) => (
           <button key={s.id} onClick={() => setSecao(s.id)} aria-current={secao === s.id ? "page" : undefined}
             className={itemColuna(secao === s.id)}>
@@ -51,15 +53,15 @@ export function SettingsPage({ tema, overrides, setOverrides, items = [], onRefr
           </button>
         ))}
       </nav>
-      {!compacto && <ResizeHandle width={wNav} setWidth={setWNav} min={160} max={320} side="left" />}
-      {secao === "aparencia" && <Aparencia tema={tema} modoCompacto={modoCompacto} />}
+      {secao === "aparencia" && <Aparencia tema={tema} modoCompacto={modoCompacto} menu={menu} />}
       {secao === "escola" && <EscolaEProfessor items={items} onRefresh={onRefresh} />}
       {secao === "modelos" && <ModelosDeNota items={items} onRefresh={onRefresh} onOpen={onOpen} />}
       {secao === "notas" && <PastaDoVault />}
       {secao === "ia" && <ConfigIA />}
-      {secao === "atalhos" && <ShortcutsPage overrides={overrides} setOverrides={setOverrides} atalhoGlobal={atalhoGlobal} />}
+      {secao === "atalhos" && <ShortcutsPage overrides={overrides} setOverrides={setOverrides} atalhoGlobal={atalhoGlobal} caminho={caminho?.(nomeDaSecao)} />}
       {secao === "sobre" && <Atualizacoes />}
     </div>
+    </CaminhoDaSecao.Provider>
   );
 }
 
@@ -104,16 +106,18 @@ function ConfiguracoesCompactas({ tema: { dark, setDark, temaClaro, setTemaClaro
 
 /** Página de uma seção: título, controles à esquerda e, se houver, a Prévia fixa à direita (todas as mudanças num lugar só). */
 function Pagina({ titulo, children, previa }) {
+  const caminho = useContext(CaminhoDaSecao);
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
-      <div className="flex w-full flex-wrap items-start gap-x-10 gap-y-8 px-8 py-8">
+    <div className="min-h-0 min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12">
+      {caminho && <div className="mb-3">{caminho}</div>}
+      <div className="flex w-full flex-wrap items-start gap-x-10 gap-y-8">
         <section className="min-w-0 flex-[3_1_420px]">
-          <h2 className="font-serif text-2xl font-semibold">{titulo}</h2>
+          <h1 className="text-[2rem] font-semibold leading-tight">{titulo}</h1>
           <div className="mt-6 flex flex-col gap-7">{children}</div>
         </section>
         {previa && (
           <aside aria-label="Prévia" className="sticky top-6 flex-[2_1_340px] self-start">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Prévia</div>
+            <div className="mb-2 text-xs text-muted-foreground">Prévia</div>
             {previa}
           </aside>
         )}
@@ -139,7 +143,7 @@ function Opcoes({ rotulo, valor, onPick, opcoes, className }) {
     <div role="radiogroup" aria-label={rotulo} className={cn("flex flex-wrap gap-2", className)}>
       {opcoes.map(({ id, nome, icone: Ic, estilo }) => (
         <button key={String(id)} role="radio" aria-checked={valor === id} onClick={() => onPick(id)} style={estilo}
-          className={cn("flex items-center gap-1.5 rounded-lg border px-3 text-sm", compacto ? "min-h-11" : "min-h-9", valor === id ? "border-foreground bg-accent font-medium" : "text-muted-foreground hover:bg-accent/60")}>
+          className={cn("flex items-center gap-1.5 rounded-lg border px-3 text-sm", compacto ? "min-h-11" : "min-h-9", valor === id ? "border-primary bg-sel font-semibold text-primary" : "hover:bg-accent/60")}>
           {Ic && <Ic className="h-4 w-4" strokeWidth={1.6} />}{nome}
         </button>
       ))}
@@ -315,7 +319,7 @@ function Atualizacoes() {
 }
 
 
-function Aparencia({ modoCompacto, tema: { temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, dark, setDark, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, forma, setForma, destaques, setDestaques } }) {
+function Aparencia({ modoCompacto, menu, tema: { temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, dark, setDark, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, forma, setForma, destaques, setDestaques } }) {
   const f = FONTES[fonte] ?? Object.values(FONTES)[0];
   const tamanhos = Object.entries(TAMANHOS_TEXTO).map(([px, nome]) => ({ id: Number(px), nome }));
   // Prévia única: mostra, juntas, as escolhas de tema, fonte, tamanho, ícones, forma, cores e callouts.
@@ -357,11 +361,14 @@ function Aparencia({ modoCompacto, tema: { temaClaro, setTemaClaro, temaEscuro, 
       <Grupo titulo="Tema escuro" nota={dark ? "em uso" : undefined}>
         <Temas titulo="Tema escuro" lista={ESCUROS} atual={temaEscuro} onPick={setTemaEscuro} />
       </Grupo>
+      {menu && <Grupo titulo="Menu principal" nota={`Com os nomes ou só com ícones (${menu.atalho}). Em janela estreita ficam só os ícones.`}>
+        <Opcoes rotulo="Menu principal" valor={menu.nomes} onPick={menu.setNomes} opcoes={[{ id: true, nome: "Com nomes" }, { id: false, nome: "Só ícones" }]} />
+      </Grupo>}
       <Grupo titulo="Fontes" nota="Cada par define a interface, o texto das notas, os títulos e o código.">
         <div role="radiogroup" aria-label="Par de fontes" className="flex flex-wrap gap-2">
           {Object.entries(FONTES).map(([id, ft]) => (
             <button key={id} role="radio" aria-checked={fonte === id} onClick={() => setFonte(id)}
-              className={cn("flex min-w-[150px] flex-1 flex-col rounded-lg border px-3 py-2 text-left", fonte === id ? "border-foreground bg-accent" : "hover:bg-accent/60")}>
+              className={cn("flex min-w-[150px] flex-1 flex-col rounded-lg border px-3 py-2 text-left", fonte === id ? "border-primary bg-sel text-primary" : "hover:bg-accent/60")}>
               <span style={{ fontFamily: ft.h1, fontWeight: 600, fontSize: "1.1rem" }}>{ft.nome}</span>
               <span className="text-xs text-muted-foreground">{ft.roles}</span>
             </button>
@@ -406,7 +413,7 @@ function Temas({ titulo, lista, atual, onPick }) {
     <div role="radiogroup" aria-label={titulo} className="flex flex-wrap gap-2">
       {Object.entries(lista).map(([classe, nome]) => (
         <button key={classe} role="radio" aria-checked={atual === classe} onClick={() => onPick(classe)}
-          className={cn("flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-sm md:min-h-9", atual === classe ? "border-foreground bg-accent font-medium" : "text-muted-foreground hover:bg-accent/60")}>
+          className={cn("flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-sm md:min-h-9", atual === classe ? "border-primary bg-sel font-semibold text-primary" : "hover:bg-accent/60")}>
           <span className={cn(classe, "flex gap-0.5 rounded-md border bg-background p-1")} aria-hidden>
             <span className="h-3 w-3 rounded-full bg-primary" /><span className="h-3 w-3 rounded-full bg-accent" /><span className="h-3 w-3 rounded-full bg-muted-foreground" />
           </span>{nome}
