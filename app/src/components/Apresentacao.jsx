@@ -1,11 +1,12 @@
 // Projeção da aula em tela cheia. Os slides saem da própria nota (lib/slides.js); aqui ficam a tela, as teclas e a janela.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { IconX, IconChevronLeft, IconChevronRight, IconPalette, IconCheck } from "@tabler/icons-react";
 import { invoke, isTauri } from "@/lib/api";
 import { html } from "@/lib/aulaHtml";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { expandirEmbutidos, slidesDaAula } from "@/lib/slides";
+import { ESTILOS_APRESENTACAO, estiloSalvo, propsDoEstilo, salvarEstilo } from "@/lib/estilosApresentacao";
 import { MarkdownComMapa } from "@/components/AulaDaNota";
 import { EMBED_IMAGEM, ImagemDoVault, alvoDaImagem } from "@/components/ui/ImagemDoVault";
 import { BOTAO, PRINCIPAL } from "@/components/ui/estilos";
@@ -51,6 +52,7 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
   const [i, setI] = useState(0);
   const [revelado, setRevelado] = useState(false);
   const [preta, setPreta] = useState(false);
+  const [estilo, setEstilo] = useState(estiloSalvo), [menu, setMenu] = useState(false);
   const raiz = useRef(null), rolagem = useRef(null);
   useTelaCheia();
   useEffect(() => {
@@ -66,6 +68,7 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
   const s = slides?.[i];
   const temResposta = !!s && (s.respostas.length > 0 || !!s.correcao);
 
+  const trocarEstilo = useCallback((id) => { setEstilo(id); salvarEstilo(id); }, []);
   const agir = useRef(null);
   agir.current = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) { if (e.key !== "F4") e.preventDefault(); return; }
@@ -74,7 +77,11 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === "Tab") return;
     e.preventDefault();
-    if (k === "Escape") return preta ? setPreta(false) : onSair();
+    if (k === "Escape") return menu ? setMenu(false) : preta ? setPreta(false) : onSair();
+    if (k === "t") { // T passa para o próximo estilo
+      const n = ESTILOS_APRESENTACAO.findIndex((x) => x.id === estilo);
+      return trocarEstilo(ESTILOS_APRESENTACAO[(n + 1) % ESTILOS_APRESENTACAO.length].id);
+    }
     if (k === "b" || k === ".") return setPreta((v) => !v); // passadores de slide mandam "." ou "b"
     if (preta) return setPreta(false);
     if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) return ir(i + 1);
@@ -89,15 +96,16 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
     return () => window.removeEventListener("keydown", tecla, true);
   }, []);
 
+  const { className: modo, style } = propsDoEstilo(estilo);
   return createPortal(
-    <div ref={raiz} role="dialog" aria-modal="true" aria-label={`Apresentação: ${nome}`} tabIndex={-1} data-apresentacao className="apresentacao fixed inset-0 z-[100] flex flex-col bg-background text-foreground outline-none">
+    <div ref={raiz} role="dialog" aria-modal="true" aria-label={`Apresentação: ${nome}`} tabIndex={-1} data-apresentacao data-estilo-apresentacao={estilo} style={style} className={cn("apresentacao fixed inset-0 z-[100] flex flex-col bg-background text-foreground outline-none", modo)}>
       <div ref={rolagem} className="min-h-0 flex-1 overflow-auto" onClick={(e) => { acionarBotao(e.target); }}>
         {!s && <p className="p-12 text-muted-foreground">Montando os slides…</p>}
         {s && (
           <section aria-label={`Slide ${i + 1} de ${total}`} className="apresentacao-slide mx-auto flex min-h-full w-full max-w-[80rem] flex-col justify-center gap-[0.9em] px-[6vw] py-[5vh]">
             {s.chapeu && <p className="text-[0.65em] text-muted-foreground">{s.chapeu}</p>}
             {s.titulo && (s.tipo === "abertura" ? <h1 className="text-balance text-[1.9em] font-semibold leading-tight">{s.titulo}</h1> : <h2 className="text-balance text-[1.5em] font-semibold leading-tight">{s.titulo}</h2>)}
-            {s.md && <Corpo key={`${i}:${revelado}`} md={revelado && s.correcao ? s.correcao : s.md} />}
+            {s.md && <Corpo key={`${i}:${revelado}:${estilo}`} md={revelado && s.correcao ? s.correcao : s.md} />}
             {revelado && s.respostas.length > 0 && <div role="status" className="font-semibold text-ok">{s.respostas.map((r, k) => <p key={k}>Resposta: {r}</p>)}</div>}
             {s.tipo === "fim" && <>
               <p className="text-[0.75em] text-muted-foreground">Marcar como dada na Semana?</p>
@@ -115,6 +123,20 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
         <span className="min-w-0 truncate">{nome}</span>
         <span className="flex-1" />
         {temResposta && <button type="button" onClick={() => setRevelado((v) => !v)} title="Tecla R" className={BOTAO}>{revelado ? "Ocultar resposta" : "Mostrar resposta"}</button>}
+        <div className="relative">
+          <button type="button" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu} title="Estilo da apresentação (tecla T)" className={cn(BOTAO, "gap-2")}><IconPalette aria-hidden className="h-4 w-4" />Estilo</button>
+          {menu && (
+            <div role="menu" aria-label="Estilo da apresentação" className="absolute bottom-full right-0 z-20 mb-2 w-72 rounded-lg border bg-background p-1 text-foreground shadow-lg">
+              {ESTILOS_APRESENTACAO.map((e) => (
+                <button key={e.id} type="button" role="menuitemradio" aria-checked={e.id === estilo} onClick={() => { trocarEstilo(e.id); setMenu(false); }} className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left hover:bg-accent">
+                  <span aria-hidden className="mt-0.5 flex h-7 w-9 shrink-0 items-center justify-center rounded border text-xs font-semibold" style={e.vars ? { background: `hsl(${e.vars.background})`, color: `hsl(${e.vars.foreground})`, borderColor: `hsl(${e.vars.border})` } : undefined}>Aa</span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-foreground">{e.nome}</span><span className="block text-xs text-muted-foreground">{e.dica}</span></span>
+                  {e.id === estilo && <IconCheck aria-hidden className="mt-1 h-4 w-4 shrink-0 text-primary" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button type="button" onClick={() => setPreta(true)} title="Tecla B ou ponto" className={BOTAO}>Tela preta</button>
         <button type="button" onClick={() => ir(i - 1)} disabled={i === 0} aria-label="Slide anterior" className={ICONE}><IconChevronLeft aria-hidden className="h-6 w-6" /></button>
         <span aria-live="polite" className="min-w-14 text-center tabular-nums">{total ? `${i + 1} / ${total}` : ""}</span>

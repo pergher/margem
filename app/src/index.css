@@ -4,7 +4,7 @@
 
 @layer base {
   html { font-size: calc(16px * var(--densidade, 1)); }
-  :root {
+  :root, .modo-claro {
     --background: 0 0% 100%; --foreground: 222 17.9% 11%;
     --primary: 224.7 61.3% 47.6%; --primary-foreground: 0 0% 100%;
     --secondary: 222.9 25.9% 94.7%; --secondary-foreground: 222 17.9% 11%;
@@ -37,7 +37,7 @@
   :root { --cor-moldura: color-mix(in srgb, hsl(var(--accent)) 40%, hsl(var(--background))); --cor-sel: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--background))); }
   :root.t-margem, :root.t-margem-escuro { --cor-moldura: hsl(var(--frame)); --cor-sel: hsl(var(--sel)); }
   /* Controles nativos (select, scrollbar, date) seguem o tema; as opções do select herdam as cores do app */
-  :root { color-scheme: light; }
+  :root, .modo-claro { color-scheme: light; }
   .dark { color-scheme: dark; --clarear-dado: 30%; }
   select option, select optgroup { background-color: hsl(var(--background)); color: hsl(var(--foreground)); }
   * { @apply border-border; }
@@ -78,7 +78,7 @@
 .cm-h4, .cm-h5, .cm-h6, .aula-md h4, .aula-md h5 { font-size: 1.05rem; }
 .cm-h4, .cm-h5, .cm-h6 { padding-top: .6rem !important; }
 /* Cores prontas do negrito e do itálico (Configurações › Aparência); a escolha vai em --cor-negrito e --cor-italico (lib/destaques.js). */
-:root { --dest-azul: #2f55c4; --dest-petroleo: #17676e; --dest-verde: #276b3d; --dest-violeta: #6a3fbe; --dest-rosa: #ad225c; }
+:root, .modo-claro { --dest-azul: #2f55c4; --dest-petroleo: #17676e; --dest-verde: #276b3d; --dest-violeta: #6a3fbe; --dest-rosa: #ad225c; }
 .dark { --dest-azul: #93adff; --dest-petroleo: #74c9d0; --dest-verde: #8ed0a4; --dest-violeta: #bca4f6; --dest-rosa: #f593bb; }
 .cm-strong { font-weight: 650; color: var(--cor-negrito, currentColor); }
 .cm-h-u { text-decoration: underline; text-underline-offset: 3px; }
@@ -136,7 +136,7 @@
 /* callouts */
 /* Cor por tipo, com um tom para o claro e outro para o escuro (lib/callouts.js). No estilo "Por tipo" a forma segue a função;
    os outros estilos (Configurações › Aparência) desenham todos iguais, trocando as variáveis por [data-callout] no <html> e nas prévias. */
-:root { --co-abstract: #2f55c4; --co-tip: #276b3d; --co-example: #17676e; --co-question: #6a3fbe; --co-note: #4f5563; --co-info: #10658c; --co-warning: #7a5904; --co-important: #ad225c; --co-professor: #4b4f86; --co-margem: #5a5f6c; }
+:root, .modo-claro { --co-abstract: #2f55c4; --co-tip: #276b3d; --co-example: #17676e; --co-question: #6a3fbe; --co-note: #4f5563; --co-info: #10658c; --co-warning: #7a5904; --co-important: #ad225c; --co-professor: #4b4f86; --co-margem: #5a5f6c; }
 .dark { --co-abstract: #93adff; --co-tip: #8ed0a4; --co-example: #74c9d0; --co-question: #bca4f6; --co-note: #b4bac8; --co-info: #7cc7ec; --co-warning: #e8c260; --co-important: #f593bb; --co-professor: #b4b8e6; --co-margem: #abb1be; }
 .co-t-abstract { --c: var(--co-abstract); }
 .co-t-tip { --c: var(--co-tip); }

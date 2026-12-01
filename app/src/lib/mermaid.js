@@ -1,10 +1,10 @@
 // Desenho de diagramas Mermaid (mapa mental) com as cores do tema ativo. Usado na visão da aula e no editor (bloco ```mermaid).
 
 /** Cores do Mermaid tiradas das variáveis CSS do tema ativo (`--primary`, `--chart-*`…), para o mapa combinar com a interface. */
-export function variaveisMermaid() {
-  const cs = getComputedStyle(document.documentElement);
+export function variaveisMermaid(raiz = document.documentElement) {
+  const cs = getComputedStyle(raiz);
   const c = (v, alt) => { const x = cs.getPropertyValue(v).trim(); return x ? `hsl(${x.replace(/\s+/g, ", ")})` : alt; };
-  const escuro = document.documentElement.classList.contains("dark");
+  const escuro = !!raiz.closest(".dark");
   // Os temas do shadcn trazem --chart-1..5; os demais caem em --primary, --ok, --warn, --err e --muted-foreground.
   const ramos = [["--chart-1", "--primary"], ["--chart-2", "--ok"], ["--chart-3", "--warn"], ["--chart-4", "--err"], ["--chart-5", "--muted-foreground"]]
     .map(([a, b]) => c(a, c(b, "#888")));
@@ -24,17 +24,18 @@ export function variaveisMermaid() {
 }
 
 /** Muda quando o tema (claro/escuro, cores) muda: quem guarda o desenho refaz. */
-export const assinaturaTema = () => JSON.stringify(variaveisMermaid());
+export const assinaturaTema = (raiz) => JSON.stringify(variaveisMermaid(raiz));
 
 const cache = new Map();
 let contador = 0;
 
 /** Desenha o código e devolve o SVG (texto). Guarda o resultado por código e tema; rejeita se o código for inválido. */
-export function desenharMermaid(codigo) {
-  const chave = assinaturaTema() + "\n" + codigo;
+/** `raiz`: o elemento cujas cores valem (a projeção tem as dela); sem ele, o tema do app. */
+export function desenharMermaid(codigo, raiz) {
+  const chave = assinaturaTema(raiz) + "\n" + codigo;
   if (!cache.has(chave)) {
     const p = import("mermaid").then(async ({ default: mermaid }) => {
-      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: variaveisMermaid() });
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: variaveisMermaid(raiz) });
       return (await mermaid.render("mm" + ++contador + Math.random().toString(36).slice(2, 6), codigo)).svg;
     });
     p.catch(() => cache.delete(chave));

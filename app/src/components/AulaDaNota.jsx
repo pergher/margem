@@ -31,15 +31,16 @@ function Markdown({ md }) {
 
 /** Mapa mental em Mermaid, no lugar do código (visão de leitura do celular). Se o código falhar, mostra o texto-fonte. */
 function Mindmap({ codigo }) {
-  const [svg, setSvg] = useState(null), [erro, setErro] = useState("");
+  const [svg, setSvg] = useState(null), [erro, setErro] = useState(""), ref = useRef(null);
   useEffect(() => {
     let vivo = true; setSvg(null); setErro("");
-    desenharMermaid(codigo).then((r) => { if (vivo) setSvg(r); }).catch((e) => { if (vivo) setErro(String(e?.message ?? e)); });
+    desenharMermaid(codigo, ref.current?.closest("[data-estilo-apresentacao]") ?? undefined).then((r) => { if (vivo) setSvg(r); }).catch((e) => { if (vivo) setErro(String(e?.message ?? e)); });
     return () => { vivo = false; };
   }, [codigo]);
-  if (erro) return <div><div className="mb-2 text-sm text-warn">Não deu para desenhar o mapa: {erro.split("\n")[0]}</div><pre className="overflow-auto rounded-lg bg-muted p-3 text-xs">{codigo}</pre></div>;
-  if (svg == null) return <Carregando className="p-0">Desenhando o mapa…</Carregando>;
-  return <div className="overflow-auto rounded-xl border bg-background p-3 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+  const filho = erro ? <div><div className="mb-2 text-sm text-warn">Não deu para desenhar o mapa: {erro.split("\n")[0]}</div><pre className="overflow-auto rounded-lg bg-muted p-3 text-xs">{codigo}</pre></div>
+  : svg == null ? <Carregando className="p-0">Desenhando o mapa…</Carregando>
+  : <div className="overflow-auto rounded-xl border bg-background p-3 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div ref={ref}>{filho}</div>;
 }
 
 /** Markdown da seção com o mapa mental no lugar do bloco ```mermaid (e não separado, acima do texto). */

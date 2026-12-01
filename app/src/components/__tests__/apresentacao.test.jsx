@@ -51,6 +51,31 @@ describe("Apresentacao", () => {
     tecla("Escape"); expect(onSair).toHaveBeenCalled();
   });
 
+  it("o estilo vale só na projeção: o menu troca, T passa ao próximo, e a escolha fica guardada", async () => {
+    localStorage.removeItem("margem-estilo-apresentacao");
+    await abrir();
+    const tela = () => document.querySelector("[data-apresentacao]");
+    expect(tela().getAttribute("data-estilo-apresentacao")).toBe("app");
+    expect(tela().style.getPropertyValue("--background")).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /Estilo/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Quadro verde/ }));
+    expect(tela().getAttribute("data-estilo-apresentacao")).toBe("giz");
+    expect(tela().classList.contains("dark")).toBe(true);
+    expect(tela().style.getPropertyValue("--background")).toBe("162 32% 12%");
+    expect(document.documentElement.style.getPropertyValue("--background")).toBe("");
+    tecla("t"); expect(tela().getAttribute("data-estilo-apresentacao")).toBe("noturno");
+    expect(localStorage.getItem("margem-estilo-apresentacao")).toBe("noturno");
+    tecla("Escape"); // sem menu aberto, Esc sai; com menu, só fecha o menu
+  });
+
+  it("Esc com o menu de estilos aberto só fecha o menu", async () => {
+    const { onSair } = await abrir();
+    fireEvent.click(screen.getByRole("button", { name: /Estilo/ }));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    tecla("Escape"); expect(screen.queryByRole("menu")).toBeNull();
+    expect(onSair).not.toHaveBeenCalled();
+  });
+
   it("as teclas não chegam ao resto do app", async () => {
     const fora = vi.fn();
     await abrir();
