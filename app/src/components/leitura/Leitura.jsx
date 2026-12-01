@@ -113,6 +113,7 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
         </nav>
       )}
       <div ref={rolagem} onScroll={aoRolar} onClick={aoClicar(onLink)} className={cn("min-w-0 flex-1 overflow-auto", compacto ? "p-4" : "px-6 pb-24 pt-6 min-[1100px]:px-12")}>
+        <div className="coluna-leitura">
         <Cabecalho caminho={caminho} titulo={nome}><BotaoEditar onEditar={onEditar} /></Cabecalho>
         <Quadro>
           <Campo nome="Status"><span aria-hidden className={cn("h-2 w-2 rounded-full", g.status === "finalizado" ? "bg-ok" : g.status === "andamento" ? "bg-warn" : "bg-muted-foreground")} />{NOMES_STATUS[g.status] ?? (g.status || "Sem status")}</Campo>
@@ -127,6 +128,7 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
             {corpo(s)}
           </section>
         ))}
+        </div>
       </div>
     </div>
   );
@@ -153,6 +155,7 @@ export function LeituraTexto({ nome, texto, caminho, onEditar, onLink, onAtivida
 
   return (
     <div onClick={aoClicar(onLink)} className={cn("min-h-0 min-w-0 flex-1 overflow-auto", compacto ? "p-4" : "px-6 pb-24 pt-6 min-[1100px]:px-12")}>
+      <div className="coluna-leitura">
       <Cabecalho caminho={caminho} titulo={campo(fm, "titulo") || nome} abaixo={campo(fm, "autor")}>
         <BotaoEditar onEditar={onEditar} />
         {onAtividade && <button type="button" onClick={onAtividade} className={PRINCIPAL}>Atividade a partir deste texto</button>}
@@ -173,6 +176,7 @@ export function LeituraTexto({ nome, texto, caminho, onEditar, onLink, onAtivida
         ))}
         {fonte && <footer className="mt-8 border-t pt-4 font-sans text-xs text-muted-foreground">Fonte: {fonte}</footer>}
       </article>
+      </div>
     </div>
   );
 }

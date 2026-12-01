@@ -169,6 +169,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
       </aside>
 
       <section aria-label="Sequência do ciclo" className="min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12">
+        <div className="coluna-larga">
         {caminho && <div className="mb-3">{caminho}</div>}
         <div className="flex flex-wrap items-start gap-4">
           <header className="min-w-0 flex-1 basis-60">
@@ -218,6 +219,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
           {!c.aulas.length && <div className="p-4 text-sm text-muted-foreground">Este plano ainda não tem a tabela “## Aulas”.</div>}
         </div>
         {c.aulas.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Clique numa célula para editar; arraste pela alça para mudar a ordem.</p>}
+        </div>
       </section>
 
       <aside aria-label="Sobre este ciclo" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6 max-[1199px]:hidden">

@@ -59,7 +59,12 @@
 /* números + texto formam um conjunto centralizado (sem os números soltos na borda da tela) */
 .cm-editor .cm-scroller { justify-content: center; }
 .cm-editor .cm-scroller { font-family: var(--f-texto, 'Source Serif 4 Variable', Georgia, serif); font-size: var(--tamanho-texto, 1.0625rem); line-height: 1.7; padding: 2.25rem 0 40vh; }
-.cm-editor .cm-content { font-family: var(--f-texto, 'Source Serif 4 Variable', Georgia, serif); flex: 1 1 auto; max-width: 46rem; margin: 0; padding: 0 1.5rem; caret-color: hsl(var(--primary)); }
+/* Largura de leitura dos documentos: 36 vezes o tamanho do texto (perto de 73 letras por linha), então acompanha a escolha do tamanho.
+   `.coluna-larga` é para telas com tabela, como o Ciclo. */
+:root { --coluna-leitura: calc(var(--tamanho-texto, 1.0625rem) * 36); }
+.coluna-leitura { max-width: var(--coluna-leitura); margin-inline: auto; }
+.coluna-larga { max-width: 56rem; margin-inline: auto; }
+.cm-editor .cm-content { font-family: var(--f-texto, 'Source Serif 4 Variable', Georgia, serif); flex: 1 1 auto; max-width: calc(var(--coluna-leitura) + 3rem); margin: 0; padding: 0 1.5rem; caret-color: hsl(var(--primary)); }
 .cm-cursor { border-left-color: hsl(var(--primary)) !important; }
 .cm-line { padding: 0; }
 .cm-selectionBackground, .cm-editor .cm-selectionBackground { background: hsl(var(--primary) / .18) !important; }
@@ -72,16 +77,19 @@
 .cm-h3 { padding-top: 1rem !important; }
 .cm-h4, .cm-h5, .cm-h6, .aula-md h4, .aula-md h5 { font-size: 1.05rem; }
 .cm-h4, .cm-h5, .cm-h6 { padding-top: .6rem !important; }
-.cm-strong { font-weight: 650; color: var(--cor-negrito, hsl(var(--primary))); }
+/* Cores prontas do negrito e do itálico (Configurações › Aparência); a escolha vai em --cor-negrito e --cor-italico (lib/destaques.js). */
+:root { --dest-azul: #2f55c4; --dest-petroleo: #17676e; --dest-verde: #276b3d; --dest-violeta: #6a3fbe; --dest-rosa: #ad225c; }
+.dark { --dest-azul: #93adff; --dest-petroleo: #74c9d0; --dest-verde: #8ed0a4; --dest-violeta: #bca4f6; --dest-rosa: #f593bb; }
+.cm-strong { font-weight: 650; color: var(--cor-negrito, currentColor); }
 .cm-h-u { text-decoration: underline; text-underline-offset: 3px; }
 .cm-h-mark { background: #fff3a6; color: #1f1d1a; border-radius: 3px; padding: 0 .15em; }
 .cm-h-b { font-weight: 650; }
 .cm-h-i { font-style: italic; }
 .cm-h-sub { vertical-align: sub; font-size: .75em; }
 .cm-h-sup { vertical-align: super; font-size: .75em; }
-.cm-em { font-style: italic; color: var(--cor-italico, hsl(var(--ok))); }
-.aula-md strong, .cm-embed-box strong { color: var(--cor-negrito, hsl(var(--primary))); }
-.aula-md em, .cm-embed-box em { color: var(--cor-italico, hsl(var(--ok))); }
+.cm-em { font-style: italic; color: var(--cor-italico, currentColor); }
+.aula-md strong, .cm-embed-box strong { color: var(--cor-negrito, currentColor); }
+.aula-md em, .cm-embed-box em { color: var(--cor-italico, currentColor); }
 /* numeração de linhas (botão no cabeçalho) */
 .cm-editor .cm-gutters { background: transparent; border: none; color: hsl(var(--muted-foreground)); font-family: var(--f-mono, monospace); font-size: .72rem; }
 .cm-editor .cm-lineNumbers .cm-gutterElement { padding: 0 1.25rem 0 0; min-width: 0; opacity: .7; line-height: calc(var(--tamanho-texto, 1.0625rem) * 1.7); }

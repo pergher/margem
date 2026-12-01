@@ -15,7 +15,7 @@ import { useConfigProva } from "@/lib/useConfigProva";
 import { iaApagarChave, iaConfigGravar, iaConfigLer, iaGuardarChave, iaTemChave, iaTestar } from "@/lib/ia";
 import { ShortcutsPage } from "@/components/ShortcutsPage";
 import { CLAROS, ESCUROS, ESTILOS_CALLOUT } from "@/lib/temas";
-import { OPCOES_COR, DESTAQUES_PADRAO } from "@/lib/destaques";
+import { OPCOES_COR, COR_PROPRIA_INICIAL, ehPropria, corNoModo, contrasteComFundo } from "@/lib/destaques";
 import { IconTemplate as Template } from "@tabler/icons-react";
 import { TIPOS_MODELO, lerModelos, modelosDoTipo, criarModelo, semearModelos, restaurarModelo, secoesFaltando } from "@/lib/modelos";
 import { cn } from "@/lib/utils";
@@ -319,6 +319,52 @@ function Atualizacoes() {
 }
 
 
+/** Cor do negrito e do itálico: as prontas e uma própria, guardada por modo, com aviso quando o contraste com o tema é baixo. */
+function CoresDoTexto({ destaques, setDestaques, escuro, tema }) {
+  const compacto = useEhCompacto();
+  const modo = escuro ? "escuro" : "claro";
+  const [fundo, setFundo] = useState("");
+  // o tema é aplicado no <html> depois desta tela renderizar: lê o fundo no quadro seguinte
+  useEffect(() => {
+    const q = requestAnimationFrame(() => setFundo(getComputedStyle(document.documentElement).getPropertyValue("--background")));
+    return () => cancelAnimationFrame(q);
+  }, [tema]);
+  const botao = (marcado) => cn("flex items-center gap-2 rounded-lg border px-3 text-sm", compacto ? "min-h-11" : "min-h-9", marcado ? "border-primary bg-sel font-semibold text-primary" : "hover:bg-accent/60");
+  const bolinha = (cor) => <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: cor }} />;
+  const usaAzul = [destaques.negrito, destaques.italico].includes("var(--dest-azul)");
+  return (
+    <div className="flex flex-col gap-4">
+      {[["negrito", "Negrito"], ["italico", "Itálico"]].map(([k, nome]) => {
+        const atual = destaques[k], propria = ehPropria(atual), pronta = OPCOES_COR.some((o) => o.valor === atual);
+        const cor = propria ? corNoModo(atual, escuro) : COR_PROPRIA_INICIAL[modo];
+        const fraca = propria && fundo.trim() && contrasteComFundo(cor, fundo) < 4.5;
+        const escolher = (valor) => setDestaques({ ...destaques, [k]: valor });
+        // uma cor própria antiga (um valor só) passa a valer nos dois modos até ser trocada
+        const mudar = (nova) => escolher({ ...(typeof atual === "object" ? atual : { claro: atual, escuro: atual }), [modo]: nova });
+        return (
+          <div key={k} className="flex flex-col gap-2">
+            <div className="text-sm">{nome}</div>
+            <div role="radiogroup" aria-label={`Cor do ${nome.toLowerCase()}`} className="flex flex-wrap gap-2">
+              {OPCOES_COR.map((o) => <button key={o.nome} type="button" role="radio" aria-checked={atual === o.valor} onClick={() => escolher(o.valor)} className={botao(atual === o.valor)}>{bolinha(o.amostra)}{o.nome}</button>)}
+              {!propria && !pronta && <button type="button" role="radio" aria-checked className={botao(true)}>{bolinha(atual)}Escolha anterior</button>}
+              <button type="button" role="radio" aria-checked={propria} onClick={() => { if (!propria) escolher({ ...COR_PROPRIA_INICIAL }); }} className={botao(propria)}>
+                {bolinha("conic-gradient(#ad225c, #7a5904, #276b3d, #2f55c4, #6a3fbe, #ad225c)")}Outra…
+              </button>
+            </div>
+            {propria && <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">Cor no tema {modo}
+                <input type="color" aria-label={`Outra cor para o ${nome.toLowerCase()} no tema ${modo}`} value={cor} onChange={(e) => mudar(e.target.value)} className="h-8 w-12 cursor-pointer rounded-lg border bg-background p-0.5" />
+              </label>
+              <span role="status" className={cn("text-xs", fraca ? "font-semibold text-warn" : "text-muted-foreground")}>{fraca ? "Pouco contraste neste tema: o texto pode ficar difícil de ler." : "Boa leitura neste tema."}</span>
+            </div>}
+          </div>
+        );
+      })}
+      {usaAzul && <p className="text-xs text-muted-foreground">Azul lembra a cor dos links. Eles continuam sublinhados, para não se confundirem com o texto.</p>}
+    </div>
+  );
+}
+
 function Aparencia({ modoCompacto, menu, tema: { temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, dark, setDark, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, forma, setForma, destaques, setDestaques } }) {
   const f = FONTES[fonte] ?? Object.values(FONTES)[0];
   const tamanhos = Object.entries(TAMANHOS_TEXTO).map(([px, nome]) => ({ id: Number(px), nome }));
@@ -327,7 +373,7 @@ function Aparencia({ modoCompacto, menu, tema: { temaClaro, setTemaClaro, temaEs
     <div className="overflow-hidden rounded-xl border bg-background p-5 shadow-sm" style={{ fontSize: tamanhoTexto }}>
       <div style={{ fontFamily: f.h1, fontWeight: 600, fontSize: "1.5em", lineHeight: 1.15 }}>Plano de aula: gêneros narrativos</div>
       <p className="mt-3" style={{ fontFamily: f.texto, lineHeight: 1.6 }}>
-        Leitura de um conto, com <strong style={{ color: "var(--cor-negrito)" }}>negrito</strong> e <em style={{ color: "var(--cor-italico)" }}>itálico</em>. “— Já chegou?”, perguntou Ana.
+        Leitura de um conto, com <strong style={{ color: "var(--cor-negrito)" }}>negrito</strong> e <em style={{ color: "var(--cor-italico)" }}>itálico</em>. “— Já chegou?”, perguntou Ana. Veja <span className="text-primary underline underline-offset-2">Crase</span>.
       </p>
       <div data-callout={estiloCallout} className="mt-3 space-y-2">
         {[["", "Nota"], ["cm-callout-warning", "Atenção"]].map(([c, t]) => (
@@ -381,24 +427,8 @@ function Aparencia({ modoCompacto, menu, tema: { temaClaro, setTemaClaro, temaEs
       <Grupo titulo="Forma e densidade" nota="Cantos dos botões e cartões e espaço entre os elementos.">
         <Opcoes rotulo="Forma e densidade" valor={forma} onPick={setForma} opcoes={Object.entries(FORMAS).map(([id, fm]) => ({ id, nome: fm.nome }))} />
       </Grupo>
-      <Grupo titulo="Cores do negrito e do itálico" nota="Valem no editor e na visão de Aula. As prontas acompanham o tema.">
-        {[["negrito", "Negrito"], ["italico", "Itálico"]].map(([k, nome]) => (
-          <div key={k} className="flex flex-wrap items-center gap-2">
-            <span className="w-16 text-sm">{nome}</span>
-            <div role="radiogroup" aria-label={`Cor do ${nome.toLowerCase()}`} className="flex flex-wrap items-center gap-2">
-              {OPCOES_COR.map((o) => (
-                <button key={o.nome} role="radio" aria-checked={destaques[k] === o.valor} aria-label={o.nome} title={o.nome} onClick={() => setDestaques({ ...destaques, [k]: o.valor })}
-                  className={cn("flex h-9 w-9 items-center justify-center rounded-full border", destaques[k] === o.valor ? "ring-2 ring-foreground" : "hover:bg-accent")}>
-                  <span aria-hidden className="h-5 w-5 rounded-full border" style={{ background: o.valor }} />
-                </button>
-              ))}
-              <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs hover:bg-accent">
-                Outra <input type="color" aria-label={`Outra cor para o ${nome.toLowerCase()}`} value={/^#[0-9a-f]{6}$/i.test(destaques[k]) ? destaques[k] : "#888888"} onChange={(e) => setDestaques({ ...destaques, [k]: e.target.value })} className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0" />
-              </label>
-              {destaques[k] !== DESTAQUES_PADRAO[k] && <button onClick={() => setDestaques({ ...destaques, [k]: DESTAQUES_PADRAO[k] })} className="text-xs text-muted-foreground underline hover:text-foreground">padrão</button>}
-            </div>
-          </div>
-        ))}
+      <Grupo titulo="Cores do negrito e do itálico" nota="Valem nas leituras e no editor. Cada cor pronta tem um tom para o tema claro e outro para o escuro.">
+        <CoresDoTexto destaques={destaques} setDestaques={setDestaques} escuro={dark} tema={dark ? temaEscuro : temaClaro} />
       </Grupo>
       <Grupo titulo="Callouts" nota="Blocos > [!note], [!tip] e [!warning]. As cores seguem o tema.">
         <Opcoes rotulo="Estilo dos callouts" valor={estiloCallout} onPick={setEstiloCallout} opcoes={Object.entries(ESTILOS_CALLOUT).map(([id, nome]) => ({ id, nome }))} />

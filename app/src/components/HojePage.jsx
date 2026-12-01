@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconPlus as Mais, IconFileText as Arquivo, IconEraser as Borracha, IconArrowRight as ArrowRight, IconHeartbeat as Saude } from "@tabler/icons-react";
+import { IconPlus as Mais, IconFileText as Arquivo, IconEraser as Borracha, IconArrowRight as ArrowRight, IconHeartbeat as Saude, IconCalendarOff as SemSemana, IconCircleCheck as Concluida } from "@tabler/icons-react";
 import { SeloAviso, IconeAviso } from "@/components/ui/Aviso";
 import { ACAO, BLOCO, LINHA_CLICAVEL, LINHA_BLOCO } from "@/components/ui/estilos";
 import { anosLetivos, anoPadrao, lerCiclos } from "@/lib/ciclos";
@@ -95,15 +95,17 @@ export function HojePage({ caminho, items, caixaTick, onCapturar, onFechamento, 
                       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: cor }} />
                       <div className="min-w-0 flex-1 basis-40">
                         <div className="font-semibold">{t.turma}{t.cicloNome && <span title={t.cicloNome} className="ml-2 text-xs font-normal text-muted-foreground">ciclo {/^\d{3}/.exec(t.cicloNome)?.[0] ?? t.cicloNome}</span>}</div>
-                        <div className={cn("flex min-w-0 items-center gap-2 text-sm", aula ? "text-muted-foreground" : "text-ok")}>
-                          {aula && <IconeDoTipo tipo="aula" />}
-                          <span className={cn("truncate", resolvida && "text-muted-foreground/70", aula?.situacao === "descartada" && "line-through")}>{aula ? <Inline texto={aula.texto} /> : t.aulas.length ? "Todas as aulas da semana foram resolvidas." : "Sem aulas nesta semana."}</span>
+                        <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                          {/* o verde fica só no ícone da semana concluída; semana sem aula é um estado vazio, não um acerto */}
+                          {aula ? <IconeDoTipo tipo="aula" /> : t.aulas.length ? <Concluida aria-hidden className="h-4 w-4 shrink-0 text-ok" /> : <SemSemana aria-hidden className="h-4 w-4 shrink-0" />}
+                          <span className={cn("truncate", resolvida && "text-muted-foreground/70", aula?.situacao === "descartada" && "line-through")}>{aula ? <Inline texto={aula.texto} /> : t.aulas.length ? "Semana concluída" : "Sem aulas nesta semana"}</span>
                         </div>
                       </div>
                       {aula && <SituacaoAula situacao={aula.situacao} onChange={(sit) => situar(semana.path, t.turma, aula.n, sit)} />}
                       <span className={cn("shrink-0", !compacto && "w-[6.5rem]")}>
                         {aula && !resolvida && (pronto ? <span className="text-xs font-semibold text-ok">Aula pronta</span> : <SeloAviso icone>Sem aula</SeloAviso>)}
                       </span>
+                      {!t.aulas.length && <button onClick={onSemana} className={cn(BOTAO, compacto && "min-h-11")}>Planejar na Semana</button>}
                       {resolvida && pendente && <button onClick={() => setFoco((f) => { const { [t.turma]: _, ...resto } = f; return resto; })} className={cn(BOTAO, compacto && "min-h-11")}>Próxima aula<ArrowRight aria-hidden className="h-4 w-4" /></button>}
                       {aula && !resolvida && (pronto
                         ? <button onClick={() => onOpen(prontos[0].path)} className={cn(BOTAO, compacto && "min-h-11")}>Abrir plano</button>

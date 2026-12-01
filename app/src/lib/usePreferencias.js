@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { aplicarTema, aplicarEstiloCallout, lerTemas } from "@/lib/temas";
 import { aplicarFonte, fonteSalva } from "@/lib/fontes";
 import { aplicarForma } from "@/lib/forma";
-import { DESTAQUES_PADRAO, aplicarDestaques } from "@/lib/destaques";
+import { destaquesSalvos, aplicarDestaques } from "@/lib/destaques";
 import { store } from "@/lib/store";
 
 /** Estado + efeito de uma preferência simples: lê `chave` do armazenamento e grava a cada mudança (e aplica `aplicar`, se houver). */
@@ -35,8 +35,8 @@ export function usePreferencias(aoMudarZoom) {
   const [bandeja, setBandeja] = usePref("bandeja", false); // fechar a janela mantém o app na bandeja (Windows)
   const [atalhoGlobal, setAtalhoGlobal] = usePref("atalhoGlobal", true); // captura rápida também fora do app (computador)
 
-  const [destaques, setDestaques] = useState(() => ({ ...DESTAQUES_PADRAO, ...store.get("destaques", {}) }));
-  useEffect(() => { aplicarDestaques(destaques); store.set("destaques", destaques); }, [destaques]);
+  const [destaques, setDestaques] = useState(destaquesSalvos);
+  useEffect(() => { aplicarDestaques(destaques, dark); store.set("destaques", destaques); }, [destaques, dark]);
 
   const [zoom, setZoom] = useState(() => store.get("zoom", 1));
   const aoZoom = useRef(aoMudarZoom);

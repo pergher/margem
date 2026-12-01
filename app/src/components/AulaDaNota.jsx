@@ -327,22 +327,23 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
       {slot && compacto && createPortal(<><div className="flex-1" /><button type="button" aria-label="Sumário da aula" onClick={() => setGaveta(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><List className="h-5 w-5" strokeWidth={1.7} /></button></>, slot)}
       <div role="progressbar" aria-label="Progresso de leitura" aria-valuenow={Math.round(prog * 100)} aria-valuemin={0} aria-valuemax={100} className={cn("h-0.5 shrink-0", !tela && "bg-border")}><div className="h-full bg-primary transition-[width] duration-100" style={{ width: `${prog * 100}%` }} /></div>
       <div ref={rolagem} onScroll={aoRolar} {...(compacto ? aoTocar : {})} className="min-h-0 min-w-0 flex-1 overflow-auto">
-        <div className={cn(margem, compacto ? "pb-6 pt-4" : "pb-24 pt-6")}>
-          {tela && <>
-            <div className="mb-3">{tela.caminho}</div>
-            {/* as ações acompanham a rolagem, no canto */}
-            <div className="sticky top-3 z-10 float-right ml-4 flex flex-wrap items-center justify-end gap-2 rounded-lg bg-background shadow-[0_0_0_8px_hsl(var(--background))]">
+        <div className={cn(margem, compacto ? "pb-6 pt-4" : "pb-24 pt-4")}>
+        <div className="coluna-leitura">
+          {/* o caminho e as ações acompanham a rolagem; as ações descem para a linha de baixo quando não cabem ao lado */}
+          {tela && <div className="sticky top-0 z-10 mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background py-2">
+            <div className="min-w-0">{tela.caminho}</div>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               <button type="button" aria-label="Mostrar ou ocultar o painel lateral" title="Mostrar ou ocultar o painel lateral" aria-pressed={tela.painelAberto} onClick={tela.alternarPainel} className={cn(ICONE, tela.painelAberto && "text-primary")}><ListTree aria-hidden className="h-4 w-4" /></button>
               <button type="button" aria-label={tela.rotuloNumeros} title={tela.rotuloNumeros} aria-pressed={numeros} onClick={tela.alternarNumeros} className={cn(ICONE, numeros && "text-primary")}><ListNumbers aria-hidden className="h-4 w-4" /></button>
               <button type="button" onClick={() => setJogo(true)} className={BOTAO}>Gerar jogo</button>
               <button type="button" title="Editar o Markdown da nota" onClick={async () => { await gravar(); tela.editar(); }} className={BOTAO}>Editar</button>
               <button type="button" title="Marca como dada, na Semana, a próxima aula que cita esta nota" onClick={darAula} className={PRINCIPAL}>Dar aula</button>
             </div>
-          </>}
+          </div>}
           {!tela && <div className="text-xs text-muted-foreground">Aula do acervo</div>}
           <TituloEditavel nome={item.name} onRename={onRename ? renomear : null} amplo={!!tela} />
           {tela
-            ? <div className="clear-both pt-6"><PropriedadesAula texto={textoAtual} onSet={mudarProp} status={statusLista} obrigatorias={info?.required ?? []} palavras={tela.palavras} /></div>
+            ? <div className="pt-6"><PropriedadesAula texto={textoAtual} onSet={mudarProp} status={statusLista} obrigatorias={info?.required ?? []} palavras={tela.palavras} /></div>
             : <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent py-0.5 pl-2.5 pr-2 text-xs font-medium text-foreground hover:bg-accent/70 focus-within:ring-2 focus-within:ring-ring" title="Clique para mudar o status">
                 <span className={cn("h-1.5 w-1.5 rounded-full", a.meta.status === "finalizado" ? "bg-ok" : a.meta.status ? "bg-warn" : "bg-muted-foreground")} />
@@ -361,6 +362,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
           {compacto && !atual && <p className="text-sm text-muted-foreground">Esta aula ainda não tem conteúdo.</p>}
           {!compacto && <div className="mt-2"><NotaDestaVez key={item.path} onAdicionar={adicionarMemoria} /></div>}
           </div>
+        </div>
         </div>
       </div>
       {compacto && (
