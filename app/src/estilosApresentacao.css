@@ -1,0 +1,96 @@
+/* Estilos ousados da projeção da aula (components/Apresentacao.jsx; cores e fontes em lib/estilosApresentacao.js).
+   Medidas em vw porque a projeção ocupa a tela toda.
+   Todos os seletores começam por [data-estilo-apresentacao="…"], então nada vaza para o resto do app. */
+.apresentacao-dec { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+
+/* ---------- Caderno ---------- */
+.apresentacao[data-estilo-apresentacao="caderno"] { background: #FBF7EA; color: #232733; --f-texto: "Inter Variable", system-ui, sans-serif; --f-h: "Caveat Variable", cursive; --f-h1: "Caveat Variable", cursive; }
+.apresentacao[data-estilo-apresentacao="caderno"] .apresentacao-dec { background:
+  radial-gradient(circle at 3.2vw 20%, #CFC6A8 0 1.15vw, transparent 1.25vw),
+  radial-gradient(circle at 3.2vw 50%, #CFC6A8 0 1.15vw, transparent 1.25vw),
+  radial-gradient(circle at 3.2vw 80%, #CFC6A8 0 1.15vw, transparent 1.25vw),
+  repeating-linear-gradient(to bottom, transparent 0 5.3vw, rgba(64,112,196,.26) 5.3vw 5.45vw); }
+.apresentacao[data-estilo-apresentacao="caderno"] .apresentacao-dec::before { content: ""; position: absolute; top: 0; bottom: 0; left: 9.5vw; width: .28vw; background: #E2605C; opacity: .85; }
+.apresentacao[data-estilo-apresentacao="caderno"] .apresentacao-slide { max-width: none; margin: 0; padding-left: 12.5vw; padding-right: 8vw; }
+.apresentacao[data-estilo-apresentacao="caderno"] .apres-chapeu { color: #A93232; font: 700 1.5em "Caveat Variable", cursive; }
+.apresentacao[data-estilo-apresentacao="caderno"] .apres-titulo { font-family: "Caveat Variable", cursive; font-weight: 700; line-height: 1; }
+.apresentacao[data-estilo-apresentacao="caderno"] h1.apres-titulo { font-size: 3.4em; } .apresentacao[data-estilo-apresentacao="caderno"] h2.apres-titulo { font-size: 2.8em; }
+.apresentacao[data-estilo-apresentacao="caderno"] .aula-md strong { background: linear-gradient(transparent 52%, #BDEBB4 52% 92%, transparent 92%); padding: 0 .2em; }
+.apresentacao[data-estilo-apresentacao="caderno"] .aula-md em { font-style: normal; background: linear-gradient(transparent 52%, #FFE35C 52% 92%, transparent 92%); padding: 0 .2em; }
+.apresentacao[data-estilo-apresentacao="caderno"] .aula-callout[class] { background: #FFF1A0; color: #2A2A2A; border: 0; border-radius: 2px; box-shadow: .4vw .8vw 1.6vw rgba(60,50,10,.22); transform: rotate(-.7deg); position: relative; overflow: visible; }
+.apresentacao[data-estilo-apresentacao="caderno"] .aula-callout[class]::before { content: ""; position: absolute; top: -1.2vw; left: 42%; width: 7vw; height: 2.2vw; background: rgba(150,200,230,.6); transform: rotate(2deg); }
+.apresentacao[data-estilo-apresentacao="caderno"] .aula-callout[class] > .aula-callout-t { margin: 0 0 .4em; padding: 0; background: transparent; color: #7A4F00; font: 700 1.4em "Caveat Variable", cursive; }
+.apresentacao[data-estilo-apresentacao="caderno"] .apres-resp { color: #B03232; font-family: "Caveat Variable", cursive; font-size: 1.35em; }
+
+/* ---------- Quadro-negro ---------- */
+.apresentacao[data-estilo-apresentacao="quadro"] { background: radial-gradient(120% 90% at 30% 20%, #2C4F45 0, #1F3B34 55%, #172D27 100%); color: #F3F1E7; font-family: "Patrick Hand", cursive; padding: 1.95vw; --f-texto: "Patrick Hand", cursive; --f-h: "Patrick Hand", cursive; --f-h1: "Patrick Hand", cursive; --f-ui: "Patrick Hand", cursive; }
+.apresentacao[data-estilo-apresentacao="quadro"] .apresentacao-dec { box-shadow: inset 0 0 0 1.7vw #8A5A2B, inset 0 0 0 1.95vw #5F3C19, inset 0 0 6vw rgba(0,0,0,.45); }
+.apresentacao[data-estilo-apresentacao="quadro"] .apresentacao-dec::after { content: ""; position: absolute; left: 1.7vw; right: 1.7vw; bottom: 1.7vw; height: .5vw; background: #6F4A22; }
+.apresentacao[data-estilo-apresentacao="quadro"] .apres-chapeu { color: #F6E27A; font-size: 1.1em; letter-spacing: .08em; }
+.apresentacao[data-estilo-apresentacao="quadro"] .apres-titulo { font-weight: 400; }
+.apresentacao[data-estilo-apresentacao="quadro"] h1.apres-titulo { font-size: 2.6em; }
+.apresentacao[data-estilo-apresentacao="quadro"] h2.apres-titulo { font-size: 2.1em; text-decoration: underline wavy #F6E27A; text-decoration-thickness: .12em; text-underline-offset: .22em; }
+.apresentacao[data-estilo-apresentacao="quadro"] .aula-md em { color: #F5A3B8; font-style: normal; border-bottom: .09em solid #F5A3B8; }
+.apresentacao[data-estilo-apresentacao="quadro"] .aula-md strong { color: #9CD3F2; font-weight: 400; border-bottom: .09em solid #9CD3F2; }
+.apresentacao[data-estilo-apresentacao="quadro"] .aula-callout[class] { background: transparent; color: #F3F1E7; border: .12em dashed rgba(243,241,231,.75); border-radius: .5em; box-shadow: none; }
+.apresentacao[data-estilo-apresentacao="quadro"] .aula-callout[class] > .aula-callout-t { margin: 0 0 .4em; padding: 0; background: transparent; color: #F6E27A; font-size: .8em; font-weight: 400; }
+.apresentacao[data-estilo-apresentacao="quadro"] .apres-resp { color: #F6E27A; font-weight: 400; }
+
+/* ---------- Jornal ---------- */
+.apresentacao[data-estilo-apresentacao="jornal"] { background: #F3EEDF; color: #141414; font-family: "Source Serif 4 Variable", Georgia, serif; padding-top: 5vw; --f-texto: "Source Serif 4 Variable", Georgia, serif; --f-h: "Playfair Display Variable", Georgia, serif; --f-h1: "Playfair Display Variable", Georgia, serif; }
+.apresentacao[data-estilo-apresentacao="jornal"] .apresentacao-dec { inset: 0 0 auto 0; height: 4vw; margin: 1.6vw 3.5vw 0; border-top: .6vw solid #141414; border-bottom: .15vw solid #141414; box-sizing: border-box; }
+.apresentacao[data-estilo-apresentacao="jornal"] .apresentacao-dec::after { content: "EDIÇÃO DE HOJE  ·  LÍNGUA PORTUGUESA"; position: absolute; left: 0; right: 0; top: .5vw; text-align: center; font: 600 1vw/1.6 "Inter Variable", sans-serif; letter-spacing: .3vw; color: #141414; }
+.apresentacao[data-estilo-apresentacao="jornal"] .apres-chapeu { color: #B3261E; font: 700 .7em "Inter Variable", sans-serif; letter-spacing: .25em; text-transform: uppercase; }
+.apresentacao[data-estilo-apresentacao="jornal"] .apres-titulo { font-family: "Playfair Display Variable", Georgia, serif; font-weight: 900; letter-spacing: -.02em; }
+.apresentacao[data-estilo-apresentacao="jornal"] h1.apres-titulo { font-size: 2.5em; }
+.apresentacao[data-estilo-apresentacao="jornal"] h2.apres-titulo { font-size: 2.1em; border-bottom: .1em solid #141414; padding-bottom: .25em; }
+.apresentacao[data-estilo-apresentacao="jornal"] .aula-md em { font-style: italic; text-decoration: underline; text-decoration-color: #B3261E; text-decoration-thickness: .1em; text-underline-offset: .15em; }
+.apresentacao[data-estilo-apresentacao="jornal"] .aula-md strong { font-weight: 900; }
+.apresentacao[data-estilo-apresentacao="jornal"] .aula-callout[class] { background: #FBF8EE; color: #141414; border: .06em solid #141414; outline: .06em solid #141414; outline-offset: .18em; border-radius: 0; box-shadow: none; margin: .2em; overflow: visible; }
+.apresentacao[data-estilo-apresentacao="jornal"] .aula-callout[class] > .aula-callout-t { margin: -.6em -.9em .5em; padding: .35em .9em; background: #141414; color: #F3EEDF; font: 700 .65em "Inter Variable", sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+.apresentacao[data-estilo-apresentacao="jornal"] .apres-resp { color: #B3261E; font-family: "Inter Variable", sans-serif; }
+
+/* ---------- Cartaz pop ---------- */
+.apresentacao[data-estilo-apresentacao="cartaz"] { background: #FFD83D; color: #111; font-family: "Space Grotesk Variable", "Inter Variable", sans-serif; --f-texto: "Space Grotesk Variable", sans-serif; --f-h: "Space Grotesk Variable", sans-serif; --f-h1: "Space Grotesk Variable", sans-serif; --f-ui: "Space Grotesk Variable", sans-serif; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .apresentacao-dec { bottom: 3.4rem; background: radial-gradient(#111 .16vw, transparent .2vw) 0 0 / 1.8vw 1.8vw; -webkit-mask: linear-gradient(120deg, transparent 58%, #000 59%); mask: linear-gradient(120deg, transparent 58%, #000 59%); }
+.apresentacao[data-estilo-apresentacao="cartaz"] .apresentacao-dec::before { content: ""; position: absolute; right: -6vw; top: -8vw; width: 26vw; height: 26vw; border-radius: 50%; background: #FF5CA8; border: .5vw solid #111; box-shadow: .9vw .9vw 0 #111; -webkit-mask: none; mask: none; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .apresentacao-dec::after { content: ""; position: absolute; left: -4vw; bottom: -3vw; width: 16vw; height: 14vw; background: #2457E6; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.apresentacao[data-estilo-apresentacao="cartaz"] .apres-chapeu { align-self: flex-start; background: #111; color: #FFD83D; padding: .25em .9em; border-radius: 99em; font-weight: 700; font-size: .7em; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .apres-titulo { align-self: flex-start; background: #fff; border: .16em solid #111; box-shadow: .3em .3em 0 #111; padding: .2em .55em; font-weight: 700; letter-spacing: -.03em; transform: rotate(-1.2deg); }
+.apresentacao[data-estilo-apresentacao="cartaz"] h1.apres-titulo { font-size: 2.4em; } .apresentacao[data-estilo-apresentacao="cartaz"] h2.apres-titulo { font-size: 1.9em; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .aula-md em { font-style: normal; background: #FF5CA8; padding: 0 .3em; border: .08em solid #111; border-radius: .25em; font-weight: 700; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .aula-md strong { background: #2457E6; color: #fff; padding: 0 .25em; border-radius: .2em; font-weight: 700; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .aula-callout[class] { background: #fff; color: #111; border: .16em solid #111; border-radius: .4em; box-shadow: .32em .32em 0 #111; overflow: visible; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .aula-callout[class] > .aula-callout-t { align-self: flex-start; display: inline-flex; margin: 0 0 .4em; padding: .15em .7em; background: #FF5CA8; color: #111; border: .12em solid #111; border-radius: 99em; font-size: .7em; }
+.apresentacao[data-estilo-apresentacao="cartaz"] .apres-resp { align-self: flex-start; background: #2457E6; color: #fff; padding: .2em .7em; border: .1em solid #111; border-radius: 99em; font-size: .9em; }
+
+/* ---------- Livro e ouro ---------- */
+.apresentacao[data-estilo-apresentacao="livro"] { background: radial-gradient(90% 100% at 50% 40%, #5A1428 0, #3F0C1B 70%, #2B0813 100%); color: #F6EBD6; font-family: "EB Garamond Variable", Georgia, serif; padding: 3.4vw; --f-texto: "EB Garamond Variable", Georgia, serif; --f-h: "Cormorant Garamond Variable", Georgia, serif; --f-h1: "Cormorant Garamond Variable", Georgia, serif; --f-ui: "EB Garamond Variable", Georgia, serif; }
+.apresentacao[data-estilo-apresentacao="livro"] .apresentacao-dec { inset: 2.6vw; border: .2vw solid #D9B26A; }
+.apresentacao[data-estilo-apresentacao="livro"] .apresentacao-dec::before { content: ""; position: absolute; inset: .8vw; border: .08vw solid rgba(217,178,106,.55); }
+.apresentacao[data-estilo-apresentacao="livro"] .apresentacao-dec::after { content: ""; position: absolute; left: 50%; top: -.75vw; width: 1.5vw; height: 1.5vw; background: #D9B26A; transform: translateX(-50%) rotate(45deg); }
+.apresentacao[data-estilo-apresentacao="livro"] .apresentacao-slide { text-align: center; align-items: center; }
+.apresentacao[data-estilo-apresentacao="livro"] .apres-chapeu { color: #D9B26A; font: italic 600 1.1em "Cormorant Garamond Variable", serif; letter-spacing: .06em; }
+.apresentacao[data-estilo-apresentacao="livro"] .apres-titulo { font-family: "Cormorant Garamond Variable", Georgia, serif; font-weight: 700; }
+.apresentacao[data-estilo-apresentacao="livro"] h1.apres-titulo { font-size: 2.6em; } .apresentacao[data-estilo-apresentacao="livro"] h2.apres-titulo { font-size: 2.2em; }
+.apresentacao[data-estilo-apresentacao="livro"] .apres-titulo::after { content: ""; display: block; width: 14em; max-width: 60%; height: .06em; margin: .35em auto 0; background: linear-gradient(90deg, transparent, #D9B26A 30%, #D9B26A 70%, transparent); }
+.apresentacao[data-estilo-apresentacao="livro"] .aula-md em { font-style: italic; color: #E9C985; font-weight: 600; }
+.apresentacao[data-estilo-apresentacao="livro"] .aula-md strong { color: #E9C985; font-weight: 700; }
+.apresentacao[data-estilo-apresentacao="livro"] .aula-callout[class] { background: rgba(0,0,0,.22); color: #F6EBD6; border: 0; border-top: .06em solid #D9B26A; border-bottom: .06em solid #D9B26A; border-radius: 0; box-shadow: none; text-align: center; }
+.apresentacao[data-estilo-apresentacao="livro"] .aula-callout[class] > .aula-callout-t { justify-content: center; margin: 0 0 .4em; padding: 0; background: transparent; color: #D9B26A; font: italic 600 .95em "Cormorant Garamond Variable", serif; }
+.apresentacao[data-estilo-apresentacao="livro"] .apres-resp { color: #E9C985; font-style: italic; }
+
+/* ---------- Aurora ---------- */
+.apresentacao[data-estilo-apresentacao="aurora"] { background: #0B1020; color: #F4F6FF; font-family: "Sora Variable", "Inter Variable", sans-serif; --f-texto: "Inter Variable", sans-serif; --f-h: "Sora Variable", sans-serif; --f-h1: "Sora Variable", sans-serif; }
+.apresentacao[data-estilo-apresentacao="aurora"] .apresentacao-dec { background: radial-gradient(circle at 78% 18%, rgba(91,91,255,.55) 0, transparent 36%), radial-gradient(circle at 12% 88%, rgba(0,194,184,.42) 0, transparent 38%), radial-gradient(circle at 92% 92%, rgba(255,79,163,.38) 0, transparent 34%); }
+.apresentacao[data-estilo-apresentacao="aurora"] .apresentacao-dec::before { content: ""; position: absolute; inset: 0; background: radial-gradient(rgba(255,255,255,.16) .12vw, transparent .16vw) 0 0 / 2.2vw 2.2vw; -webkit-mask: linear-gradient(180deg, #000, transparent 70%); mask: linear-gradient(180deg, #000, transparent 70%); }
+.apresentacao[data-estilo-apresentacao="aurora"] .apres-chapeu { color: #7CF2E0; font: 600 .7em "Inter Variable", sans-serif; letter-spacing: .25em; text-transform: uppercase; }
+.apresentacao[data-estilo-apresentacao="aurora"] .apres-titulo { font-weight: 700; letter-spacing: -.03em; }
+.apresentacao[data-estilo-apresentacao="aurora"] h1.apres-titulo { font-size: 2.4em; background: linear-gradient(95deg, #B7C8FF, #7CF2E0 55%, #FFB3DC); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.apresentacao[data-estilo-apresentacao="aurora"] h2.apres-titulo { font-size: 2em; }
+.apresentacao[data-estilo-apresentacao="aurora"] .aula-md { font-family: "Inter Variable", sans-serif; }
+.apresentacao[data-estilo-apresentacao="aurora"] .aula-md em { font-style: normal; color: #7CF2E0; font-weight: 600; }
+.apresentacao[data-estilo-apresentacao="aurora"] .aula-md strong { color: #FFB3DC; font-weight: 600; }
+.apresentacao[data-estilo-apresentacao="aurora"] .aula-callout[class] { background: linear-gradient(#10162C, #10162C) padding-box, linear-gradient(120deg, #7CF2E0, #8FA2FF 50%, #FF8FC7) border-box; border: .08em solid transparent; border-radius: .6em; box-shadow: 0 0 1.6em rgba(124,242,224,.18); color: #F4F6FF; overflow: visible; }
+.apresentacao[data-estilo-apresentacao="aurora"] .aula-callout[class] > .aula-callout-t { margin: 0 0 .4em; padding: 0; background: transparent; color: #7CF2E0; }
+.apresentacao[data-estilo-apresentacao="aurora"] .apres-resp { color: #FFB3DC; font-family: "Inter Variable", sans-serif; }

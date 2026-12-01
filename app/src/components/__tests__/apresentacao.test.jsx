@@ -68,6 +68,21 @@ describe("Apresentacao", () => {
     tecla("Escape"); // sem menu aberto, Esc sai; com menu, só fecha o menu
   });
 
+  it("os estilos ousados trazem o desenho de fundo e os sóbrios não", async () => {
+    localStorage.removeItem("margem-estilo-apresentacao");
+    await abrir();
+    expect(document.querySelector(".apresentacao-dec")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Estilo/ }));
+    for (const nome of [/Caderno/, /Quadro-negro/, /Jornal/, /Cartaz pop/, /Livro e ouro/, /Aurora/]) {
+      fireEvent.click(screen.getByRole("menuitemradio", { name: nome }));
+      expect(document.querySelector(".apresentacao-dec")).not.toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /Estilo/ }));
+    }
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Quadro branco/ }));
+    expect(document.querySelector(".apresentacao-dec")).toBeNull();
+    localStorage.removeItem("margem-estilo-apresentacao");
+  });
+
   it("Esc com o menu de estilos aberto só fecha o menu", async () => {
     const { onSair } = await abrir();
     fireEvent.click(screen.getByRole("button", { name: /Estilo/ }));

@@ -6,7 +6,8 @@ import { invoke, isTauri } from "@/lib/api";
 import { html } from "@/lib/aulaHtml";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { expandirEmbutidos, slidesDaAula } from "@/lib/slides";
-import { ESTILOS_APRESENTACAO, estiloSalvo, propsDoEstilo, salvarEstilo } from "@/lib/estilosApresentacao";
+import { ESTILOS_APRESENTACAO, carregarFontesDoEstilo, estiloDaApresentacao, estiloSalvo, propsDoEstilo, salvarEstilo } from "@/lib/estilosApresentacao";
+import "@/estilosApresentacao.css";
 import { MarkdownComMapa } from "@/components/AulaDaNota";
 import { EMBED_IMAGEM, ImagemDoVault, alvoDaImagem } from "@/components/ui/ImagemDoVault";
 import { BOTAO, PRINCIPAL } from "@/components/ui/estilos";
@@ -68,6 +69,7 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
   const s = slides?.[i];
   const temResposta = !!s && (s.respostas.length > 0 || !!s.correcao);
 
+  useEffect(() => { carregarFontesDoEstilo(estilo); }, [estilo]);
   const trocarEstilo = useCallback((id) => { setEstilo(id); salvarEstilo(id); }, []);
   const agir = useRef(null);
   agir.current = (e) => {
@@ -99,14 +101,15 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
   const { className: modo, style } = propsDoEstilo(estilo);
   return createPortal(
     <div ref={raiz} role="dialog" aria-modal="true" aria-label={`Apresentação: ${nome}`} tabIndex={-1} data-apresentacao data-estilo-apresentacao={estilo} style={style} className={cn("apresentacao fixed inset-0 z-[100] flex flex-col bg-background text-foreground outline-none", modo)}>
-      <div ref={rolagem} className="min-h-0 flex-1 overflow-auto" onClick={(e) => { acionarBotao(e.target); }}>
+      {estiloDaApresentacao(estilo).ousado && <div aria-hidden className="apresentacao-dec" />}
+      <div ref={rolagem} className="relative z-10 min-h-0 flex-1 overflow-auto" onClick={(e) => { acionarBotao(e.target); }}>
         {!s && <p className="p-12 text-muted-foreground">Montando os slides…</p>}
         {s && (
           <section aria-label={`Slide ${i + 1} de ${total}`} className="apresentacao-slide mx-auto flex min-h-full w-full max-w-[80rem] flex-col justify-center gap-[0.9em] px-[6vw] py-[5vh]">
-            {s.chapeu && <p className="text-[0.65em] text-muted-foreground">{s.chapeu}</p>}
-            {s.titulo && (s.tipo === "abertura" ? <h1 className="text-balance text-[1.9em] font-semibold leading-tight">{s.titulo}</h1> : <h2 className="text-balance text-[1.5em] font-semibold leading-tight">{s.titulo}</h2>)}
+            {s.chapeu && <p className="apres-chapeu text-[0.65em] text-muted-foreground">{s.chapeu}</p>}
+            {s.titulo && (s.tipo === "abertura" ? <h1 className="apres-titulo text-balance text-[1.9em] font-semibold leading-tight">{s.titulo}</h1> : <h2 className="apres-titulo text-balance text-[1.5em] font-semibold leading-tight">{s.titulo}</h2>)}
             {s.md && <Corpo key={`${i}:${revelado}:${estilo}`} md={revelado && s.correcao ? s.correcao : s.md} />}
-            {revelado && s.respostas.length > 0 && <div role="status" className="font-semibold text-ok">{s.respostas.map((r, k) => <p key={k}>Resposta: {r}</p>)}</div>}
+            {revelado && s.respostas.length > 0 && <div role="status" className="apres-resp font-semibold text-ok">{s.respostas.map((r, k) => <p key={k}>Resposta: {r}</p>)}</div>}
             {s.tipo === "fim" && <>
               <p className="text-[0.75em] text-muted-foreground">Marcar como dada na Semana?</p>
               <div className="flex flex-wrap gap-3">
@@ -117,8 +120,8 @@ export function Apresentacao({ nome, texto, onSair, onDarAula }) {
           </section>
         )}
       </div>
-      <div aria-hidden className="h-1 shrink-0 bg-accent"><div className="h-1 bg-primary" style={{ width: total ? `${((i + 1) / total) * 100}%` : 0 }} /></div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2 text-sm text-muted-foreground">
+      <div aria-hidden className="relative z-10 h-1 shrink-0 bg-accent"><div className="h-1 bg-primary" style={{ width: total ? `${((i + 1) / total) * 100}%` : 0 }} /></div>
+      <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 py-2 text-sm text-muted-foreground">
         <button type="button" onClick={onSair} aria-label="Sair da apresentação" title="Sair (Esc)" className={ICONE}><IconX aria-hidden className="h-5 w-5" /></button>
         <span className="min-w-0 truncate">{nome}</span>
         <span className="flex-1" />
