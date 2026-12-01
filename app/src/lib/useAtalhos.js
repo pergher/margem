@@ -38,6 +38,7 @@ export function useAtalhos({ compacto = false, overrides, go, save, page, cur, e
     };
     const onKey = (e) => {
       if (capturing || kb.current.compacto) return; // celular: sem atalhos de teclado
+      if (document.querySelector("[data-apresentacao]")) return; // na projeção, as teclas são dela
       const c = comboOf(e);
       if (!c) return;
       const id = Object.keys(kb.current.map).find((k) => kb.current.map[k] === c);

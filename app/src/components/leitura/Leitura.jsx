@@ -1,7 +1,7 @@
 // Leitura de gramática e de texto do acervo: o conteúdo para consultar, com as propriedades num quadro. Quem edita é o editor.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconPencil } from "@tabler/icons-react";
-import { invoke, srcDeImagem } from "@/lib/api";
+import { EMBED_IMAGEM, ImagemDoVault, alvoDaImagem } from "@/components/ui/ImagemDoVault";
 import { html } from "@/lib/aulaHtml";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { parseFm } from "@/lib/frontmatter";
@@ -14,8 +14,6 @@ import { BOTAO, PRINCIPAL, itemColuna } from "@/components/ui/estilos";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 
-const EMBED_IMAGEM = /(!\[\[[^\]|]+\.(?:png|jpe?g|gif|webp|svg)(?:\|[^\]]*)?\]\])/gi;
-
 /** `[[Nota]]` vira link que a tela intercepta; os demais cliques (botões dos blocos didáticos) seguem como na aula. */
 function aoClicar(onLink) {
   return (e) => {
@@ -27,22 +25,10 @@ function aoClicar(onLink) {
   };
 }
 
-/** Imagem do vault (`![[arquivo.png]]`): é o caso das tirinhas. */
-function Imagem({ alvo }) {
-  const [src, setSrc] = useState(undefined);
-  useEffect(() => {
-    let vivo = true;
-    invoke("read_embed", { target: alvo, anchor: null }).then((r) => vivo && setSrc(srcDeImagem(r))).catch(() => vivo && setSrc(null));
-    return () => { vivo = false; };
-  }, [alvo]);
-  if (src === null) return <p className="text-sm text-warn">Imagem não encontrada: {alvo}</p>;
-  return src ? <img src={src} alt={alvo} className="my-3 max-w-full rounded-lg border" /> : null;
-}
-
 /** Markdown com as imagens do vault no lugar. `versos`: cada quebra de linha vale (poemas). */
 function Trecho({ md, versos }) {
   return md.split(EMBED_IMAGEM).map((parte, i) => {
-    if (i % 2) return <Imagem key={i} alvo={parte.slice(3, -2).split("|")[0].trim()} />;
+    if (i % 2) return <ImagemDoVault key={i} alvo={alvoDaImagem(parte)} />;
     if (!parte.trim()) return null;
     return <div key={i} className="aula-md" dangerouslySetInnerHTML={{ __html: html(comLinks(parte), versos ? { breaks: true } : undefined) }} />;
   });

@@ -2,6 +2,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EditorView } from "@codemirror/view";
 import { html } from "@/lib/aulaHtml";
+import { IconPresentation } from "@tabler/icons-react";
+import { Apresentacao } from "@/components/Apresentacao";
 import { PainelGramatica } from "@/components/PainelGramatica";
 import { invoke } from "@/lib/api";
 import { desenharMermaid, partirMermaid } from "@/lib/mermaid";
@@ -186,6 +188,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
   useEffect(() => { setSlot(document.getElementById("slot-ferramentas") ?? document.getElementById("slot-barra-aula")); });
   const rolagem = useRef(null);
   const [tituloAtual, setTituloAtual] = useState(0); // índice, no sumário, do trecho que está na tela
+  const [projetando, setProjetando] = useState(null); // texto da aula enquanto a apresentação está aberta
   const [gram, setGram] = useState(null); // gramática aberta no painel lateral: { item, anchor }
   const gramaticas = (nome) => { const n = nome.split("/").pop().trim().toLowerCase(); return items?.find((i) => /^Acervo\/Gram[aá]tica\//.test(i.rel) && i.name.toLowerCase() === n) ?? null; };
   // `[[Crase]]` de uma gramática abre no painel; os demais links seguem o caminho de sempre.
@@ -337,6 +340,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
               <button type="button" aria-label={tela.rotuloNumeros} title={tela.rotuloNumeros} aria-pressed={numeros} onClick={tela.alternarNumeros} className={cn(ICONE, numeros && "text-primary")}><ListNumbers aria-hidden className="h-4 w-4" /></button>
               <button type="button" onClick={() => setJogo(true)} className={BOTAO}>Gerar jogo</button>
               <button type="button" title="Editar o Markdown da nota" onClick={async () => { await gravar(); tela.editar(); }} className={BOTAO}>Editar</button>
+              <button type="button" title="Projetar os slides desta aula" onClick={async () => { await gravar(); setProjetando(texto.current ?? t); }} className={cn(BOTAO, "gap-2")}><IconPresentation aria-hidden className="h-4 w-4" />Apresentar</button>
               <button type="button" title="Marca como dada, na Semana, a próxima aula que cita esta nota" onClick={darAula} className={PRINCIPAL}>Dar aula</button>
             </div>
           </div>}
@@ -394,6 +398,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
       )}
     </div>
     {tela?.mostrarColuna && !gram && <SobreAula info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} />}
+    {projetando != null && <Apresentacao nome={item.name} texto={projetando} onSair={() => setProjetando(null)} onDarAula={darAula} />}
     {jogo && <JogoDialog items={items} aula={item.name} textoAula={textoAtual} onClose={() => setJogo(false)} />}
     {gram && <PainelGramatica item={gram.item} anchor={gram.anchor} gramaticas={gramaticas} onNavegar={(it, anchor) => setGram({ item: it, anchor })} onAbrir={onLink} onFechar={() => setGram(null)} />}
     </div>

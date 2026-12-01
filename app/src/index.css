@@ -261,6 +261,20 @@
 [data-callout="tipo"] .aula-callout.co-f-conteudo > .aula-callout-t { margin: -.7rem -1rem .6rem; padding: .5rem 1rem; background: color-mix(in srgb, var(--c) 9%, transparent); }
 [data-callout="tipo"] .aula-callout.co-f-prof { background: transparent; border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); color: hsl(var(--muted-foreground)); }
 
+/* Apresentação da aula (Apresentacao.jsx): a letra acompanha a largura da tela. */
+.apresentacao-slide { font-size: clamp(1.25rem, 2.4vw, 2.75rem); line-height: 1.5; }
+.apresentacao-slide .aula-md { font-size: 1em; line-height: 1.55; }
+.apresentacao-slide .aula-md :is(h4, h5) { font-size: 1.1em; }
+.apresentacao-slide .aula-callout { padding: .6em .9em; }
+.apresentacao-slide .aula-callout-t { font-size: .7em; }
+[data-callout="tipo"] .apresentacao-slide .aula-callout.co-f-conteudo > .aula-callout-t { margin: -.857em -1.286em .75em; padding: .6em 1.286em; }
+.apresentacao-slide .bl-acoes, .apresentacao-slide .sx-camadas { display: none; }
+.apresentacao-slide :is(.ex-r, .ex-resp, .sx-l) { font-size: .55em; }
+.apresentacao-slide .ex-r { width: 7em; }
+.apresentacao-slide .ex-item .ex-resp { margin-left: 0; }
+/* o Mermaid grava um tamanho máximo no desenho; na projeção ele ocupa o slide */
+.apresentacao-slide svg[id] { width: 100% !important; max-width: 100% !important; height: auto; max-height: 68vh; }
+
 /* Editor embutido na visão da aula: cresce com o conteúdo, a rolagem é da tela. */
 .aula-ed .cm-editor { height: auto; }
 .aula-ed .cm-editor .cm-scroller { padding: .25rem 0 0; overflow: visible; }

@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+// A projeção: teclas, respostas escondidas até pedir, tela preta, saída e o "Dar aula" no fim.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+vi.mock("@/lib/api", () => ({ isTauri: false, invoke: async () => null, srcDeImagem: () => null }));
+const { Apresentacao } = await import("../Apresentacao");
+afterEach(cleanup);
+
+const AULA = "---\ntipo: aula\n---\n## Conteúdo\n\n### Aditivas\n\nSomam ideias.\n\n> [!professor]\n> segredo\n\n## Atividades\n\n1. Complete: ___ choveu. [mas] ^q01\n";
+const tecla = (key, extra) => fireEvent.keyDown(document.activeElement ?? window, { key, ...extra });
+const posicao = () => screen.getByRole("region", { name: /^Slide \d/ }).getAttribute("aria-label");
+
+async function abrir(props = {}) {
+  const onSair = vi.fn(), onDarAula = vi.fn(async () => {});
+  render(<Apresentacao nome="Conjunções" texto={AULA} onSair={onSair} onDarAula={onDarAula} {...props} />);
+  await screen.findByRole("region", { name: "Slide 1 de 4" });
+  return { onSair, onDarAula };
+}
+
+describe("Apresentacao", () => {
+  it("anda com as setas e com as teclas do passador, sem passar das pontas", async () => {
+    await abrir();
+    tecla("ArrowLeft"); expect(posicao()).toBe("Slide 1 de 4");
+    tecla("PageDown"); expect(posicao()).toBe("Slide 2 de 4");
+    tecla(" "); expect(posicao()).toBe("Slide 3 de 4");
+    tecla("PageUp"); expect(posicao()).toBe("Slide 2 de 4");
+    tecla("End"); tecla("ArrowRight"); expect(posicao()).toBe("Slide 4 de 4");
+    tecla("Home"); expect(posicao()).toBe("Slide 1 de 4");
+  });
+
+  it("a resposta só aparece quando pedida e se esconde ao trocar de slide; a nota do professor nunca", async () => {
+    await abrir();
+    tecla("ArrowRight");
+    expect(document.body.textContent).not.toContain("segredo");
+    tecla("ArrowRight");
+    expect(screen.queryByText("Resposta: mas")).toBeNull();
+    expect(document.body.textContent).not.toContain("^q01");
+    tecla("r"); expect(screen.getByText("Resposta: mas")).toBeTruthy();
+    tecla("ArrowLeft"); tecla("ArrowRight");
+    expect(screen.queryByText("Resposta: mas")).toBeNull();
+    fireEvent.click(screen.getByText("Mostrar resposta"));
+    expect(screen.getByText("Resposta: mas")).toBeTruthy();
+  });
+
+  it("tela preta com B ou ponto; Esc volta dela antes de sair", async () => {
+    const { onSair } = await abrir();
+    tecla("."); expect(screen.getByLabelText("Voltar da tela preta")).toBeTruthy();
+    tecla("Escape"); expect(screen.queryByLabelText("Voltar da tela preta")).toBeNull();
+    expect(onSair).not.toHaveBeenCalled();
+    tecla("Escape"); expect(onSair).toHaveBeenCalled();
+  });
+
+  it("as teclas não chegam ao resto do app", async () => {
+    const fora = vi.fn();
+    await abrir();
+    window.addEventListener("keydown", fora);
+    tecla("ArrowRight"); tecla("s", { ctrlKey: true });
+    expect(fora).not.toHaveBeenCalled();
+    window.removeEventListener("keydown", fora);
+  });
+
+  it("no fim, Dar aula marca e sai; Sair sem marcar só sai", async () => {
+    const { onSair, onDarAula } = await abrir();
+    tecla("End");
+    fireEvent.click(screen.getByText("Sair sem marcar"));
+    expect(onDarAula).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Dar aula"));
+    await waitFor(() => expect(onSair).toHaveBeenCalledTimes(2));
+    expect(onDarAula).toHaveBeenCalledTimes(1);
+  });
+});
