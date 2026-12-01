@@ -13,6 +13,9 @@ export function variaveisMermaid() {
     primaryColor: c("--card", "#fff"), primaryTextColor: c("--foreground", "#222"), primaryBorderColor: c("--primary", "#888"),
     lineColor: c("--muted-foreground", "#888"), secondaryColor: c("--accent", "#eee"), tertiaryColor: c("--background", "#fff"),
     textColor: c("--foreground", "#222"), mainBkg: c("--card", "#fff"), nodeBorder: c("--primary", "#888"),
+    // Centro do mindmap (Mermaid usa git0 no desenho e gitBranchLabel0 no texto): o mesmo par do botão principal do tema.
+    // Sem isso o Mermaid deduz as cores sozinho, e no tema escuro o texto saía preto sobre cinza.
+    git0: c("--primary", "#2f55c4"), gitBranchLabel0: c("--primary-foreground", "#fff"),
   };
   // Mindmap: cada ramo principal numa cor do tema, com o texto na cor de fundo (contraste).
   ramos.forEach((r, i) => { v[`cScale${i}`] = r; v[`cScaleLabel${i}`] = c("--background", "#fff"); });
