@@ -34,7 +34,7 @@ describe("PainelIA", () => {
     await screen.findByText("Pronto, propus.");
     expect(screen.getByText(/Buscou notas/)).toBeTruthy();
     expect(screen.getByText(/Esta nota tem dados de alunos/)).toBeTruthy();
-    expect(screen.getByText("12 entrada · 3 saída (tokens)")).toBeTruthy();
+    expect(screen.getByText(/12 entrada · 3 saída \(tokens\)/)).toBeTruthy();
     fireEvent.click(screen.getByText("Ver diferenças"));
     expect(onVer).toHaveBeenCalledWith(7);
   });
@@ -47,19 +47,46 @@ describe("PainelIA", () => {
     expect(ia.enviar.mock.calls[0][0]).toContain("propor_edicao");
     expect(ia.enviar.mock.calls[0][1]).toEqual({ incluirNota: true });
     fireEvent.click(screen.getByText("Adaptar a seleção"));
-    expect(await screen.findByText(/Selecione um trecho/)).toBeTruthy();
+    expect(await screen.findByText(/Selecione um trecho no texto/)).toBeTruthy();
     expect(ia.enviar).toHaveBeenCalledTimes(1);
   });
 
-  it("'Incluir a nota aberta' desmarcado não manda a nota, e 'Ver o que foi enviado' mostra o contexto", async () => {
+  it("tirar a etiqueta da aula não manda a nota, e 'Ver o que é enviado' mostra o contexto", async () => {
     const ia = iaCom([]);
     render(<PainelIA ia={ia} texto={aula} getContexto={() => ctx} onVerProposta={() => {}} onAbrirConfig={() => {}} />);
-    fireEvent.click(await screen.findByText("Ver o que foi enviado"));
+    fireEvent.click(await screen.findByText("Ver o que é enviado"));
     expect(await screen.findByText(/Contexto do Margem/)).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("Incluir a nota aberta"));
+    fireEvent.click(screen.getByLabelText("Não enviar esta aula"));
+    expect(screen.getByText("Incluir esta aula")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Pergunta para a IA"), { target: { value: "o que é crase?" } });
-    fireEvent.click(screen.getByText("Enviar"));
+    fireEvent.click(screen.getByLabelText("Enviar"));
     expect(ia.enviar).toHaveBeenCalledWith("o que é crase?", { incluirNota: false });
+  });
+
+  it("o trecho aparece numa etiqueta que dá para tirar; enviar o consome; sem a nota, a ação da seleção avisa", async () => {
+    const ia = iaCom([]), tirar = vi.fn(), comTrecho = () => ({ ...ctx, selecao: "duas orações de igual valor" });
+    render(<PainelIA ia={ia} texto={aula} trecho="duas orações de igual valor" onTirarTrecho={tirar} getContexto={comTrecho} onVerProposta={() => {}} onAbrirConfig={() => {}} />);
+    expect(await screen.findByText(/Trecho: “duas orações de igual valor”/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Não enviar o trecho"));
+    expect(tirar).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Adaptar a seleção"));
+    expect(ia.enviar).toHaveBeenCalledTimes(1);
+    expect(tirar).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByLabelText("Não enviar esta aula"));
+    expect(screen.queryByText(/Trecho:/)).toBeNull();
+    fireEvent.click(screen.getByText("Adaptar a seleção"));
+    expect(await screen.findByText(/Selecione um trecho no texto/)).toBeTruthy();
+    expect(ia.enviar).toHaveBeenCalledTimes(1);
+  });
+
+  it("o botão de fechar existe também com a IA desligada", async () => {
+    chaves = { ...chaves, anthropic: false };
+    const fechar = vi.fn();
+    render(<PainelIA ia={iaCom([])} texto={aula} getContexto={() => ctx} onVerProposta={() => {}} onAbrirConfig={() => {}} onFechar={fechar} />);
+    await screen.findByText("A IA está desligada.");
+    fireEvent.click(screen.getByLabelText("Fechar a conversa"));
+    expect(fechar).toHaveBeenCalled();
+    chaves = { ...chaves, anthropic: true };
   });
 
   it("ocupado mostra Parar; desligada ou sem chave explica e leva às configurações", async () => {

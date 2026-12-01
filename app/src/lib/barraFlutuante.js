@@ -2,6 +2,7 @@
 // títulos, citação e lista). Os comandos servem a qualquer EditorView e são testáveis só com o estado.
 import { EditorSelection, StateField } from "@codemirror/state";
 import { showTooltip } from "@codemirror/view";
+import { iaDisponivel } from "@/lib/ia";
 
 /** `*` (itálico) não pode confundir `**` (negrito) com o seu próprio marcador. */
 const abreCom = (t, m) => t.startsWith(m) && !(m === "*" && t.startsWith("**") && !t.startsWith("***"));
@@ -41,6 +42,14 @@ export function inserirLink(view) {
   return true;
 }
 
+/** Pede ao app para abrir a conversa com o trecho selecionado (o App.jsx ouve este evento). */
+export function perguntarSobreTrecho(view) {
+  const r = view.state.selection.main;
+  if (r.empty) return false;
+  window.dispatchEvent(new CustomEvent("margem:perguntar-trecho", { detail: view.state.sliceDoc(r.from, r.to).trim() }));
+  return true;
+}
+
 /** Prefixo de linha (título, citação, lista): se todas as linhas já o têm, tira; senão põe (trocando outro do mesmo tipo). */
 export function alternarLinhas(view, { tira, poe }) {
   const { state } = view, doc = state.doc, linhas = [];
@@ -73,6 +82,7 @@ const ICONES = {
   h3: ["M4 6v12", "M12 6v12", "M4 12h8", "M17 10h4l-2.5 3a2.2 2.2 0 1 1 -2 3.3"],
   citacao: ["M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5", "M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5"],
   lista: ["M9 6h11", "M9 12h11", "M9 18h11", "M5 6v.01", "M5 12v.01", "M5 18v.01"],
+  ia: ["M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"],
 };
 const svgDoIcone = (id) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[id].map((d) => `<path d="${d}"/>`).join("")}</svg>`;
 
@@ -95,7 +105,8 @@ function criarBarra(view) {
   dom.className = "cm-barra-flutuante";
   dom.setAttribute("role", "toolbar");
   dom.setAttribute("aria-label", "Formatar texto");
-  for (const b of BOTOES) {
+  const extras = iaDisponivel ? [{ sep: true }, { id: "ia", dica: "Perguntar à IA sobre o trecho", run: perguntarSobreTrecho }] : [];
+  for (const b of [...BOTOES, ...extras]) {
     if (b.sep) { const s = document.createElement("span"); s.className = "cm-barra-sep"; dom.appendChild(s); continue; }
     const el = document.createElement("button");
     el.type = "button"; el.title = b.dica; el.setAttribute("aria-label", b.dica);

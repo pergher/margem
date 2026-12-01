@@ -133,7 +133,7 @@ export function Historico({ path, text, onRestore, tick }) {
   );
 }
 
-export function RightPanel({ tab, setTab, info, text, onSet, onOpen, onGoLine, path, onRestore, histTick, painelIA, children }) {
+export function RightPanel({ tab, setTab, info, text, onSet, onOpen, onGoLine, path, onRestore, histTick, children }) {
   const n = info?.issues.length ?? 0;
   return (
     <aside aria-label="Painel" className="flex h-full flex-col bg-muted/50">
@@ -151,7 +151,6 @@ export function RightPanel({ tab, setTab, info, text, onSet, onOpen, onGoLine, p
       {tab === "props" && <Props text={text} info={info} onSet={onSet} />}
       {tab === "links" && <Links info={info} onOpen={onOpen} onGoLine={onGoLine} />}
       {tab === "hist" && <Historico path={path} text={text} onRestore={onRestore} tick={histTick} />}
-      {tab === "ia" && painelIA}
     </aside>
   );
 }

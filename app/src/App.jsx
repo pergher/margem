@@ -46,6 +46,7 @@ import { PropostaDialog } from "@/components/PropostaDialog";
 import { BarraRevisao } from "@/components/BarraRevisao";
 import { useIA } from "@/lib/useIA";
 import { PainelIA } from "@/components/PainelIA";
+import { useTrechoIA, selecaoDaTela } from "@/lib/useTrechoIA";
 import { usePreferencias } from "@/lib/usePreferencias";
 import { useAtalhoGlobal } from "@/lib/useAtalhoGlobal";
 import { useBandeja } from "@/lib/bandeja";
@@ -154,8 +155,29 @@ export default function App() {
   }, [refresh]);
   const obs = useObservador({ cur, dirty, refresh, aplicarDoDisco, manterMinha, vaultRoot });
   const props = usePropostas({ ed, cur, refresh, setStatus, vaultRoot });
-  const getContextoIA = () => (cur.current && ed.current ? { path: cur.current, texto: ed.current.getText(), selecao: ed.current.getSelection() || window.getSelection()?.toString() || "" } : null);
+  const iaNoPainel = showOutline && panelTab === "ia";
+  const trechoIA = useTrechoIA(iaNoPainel, current);
+  const getContextoIA = () => (cur.current && ed.current ? { path: cur.current, texto: ed.current.getText(), selecao: trechoIA.atual.current } : null);
   const ia = useIA({ getContexto: getContextoIA });
+  const antesDaIA = useRef(null);
+  const abrirIA = (texto) => {
+    if (!iaNoPainel) antesDaIA.current = { showOutline, panelTab };
+    const t = typeof texto === "string" ? texto : selecaoDaTela();
+    if (t) trechoIA.guardar(t);
+    setShowOutline(true); setPanelTab("ia");
+  };
+  // fechar a conversa devolve a terceira coluna ao que ela mostrava antes
+  const fecharIA = () => {
+    const a = antesDaIA.current ?? { showOutline: true, panelTab: "sumario" };
+    setShowOutline(a.showOutline); setPanelTab(a.panelTab === "ia" ? "sumario" : a.panelTab);
+  };
+  const abrirIARef = useRef(abrirIA);
+  abrirIARef.current = abrirIA;
+  useEffect(() => {
+    const aoPedir = (e) => abrirIARef.current(e.detail);
+    window.addEventListener("margem:perguntar-trecho", aoPedir);
+    return () => window.removeEventListener("margem:perguntar-trecho", aoPedir);
+  }, []);
   const [propostaVista, setPropostaVista] = useState(null); // id da proposta aberta no diálogo, ou "disco" (editor × disco)
   const [difDisco, setDifDisco] = useState(null);
   const verDiferencas = async () => {
@@ -238,7 +260,7 @@ export default function App() {
     setStatus(`Renomeada; ${r.links} link(s) atualizado(s)`);
     return r.path;
   };
-  useAtalhos({ compacto, overrides, go, save, page, cur, ed, foco, setSearchOpen, setPaletteOpen, setCapturaOpen, setShowSide, setFoco, setNumeros, setZoom, abrirIA: () => { setShowOutline(true); setPanelTab("ia"); } });
+  useAtalhos({ compacto, overrides, go, save, page, cur, ed, foco, setSearchOpen, setPaletteOpen, setCapturaOpen, setShowSide, setFoco, setNumeros, setZoom, abrirIA });
 
   const keys = effective(overrides);
   const erroBandeja = useBandeja(P.bandeja && !compacto);
@@ -268,7 +290,7 @@ export default function App() {
     { id: "nota", label: "Novo arquivo", hint: "criar", run: () => createNote(raizDe(items)) },
     { id: "numeros", label: "Mostrar/ocultar a numeração das linhas", keys: pretty(keys.toggleNumeros), run: () => setNumeros((v) => !v) },
     { id: "foco", label: "Modo foco (esconde menus e barras)", keys: pretty(keys.focus), run: () => setFoco((v) => !v) },
-    { id: "ia", label: "Abrir o painel de IA", keys: pretty(keys.ia), run: () => { setShowOutline(true); setPanelTab("ia"); } },
+    { id: "ia", label: "Perguntar à IA", keys: pretty(keys.ia), run: () => abrirIA() },
     { id: "lado", label: "Menu com os nomes ou só ícones", keys: pretty(keys.toggleSide), run: () => setShowSide((v) => !v) },
     { id: "painel", label: "Ocultar/mostrar painel lateral", run: () => setShowOutline((v) => !v) },
     { id: "tema", label: dark ? "Tema claro" : "Tema escuro", run: () => setDark((v) => !v) },
@@ -427,7 +449,7 @@ export default function App() {
         {page === "saude" && <SaudePage caminho={caminho(crumbs, "text-xs")} items={items} onOpen={open} onRefresh={refresh} />}
         {page === "ciclo" && ciclo && <CicloPage caminho={foco ? null : caminho(crumbs, "text-xs")} ciclo={ciclo} items={items} onOpen={open} onAno={() => irSecao("ciclos")} onChange={setCiclo} onRename={renomearNota} />}
         {personalizada && visao.id === "ciclo" && <CicloDaNota item={items.find((i) => i.path === current)} items={items} onOpen={open} tick={verTick} onAno={() => irSecao("ciclos")} onRename={renomearNota}
-          caminho={!compacto && !foco ? caminho(crumbs, "text-xs") : null} onEditar={() => escolherVisao("markdown")} info={info} onIA={isTauri ? () => { setShowOutline(true); setPanelTab("ia"); } : null} />}
+          caminho={!compacto && !foco ? caminho(crumbs, "text-xs") : null} onEditar={() => escolherVisao("markdown")} info={info} onIA={isTauri ? () => abrirIA() : null} />}
         {leitura && (() => {
           const nome = (current || "").split(/[\\/]/).pop().replace(/\.md$/i, "");
           const comum = { nome, texto: propsText, onLink: link, caminho: !compacto && !foco ? caminho(crumbs, "text-xs") : null, onEditar: compacto ? null : () => escolherVisao("markdown") };
@@ -443,7 +465,7 @@ export default function App() {
             caminho: caminho(crumbs, "text-xs"), palavras: words, editar: () => escolherVisao("markdown"),
             painelAberto: showOutline, alternarPainel: () => setShowOutline(!showOutline), mostrarColuna: showOutline && panelTab !== "ia",
             alternarNumeros: () => setNumeros(!numeros), rotuloNumeros: `${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`,
-            histTick, restaurar: restaurarNota, abrirIA: isTauri ? () => { setShowOutline(true); setPanelTab("ia"); } : null,
+            histTick, restaurar: restaurarNota, abrirIA: isTauri ? () => abrirIA() : null,
           } : null} />}
         {personalizada && visao.id === "banco" && <BancoDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} numeros={numeros} onRename={renomearNota} />}
         {personalizada && visao.id === "correcao" && <CorrecaoPage items={items} onOpen={open} focoPath={current} />}
@@ -458,12 +480,16 @@ export default function App() {
           <Editor ref={ed} titulo={(current || "").split(/[\\/]/).pop().replace(/\.md$/i, "")} onChange={onChange} onSave={save} onLink={link} onRename={(n) => current && renomearNota(current, n).catch((e) => setStatus("Erro: " + (e?.message ?? e)))} onRevisao={aoRevisar} numeros={numeros} />
         </main>
         </div>
-        {outlineVisible && !(personalizada && visao.id === "aula" && gramAberta) && !(aulaNova && panelTab !== "ia") && !(telaPropria && panelTab !== "ia" && panelTab !== "links") && (
+        {outlineVisible && panelTab === "ia" && !(personalizada && visao.id === "aula" && gramAberta) && (
+          <aside aria-label="Perguntar à IA" data-painel-ia className="flex w-[22.5rem] max-w-[45%] shrink-0 flex-col border-l">
+            <PainelIA ia={ia} texto={propsText} trecho={trechoIA.trecho} onTirarTrecho={() => trechoIA.guardar("")} getContexto={getContextoIA} onFechar={fecharIA} onAbrirConfig={() => setPage("config")} onVerProposta={async (id) => { await props.recarregar(); await revisarProposta(id); }} />
+          </aside>
+        )}
+        {outlineVisible && panelTab !== "ia" && !(personalizada && visao.id === "aula" && gramAberta) && !aulaNova && !(telaPropria && panelTab !== "links") && (
           <>
             <ResizeHandle width={outlineW} setWidth={setOutlineW} min={160} max={480} side="right" />
             <div style={{ width: outlineW }} className="shrink-0">
-              <RightPanel tab={panelTab} setTab={setPanelTab} info={info} text={propsText} onSet={setProperty} onOpen={open} onGoLine={goLine} path={current} histTick={histTick} onRestore={restaurarNota}
-                painelIA={<PainelIA ia={ia} texto={propsText} getContexto={getContextoIA} onAbrirConfig={() => setPage("config")} onVerProposta={async (id) => { await props.recarregar(); await revisarProposta(id); }} />}>
+              <RightPanel tab={panelTab} setTab={(t) => (t === "ia" ? abrirIA() : setPanelTab(t))} info={info} text={propsText} onSet={setProperty} onOpen={open} onGoLine={goLine} path={current} histTick={histTick} onRestore={restaurarNota}>
                 <Outline headings={headings} active={activeHeading} onGo={(pos) => goHeading(pos, headings.findIndex((h) => h.pos === pos))} />
               </RightPanel>
             </div>
@@ -480,7 +506,7 @@ export default function App() {
           <span className="flex-1" />
           {notaAberta && info?.issues.length > 0 && <button onClick={() => { setShowOutline(true); setPanelTab("links"); }} className="text-warn hover:underline">{info.issues.length} aviso{info.issues.length > 1 ? "s" : ""}</button>}
           {import.meta.env.DEV && notaAberta && <button onClick={() => invoke("propor_teste", { path: current }).then(() => props.recarregar()).catch((e) => setStatus("Erro: " + e))} className="hover:text-foreground">Propor (teste)</button>}
-          {isTauri && notaAberta && <button onClick={() => { setShowOutline(true); setPanelTab("ia"); }} title={`Painel de IA (${pretty(keys.ia)})`} className="hover:text-foreground">IA</button>}
+          {isTauri && notaAberta && <button onClick={() => abrirIA()} title={`Perguntar à IA (${pretty(keys.ia)})`} className="hover:text-foreground">IA</button>}
           {props.lista.length > 0 && <button onClick={() => revisarProposta(props.lista[0].id)} className="font-medium text-primary hover:underline">{props.lista.length} proposta{props.lista.length > 1 ? "s" : ""}</button>}
           {notaAberta && <span>{words} palavras</span>}
           {zoom !== 1 && <button onClick={() => setZoom(1)} title={`Restaurar (${pretty(keys.zoomReset)})`} className="hover:text-foreground">{Math.round(zoom * 100)}%</button>}
