@@ -1,7 +1,7 @@
 // Preferências de aparência e de layout (tema, fonte, zoom, painéis). Cada uma vem do localStorage e é gravada de volta ao mudar.
 // Fora do App.jsx para que ele cuide só de nota aberta, navegação e atalhos.
 import { useEffect, useRef, useState } from "react";
-import { aplicarTema, aplicarEstiloCallout, lerTemas } from "@/lib/temas";
+import { aplicarTema, aplicarEstiloCallout, estiloCalloutSalvo, lerTemas } from "@/lib/temas";
 import { aplicarFonte, fonteSalva } from "@/lib/fontes";
 import { aplicarForma } from "@/lib/forma";
 import { destaquesSalvos, aplicarDestaques } from "@/lib/destaques";
@@ -25,7 +25,8 @@ export function usePreferencias(aoMudarZoom) {
   const [tamanhoTexto, setTamanhoTexto] = usePref("tamanhoTexto", 17);
   useEffect(() => { aplicarFonte(fonte, tamanhoTexto); store.set("fonte", fonte); }, [fonte, tamanhoTexto]);
 
-  const [estiloCallout, setEstiloCallout] = usePref("estiloCallout", "preenchido", aplicarEstiloCallout);
+  const [estiloCallout, setEstiloCallout] = useState(estiloCalloutSalvo);
+  useEffect(() => { aplicarEstiloCallout(estiloCallout); store.set("estiloCallout", estiloCallout); }, [estiloCallout]);
   const [forma, setForma] = usePref("forma", "padrao", aplicarForma);
   const [numeros, setNumeros] = usePref("numeros", false);
   const [outlineW, setOutlineW] = usePref("outlineW", 240);

@@ -19,7 +19,7 @@ import "./index.css";
 import "./themes.css";
 import App from "./App";
 import { ToastProvider } from "@/components/ui/estado";
-import { aplicarTema, aplicarEstiloCallout, lerTemas } from "./lib/temas";
+import { aplicarTema, aplicarEstiloCallout, estiloCalloutSalvo, lerTemas } from "./lib/temas";
 import { aplicarFonte, fonteSalva } from "./lib/fontes";
 import { aplicarForma } from "./lib/forma";
 import { esconderBarrasParadas } from "./lib/rolagem";
@@ -28,5 +28,5 @@ esconderBarrasParadas();
 try { const t = lerTemas(); aplicarTema(t.claro, t.escuro, JSON.parse(localStorage.getItem("tema") || '"light"') === "dark"); } catch { /* tema padrão */ }
 try { aplicarFonte(fonteSalva(), JSON.parse(localStorage.getItem("tamanhoTexto") || "17")); } catch { /* padrão */ }
 try { aplicarForma(JSON.parse(localStorage.getItem("forma") || '"padrao"')); } catch { /* padrão */ }
-try { aplicarEstiloCallout(JSON.parse(localStorage.getItem("estiloCallout") || '"preenchido"')); } catch { /* padrão */ }
+try { aplicarEstiloCallout(estiloCalloutSalvo()); } catch { /* padrão */ }
 createRoot(document.getElementById("root")).render(<ToastProvider><App /></ToastProvider>);

@@ -15,6 +15,7 @@ import { useConfigProva } from "@/lib/useConfigProva";
 import { iaApagarChave, iaConfigGravar, iaConfigLer, iaGuardarChave, iaTemChave, iaTestar } from "@/lib/ia";
 import { ShortcutsPage } from "@/components/ShortcutsPage";
 import { CLAROS, ESCUROS, ESTILOS_CALLOUT } from "@/lib/temas";
+import { callout, classesDoCallout, iconeDoCallout } from "@/lib/callouts";
 import { OPCOES_COR, COR_PROPRIA_INICIAL, ehPropria, corNoModo, contrasteComFundo } from "@/lib/destaques";
 import { IconTemplate as Template } from "@tabler/icons-react";
 import { TIPOS_MODELO, lerModelos, modelosDoTipo, criarModelo, semearModelos, restaurarModelo, secoesFaltando } from "@/lib/modelos";
@@ -376,9 +377,9 @@ function Aparencia({ modoCompacto, menu, tema: { temaClaro, setTemaClaro, temaEs
         Leitura de um conto, com <strong style={{ color: "var(--cor-negrito)" }}>negrito</strong> e <em style={{ color: "var(--cor-italico)" }}>itálico</em>. “— Já chegou?”, perguntou Ana. Veja <span className="text-primary underline underline-offset-2">Crase</span>.
       </p>
       <div data-callout={estiloCallout} className="mt-3 space-y-2">
-        {[["", "Nota"], ["cm-callout-warning", "Atenção"]].map(([c, t]) => (
-          <div key={t} className={cn("cm-callout cm-callout-first cm-callout-last", c)} style={{ borderTopWidth: 0, borderBottomWidth: 0 }}>
-            <div className="py-2"><div className="cm-callout-title">{t}</div><div style={{ fontFamily: f.texto, fontSize: "0.9em" }}>Atenção à pontuação dos diálogos.</div></div>
+        {["abstract", "tip", "warning"].map((t) => (
+          <div key={t} className={cn("cm-callout cm-callout-first cm-callout-last", classesDoCallout(t))} style={{ borderTopWidth: 0, borderBottomWidth: 0 }}>
+            <div className="py-2"><div className="cm-callout-title"><span className="contents" dangerouslySetInnerHTML={{ __html: iconeDoCallout(t) }} />{callout(t).nome}</div><div style={{ fontFamily: f.texto, fontSize: "0.9em" }}>Atenção à pontuação dos diálogos.</div></div>
           </div>
         ))}
       </div>
@@ -430,7 +431,7 @@ function Aparencia({ modoCompacto, menu, tema: { temaClaro, setTemaClaro, temaEs
       <Grupo titulo="Cores do negrito e do itálico" nota="Valem nas leituras e no editor. Cada cor pronta tem um tom para o tema claro e outro para o escuro.">
         <CoresDoTexto destaques={destaques} setDestaques={setDestaques} escuro={dark} tema={dark ? temaEscuro : temaClaro} />
       </Grupo>
-      <Grupo titulo="Callouts" nota="Blocos > [!note], [!tip] e [!warning]. As cores seguem o tema.">
+      <Grupo titulo="Callouts" nota="Blocos > [!abstract], [!tip], [!warning] e outros. Cada tipo tem seu ícone e sua cor. Em Por tipo, o formato também muda conforme a função.">
         <Opcoes rotulo="Estilo dos callouts" valor={estiloCallout} onPick={setEstiloCallout} opcoes={Object.entries(ESTILOS_CALLOUT).map(([id, nome]) => ({ id, nome }))} />
       </Grupo>
     </Pagina>

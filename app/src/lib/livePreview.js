@@ -1,5 +1,6 @@
 // Live preview de Markdown para CodeMirror 6: renderiza títulos, ênfase, listas, tarefas,
 // citações, callouts, tabelas, wikilinks e frontmatter; mostra o texto-fonte só onde está o cursor.
+import { callout, classesDoCallout, iconeDoCallout } from "@/lib/callouts";
 import { Decoration, EditorView, ViewPlugin, keymap, WidgetType, GutterMarker, gutterLineClass } from "@codemirror/view";
 import { StateField, RangeSetBuilder, EditorSelection } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
@@ -60,16 +61,16 @@ class CalloutTitle extends WidgetType {
   toDOM() {
     const d = document.createElement("span");
     d.className = "cm-callout-title";
+    d.innerHTML = iconeDoCallout(this.tipo);
     const t = document.createElement("span");
     if (this.titulo) t.innerHTML = inlineMd(this.titulo.replace(/<\/?(?:mark|u|b|i|sub|sup)[^>]*>/g, ""));
-    else t.textContent = LABELS[this.tipo] || this.tipo;
+    else t.textContent = callout(this.tipo).nome;
     d.append(t);
     return d;
   }
   ignoreEvent() { return false; } // clique no título leva o cursor à linha e revela o código
 }
 
-const LABELS = { margem: "Anotação na margem", professor: "Dica para o professor", tip: "Dica", note: "Nota", abstract: "Resumo", info: "Informação", warning: "Atenção", attention: "Atenção", example: "Exemplo", question: "Pergunta", important: "Importante" };
 const CALLOUT_RE = /^>\s*\[!(\w[\w-]*)\][+-]?\s*(.*)$/;
 
 function inlineMd(s) {
@@ -533,7 +534,7 @@ function build(view) {
             const tipo = cm[1].toLowerCase();
             for (let l = l0; l <= l1; l++) {
               const ln = doc.line(l);
-              out.push(Decoration.line({ class: `cm-callout cm-callout-${tipo}${l === l0 ? " cm-callout-first" : ""}${l === l1 ? " cm-callout-last" : ""}` }).range(ln.from));
+              out.push(Decoration.line({ class: `cm-callout cm-callout-${tipo} ${classesDoCallout(tipo)}${l === l0 ? " cm-callout-first" : ""}${l === l1 ? " cm-callout-last" : ""}` }).range(ln.from));
               if (l > l0 && !T(ln.from, ln.to)) {
                 const q = /^>\s?/.exec(ln.text);
                 if (q) out.push(hide.range(ln.from, ln.from + q[0].length));

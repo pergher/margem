@@ -1,9 +1,17 @@
 // Markdown da visão de aula → HTML (marked): callouts, blocos didáticos, sem HTML cru nem links perigosos.
 import { marked } from "marked";
 import { htmlBloco, cabecalhoCerca } from "@/lib/blocos";
+import { callout, classesDoCallout, iconeDoCallout } from "@/lib/callouts";
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const LABEL = { tip: "Dica", professor: "Dica para o professor", note: "Nota", abstract: "Resumo", info: "Informação", warning: "Atenção", attention: "Atenção", example: "Exemplo", question: "Pergunta", important: "Importante" };
+// `> [!tipo] Título`: o resto da primeira linha é o título (substitui o nome do tipo); o que vem depois é o corpo.
+const INICIO_CALLOUT = /^<p>\[!([\w-]+)\][+-]?[ \t]*(.*?)(<br>\n?|\n|<\/p>\n?)/;
+function htmlCallout(inner, m) {
+  const [tudo, tipo, titulo, fim] = m, resto = inner.slice(tudo.length);
+  const corpo = fim.startsWith("</p>") ? resto : `<p>${resto}`;
+  const nome = titulo.trim() || esc(callout(tipo).nome);
+  return `<div class="aula-callout aula-callout-${tipo.toLowerCase()} ${classesDoCallout(tipo)}"><div class="aula-callout-t">${iconeDoCallout(tipo)}<span>${nome}</span></div>${corpo}</div>`;
+}
 // Links `javascript:`/`vbscript:`/`data:` do arquivo viram "#": um clique não pode executar código.
 const perigoso = (u) => /^[\s\u0000-\u001f]*(javascript|vbscript|data):/i.test(u ?? "");
 marked.use({
@@ -16,8 +24,8 @@ marked.use({
       return (c && htmlBloco(c.lang, c.opcoes, text)) || false;
     },
     blockquote(token) {
-      const inner = this.parser.parse(token.tokens), m = /^<p>\[!([\w-]+)\][+-]?\s*/.exec(inner);
-      return m ? `<div class="aula-callout aula-callout-${m[1].toLowerCase()}"><div class="aula-callout-t">${LABEL[m[1].toLowerCase()] ?? m[1]}</div>${inner.replace(m[0], "<p>")}</div>` : `<blockquote>${inner}</blockquote>`;
+      const inner = this.parser.parse(token.tokens), m = INICIO_CALLOUT.exec(inner);
+      return m ? htmlCallout(inner, m) : `<blockquote>${inner}</blockquote>`;
     },
   },
 });

@@ -1,6 +1,8 @@
 // Temas: cada família tem uma classe clara e uma escura (definidas em src/themes.css).
 // Os escuros também levam a classe `dark` (usada pelo Tailwind e pelos callouts).
 // Cada tema é uma classe de src/themes.css; o claro e o escuro são escolhidos de forma independente.
+import { store } from "./store";
+
 export const CLAROS = {
   "t-margem": "Margem", "t-latte": "Catppuccin Latte", "t-ghlight": "GitHub Light", "t-onelight": "One Light",
   "t-sollight": "Solarized Light", "t-gruvlight": "Gruvbox Light", "t-areia": "Areia", "t-flexoki": "Flexoki",
@@ -43,6 +45,7 @@ export function aplicarTema(claro, escuro, dark) {
 }
 
 export const ESTILOS_CALLOUT = {
+  tipo: "Por tipo",
   preenchido: "Preenchido",
   barra: "Barra lateral",
   contorno: "Contorno",
@@ -51,5 +54,15 @@ export const ESTILOS_CALLOUT = {
 
 /** Aplica o estilo dos callouts (atributo no <html>; o CSS troca as variáveis). */
 export function aplicarEstiloCallout(estilo) {
-  document.documentElement.dataset.callout = ESTILOS_CALLOUT[estilo] ? estilo : "preenchido";
+  document.documentElement.dataset.callout = ESTILOS_CALLOUT[estilo] ? estilo : "tipo";
+}
+
+/** Estilo guardado. O app antigo gravava "preenchido" mesmo sem escolha: uma única vez, ele vira "Por tipo". */
+export function estiloCalloutSalvo() {
+  const salvo = store.get("estiloCallout", "tipo");
+  if (store.get("calloutPorTipo", false)) return salvo;
+  store.set("calloutPorTipo", true);
+  const novo = salvo === "preenchido" ? "tipo" : salvo;
+  store.set("estiloCallout", novo);
+  return novo;
 }
