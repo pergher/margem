@@ -1,8 +1,10 @@
-import { IconCircleCheck as CircleCheck, IconGripVertical as Grip, IconPlus as Plus, IconTrash as Trash } from "@tabler/icons-react";
+import { IconGripVertical as Pega, IconPlus as Plus, IconRowInsertTop as InserirAntes, IconTrash as Lixeira, IconX as X } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PlanejarCicloDialog } from "@/components/PlanejarCicloDialog";
-import { FASES, anosLetivos, itensDoAno, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
-import { lerSemanas, segundaDe } from "@/lib/semana";
+import { Editavel, Recurso, resumo as resumoAula, useSugestoes } from "@/components/CicloPage";
+import { useWidth } from "@/lib/useWidth";
+import { FASES, inserirAula, removerAula, moverAula, editarCelula, anosLetivos, itensDoAno, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
+import { lerSemanas, segundaDe, salvarCicloEAjustarSemanas } from "@/lib/semana";
 import { DefinirTurmas } from "@/components/DefinirTurmas";
 import { lerTurmas, gravarTurmas, turmasDeTexto, sugerirTurmasDoProximoAno, AULAS_PADRAO } from "@/lib/turmas";
 import { corTurma } from "@/lib/cores";
@@ -41,15 +43,105 @@ function Aulas({ aulas, semana }) {
   );
 }
 
+const NOME_FASE = Object.fromEntries(FASES.map((f) => [f.id, f.nome]));
+const limpar = (t) => t.replace(/[*_`]/g, "").replace(/^\s*🔻\s*/, "").trim();
+
+// Coluna da direita: o ciclo escolhido na lista, com etapas, habilidade, andamento por turma e aulas.
+function PainelCiclo({ c, meta, progresso, items, onOpen, onAbrir, onFechar, aplicar }) {
+  const [novo, setNovo] = useState(null); // { pos, texto }: aula nova sendo escrita
+  const sugestoes = useSugestoes();
+  const [arrasto, setArrasto] = useState(null); // { de, alvo }: aula arrastada e posição de inserção (1..N+1)
+  const soltar = () => {
+    if (!arrasto || arrasto.alvo == null) return setArrasto(null);
+    const { de, alvo } = arrasto, para = alvo > de ? alvo - 1 : alvo;
+    setArrasto(null);
+    if (para !== de) aplicar((t) => moverAula(t, de, para), { movida: { de, para } });
+  };
+  const sobre = (e, n) => { if (!arrasto) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); const alvo = e.clientY < r.top + r.height / 2 ? n : n + 1; if (alvo !== arrasto.alvo) setArrasto({ ...arrasto, alvo }); };
+  const linhaDrop = <div aria-hidden className="mx-3 h-0.5 bg-primary" />;
+  const inserir = () => { if (novo?.texto?.trim()) { const { pos, texto } = novo; setNovo(null); aplicar((t) => inserirAula(t, pos, texto.trim()), { inserirEm: pos }); } };
+  const ICONE = "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 hover:bg-accent focus-visible:opacity-100 group-hover:opacity-100";
+  const linhaNova = (
+    <div className="mx-3 my-1 flex flex-col gap-2 rounded-lg bg-sel p-2">
+      <span className="text-xs text-muted-foreground">Aula {novo?.pos}</span>
+      <input ref={sugestoes} autoFocus value={novo?.texto ?? ""} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} placeholder="Conteúdo da nova aula" aria-label="Conteúdo da nova aula"
+        onKeyDown={(e) => { if (e.key === "Enter") inserir(); if (e.key === "Escape") setNovo(null); }} className="h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary" />
+      <div className="flex gap-2"><button type="button" disabled={!novo?.texto?.trim()} onClick={inserir} className={PRINCIPAL}>Inserir</button><button type="button" onClick={() => setNovo(null)} className={ACAO}>Cancelar</button></div>
+    </div>
+  );
+  return (
+    <>
+      <div className="flex items-start gap-2 pl-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-xs text-muted-foreground">Ciclo</div>
+          <div className="text-base font-semibold leading-6">{c.titulo}</div>
+          <div className="text-xs text-muted-foreground">{meta}</div>
+        </div>
+        <button type="button" onClick={onFechar} title="Fechar" aria-label="Fechar a visualização do ciclo" className={SETA}><X aria-hidden className="h-4 w-4" /></button>
+      </div>
+      <button type="button" onClick={() => onAbrir(c)} className={cn(ACAO, "mx-3 mt-2 self-start")}>Abrir ciclo completo</button>
+      {c.aulas.length > 0 && (
+        <div role="img" aria-label="Etapas das aulas, na ordem" className="mx-3 mt-3 flex h-2 gap-0.5">
+          {c.aulas.map((a) => <span key={a.n} title={`Aula ${a.n}: ${NOME_FASE[a.fase]}`} className="flex-1 rounded" style={{ background: cor[a.fase] }} />)}
+        </div>
+      )}
+      <RotuloColuna depois>Habilidade</RotuloColuna>
+      {c.habilidades.length
+        ? <div className="px-3 text-xs">{c.habilidades.join(", ")}</div>
+        : <span className="mx-3 inline-flex items-center gap-1.5 self-start rounded-lg bg-muted px-2 py-0.5 text-xs font-semibold"><IconeAviso className="h-3.5 w-3.5" />Sem habilidade BNCC</span>}
+      {progresso.length > 0 && <>
+        <RotuloColuna depois>Andamento</RotuloColuna>
+        <div className="flex flex-col gap-3 px-3">
+          {progresso.map((p) => (
+            <div key={p.turma}>
+              <div className="flex items-center gap-2 text-sm"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: corTurma(p.turma) }} /><span className="flex-1">Turma {p.turma}</span><span className="text-xs text-muted-foreground">{p.dadas} de {p.total}</span></div>
+              <div className="mt-2 h-2 rounded-lg bg-accent"><div className={cn("h-2 rounded-lg", p.dadas >= p.total ? "bg-ok" : "bg-primary")} style={{ width: `${p.total ? Math.min(100, (p.dadas / p.total) * 100) : 0}%` }} /></div>
+            </div>
+          ))}
+        </div>
+      </>}
+      <RotuloColuna depois>Aulas</RotuloColuna>
+      {c.aulas.length === 0 && <p className="px-3 text-xs text-muted-foreground">Sem tabela de aulas.</p>}
+      {c.aulas.map((a) => (
+        <div key={a.n} onDragOver={(e) => sobre(e, a.n)} onDrop={(e) => { e.preventDefault(); soltar(); }} className={arrasto?.de === a.n ? "opacity-40" : undefined}>
+          {arrasto?.alvo === a.n && linhaDrop}
+          {novo?.pos === a.n && linhaNova}
+          <div className="linha-aula group flex shrink-0 items-start gap-1.5 rounded-lg px-3 py-1.5 hover:bg-accent/40">
+            <span draggable title="Arraste para mudar a ordem da aula" aria-label={`Arrastar a aula ${a.n}`}
+              onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(a.n)); const l = e.currentTarget.closest(".linha-aula"); if (l) e.dataTransfer.setDragImage(l, 12, 12); setArrasto({ de: a.n, alvo: null }); }}
+              onDragEnd={() => setArrasto(null)} className="-ml-2 mt-0.5 flex h-5 w-4 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground/60 opacity-0 hover:bg-accent focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing"><Pega aria-hidden className="h-4 w-4" /></span>
+            <span className="mt-0.5 w-4 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{a.n}</span>
+            <span title={`Aula ${a.n}: ${NOME_FASE[a.fase]}`} role="img" aria-label={NOME_FASE[a.fase]} className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ background: cor[a.fase] }} />
+            <span className="min-w-0 flex-1">
+              <Editavel label={`Conteúdo da aula ${a.n}`} valor={a.texto} render={resumoAula} className="block min-h-[1.25rem] text-sm" onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
+              <Editavel label={`Recurso da aula ${a.n}`} valor={a.recurso} placeholder="Recurso" className="block min-h-[1.25rem] text-xs" render={(t) => <Recurso texto={t} items={items} onOpen={onOpen} />} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} />
+            </span>
+            <span className="flex shrink-0">
+              <button type="button" title={`Inserir uma aula antes da ${a.n} (as seguintes deslocam)`} aria-label={`Inserir antes da aula ${a.n}`} onClick={() => setNovo({ pos: a.n, texto: "" })} className={ICONE}><InserirAntes aria-hidden className="h-4 w-4" /></button>
+              <button type="button" title={`Remover a aula ${a.n} (as seguintes sobem)`} aria-label={`Remover a aula ${a.n}`} onClick={() => { if (window.confirm(`Remover a aula ${a.n}?\n\n${resumoAula(a.texto)}`)) aplicar((t) => removerAula(t, a.n), { removida: a.n }); }} className={cn(ICONE, "hover:text-err")}><Lixeira aria-hidden className="h-4 w-4" /></button>
+            </span>
+          </div>
+        </div>
+      ))}
+      <div onDragOver={(e) => { if (arrasto) { e.preventDefault(); if (arrasto.alvo !== c.aulas.length + 1) setArrasto({ ...arrasto, alvo: c.aulas.length + 1 }); } }} onDrop={(e) => { e.preventDefault(); soltar(); }}>
+        {arrasto?.alvo === c.aulas.length + 1 && linhaDrop}
+        {novo?.pos === c.aulas.length + 1 && linhaNova}
+        {arrasto && <div className="h-6" />}
+      </div>
+      <button type="button" onClick={() => setNovo({ pos: c.aulas.length + 1, texto: "" })} className={cn(ACAO, "mx-3 mt-2 self-start")}><Plus aria-hidden className="h-3.5 w-3.5" />Aula</button>
+    </>
+  );
+}
+
 const seriesDe = (ts) => ts.map((t) => Number(t[0])).filter((n) => n >= 6 && n <= 9);
 let ultimo = null; // última leitura: a tela reaparece na hora e é atualizada por baixo
 const resumoDoCiclo = (c) => `${c.aulas.length ? `${c.aulas.length} ${c.aulas.length === 1 ? "aula" : "aulas"}` : "sem tabela de aulas"}${c.habilidades.length ? ` · ${c.habilidades.join(", ")}` : " · sem habilidade"}`;
 const SELECT = "h-9 rounded-lg border bg-background px-2 text-sm";
 
-function LinhaFora({ c, onCiclo, onIncluir, fixo = false }) {
+function LinhaFora({ c, onCiclo, onIncluir, fixo = false, ativo = false }) {
   const [ano, setAno] = useState(6), [tri, setTri] = useState(1);
   return (
-    <div className={LINHA_BLOCO}>
+    <div className={cn(LINHA_BLOCO, ativo && "bg-sel")}>
       <IconeDoTipo tipo="ciclo" />
       <button onClick={() => onCiclo(c)} title={c.name} className="min-w-0 flex-1 basis-56 text-left hover:underline">
         <span className="block text-sm font-medium leading-snug">{c.titulo}</span>
@@ -76,6 +168,8 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const [tick, setTick] = useState(0); // força reler depois de mexer no Planejamento
   const [arrasto, setArrasto] = useState(null); // ciclo sendo arrastado
   const [alvo, setAlvo] = useState(null); // onde vai cair: "path" de uma linha (entra antes dela) ou "fim:ano:tri"
+  const [larguraPainel, setLarguraPainel] = useWidth("planejamento.painel", 384);
+  const [sel, setSel] = useState(null); // caminho do ciclo mostrado na coluna da direita
   const [incl, setIncl] = useState(null); // turma para a qual se está incluindo planejamento
   const [novo, setNovo] = useState(null); // diálogo "Criar próximo ano": { txt (turmas), aulas }
   const [anoSel, setAnoSel] = useAnoLetivo(items, anoDeFora, onAno);
@@ -130,17 +224,18 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const semHabilidade = ciclos.filter((c) => !c.habilidades.length);
   const semTitulo = ciclos.filter((c) => c.vazio);
   const semAulas = ciclos.filter((c) => !c.aulas.length);
-  const tirar = (c) => tirarCicloDoAno(items, c, anoLetivo).then(() => { setTick((t) => t + 1); onRefresh?.(); }).catch((e) => setErro(String(e?.message ?? e)));
+  const tirar = (c) => tirarCicloDoAno(items, c, anoLetivo).then(() => { if (sel === c.path) setSel(null); setTick((t) => t + 1); onRefresh?.(); }).catch((e) => setErro(String(e?.message ?? e)));
   const soltar = (ano, tri, antes) => {
     const c = arrasto; setArrasto(null); setAlvo(null);
     if (!c || (antes && antes.path === c.path)) return;
     moverCicloNoAno(items, c, anoLetivo, { ano, tri, antesDe: antes?.name ?? null }).then(() => { setTick((t) => t + 1); onRefresh?.(); }).catch((e) => setErro(String(e?.message ?? e)));
   };
+  const escolher = (c) => (compacto ? onCiclo(c) : setSel(c.path));
   const pendencia = (titulo, lista, vazio, aviso) => (
-    <section className="pb-6">
+    <section className="pt-3">
       <h2 className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">{aviso && lista.length > 0 && <IconeAviso className="h-3.5 w-3.5" />}{titulo}</h2>
       {lista.length === 0 ? <p className="px-3 py-1 text-xs text-muted-foreground">{vazio}</p>
-        : lista.map((c) => <button key={c.path} onClick={() => onCiclo(c)} title={c.name} className={itemColuna(false)}><IconeDoTipo tipo="ciclo" /><span className="min-w-0 flex-1 truncate">{c.incluido ? c.titulo : c.name}</span></button>)}
+        : lista.map((c) => <button key={c.path} onClick={() => escolher(c)} title={c.name} aria-pressed={sel === c.path} className={itemColuna(sel === c.path)}><IconeDoTipo tipo="ciclo" /><span className="min-w-0 flex-1 truncate">{c.incluido ? c.titulo : c.name}</span></button>)}
     </section>
   );
   const incluir = (c, pos) => incluirCicloNoAno(items, c, anoLetivo, pos).then(() => { setIncl(null); setTick((n) => n + 1); onRefresh?.(); }).catch((e) => setErro(String(e?.message ?? e)));
@@ -161,18 +256,21 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
     <RotuloColuna>Ano letivo</RotuloColuna>
     {navAno}
     <FiltroTurmas turmas={turmas} atual={filtro} onSelect={filtrar} depois />
-    <RotuloColuna depois>Etapas do ciclo</RotuloColuna>
-    {FASES.map((f) => <span key={f.id} className="flex shrink-0 items-center gap-2 px-3 py-1 text-xs"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: f.cor }} />{f.nome}</span>)}
-  </>;
-  const pendencias = <>
+    <RotuloColuna depois>Pendências dos ciclos</RotuloColuna>
     {pendencia("Sem habilidade BNCC", semHabilidade, "Todos têm habilidade.", true)}
     {pendencia("Sem aulas", semAulas, "Nenhum ciclo")}
     {pendencia("Sem título", semTitulo, "Nenhum ciclo")}
   </>;
+  const aplicarAula = (c) => (acao, ajuste) => salvarCicloEAjustarSemanas(items, c, acao, ajuste).then(() => { setTick((t) => t + 1); onRefresh?.(); }).catch((e) => setErro(String(e?.message ?? e)));
+  const cicloSel = sel ? ciclos.find((c) => c.path === sel) : null;
+  const metaSel = (c) => `${c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre` : "Fora de um ano"} · ${c.aulas.length} ${c.aulas.length === 1 ? "aula" : "aulas"}`;
+  const painel = cicloSel
+    ? <PainelCiclo key={cicloSel.path} c={cicloSel} meta={metaSel(cicloSel)} progresso={progresso(cicloSel)} items={items} onOpen={onOpen} aplicar={aplicarAula(cicloSel)} onAbrir={onCiclo} onFechar={() => setSel(null)} />
+    : <><RotuloColuna>Ciclo</RotuloColuna><p className="px-3 text-xs text-muted-foreground">Clique em um ciclo do planejamento para ver as etapas e as aulas aqui.</p></>;
   const VAZIO = "rounded-lg border border-dashed p-4 text-sm text-muted-foreground";
 
   return (
-    <TelaComColuna rotulo="Filtros" coluna={coluna} rotuloDireita="Pendências dos ciclos" direita={pendencias} caminho={caminho}>
+    <TelaComColuna rotulo="Filtros" coluna={coluna} rotuloDireita="Ciclo selecionado" direita={painel} larguraDireita={larguraPainel} onLarguraDireita={setLarguraPainel} caminho={caminho}>
       {dialogo}{dialogoIncluir}
       <CabecalhoTela titulo={`Planejamento ${anoLetivo}`}
         resumo={`${ciclos.length - fora.length} ${ciclos.length - fora.length === 1 ? "ciclo" : "ciclos"} no ano${fora.length > 0 ? ` · ${fora.length} fora de um ano` : ""} · posição por trimestre, sem datas`}>
@@ -199,11 +297,10 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
                       {lista.map((c, idx) => {
                         const prog = progresso(c), sit = situacao(prog);
                         return (
-                          <div key={c.path} className={cn("flex items-center gap-2 px-4 hover:bg-accent/50", arrasto?.path === c.path && "opacity-40", alvo === c.path && "shadow-[inset_0_2px_0_0_hsl(var(--primary))]")}
+                          <div key={c.path} className={cn("flex items-center gap-2 px-4 hover:bg-accent/50", sel === c.path && "bg-sel hover:bg-sel", arrasto?.path === c.path && "opacity-40", alvo === c.path && "shadow-[inset_0_2px_0_0_hsl(var(--primary))]")}
                             draggable={!compacto && !c.legado} onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.name); setArrasto(c); }} onDragEnd={() => { setArrasto(null); setAlvo(null); }}
                             onDragOver={(e) => { if (arrasto && arrasto.path !== c.path) { e.preventDefault(); e.stopPropagation(); setAlvo(c.path); } }} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); soltar(ano, t, c); }}>
-                            {!compacto && !c.legado && <Grip aria-hidden title="Arraste para mudar a ordem ou o trimestre" className="-ml-2 h-4 w-4 shrink-0 cursor-grab text-muted-foreground/60" />}
-                            <button onClick={() => onCiclo(c)} title={c.name} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-left !bg-transparent">
+                            <button onClick={() => escolher(c)} title={c.name} aria-pressed={sel === c.path} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-left !bg-transparent">
                               <span className="w-4 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{idx + 1}</span>
                               <span className="flex w-5 shrink-0 justify-center">{sit && <Rosca dadas={prog.reduce((n, x) => n + x.dadas, 0)} total={prog.reduce((n, x) => n + x.total, 0)} concluido={sit === "Concluído"} />}</span>
                               <IconeDoTipo tipo="ciclo" />
@@ -213,7 +310,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
                               </span>
                               {sit === "Em andamento" && <span className="max-w-full shrink-0"><Aulas aulas={c.aulas} semana={aulasDaSemana(c)} /></span>}
                             </button>
-                            {!compacto && !c.legado && <button onClick={() => tirar(c)} title="Tirar do ano (o ciclo continua no Acervo)" aria-label={`Tirar ${c.titulo} do ano`} className={SETA + " text-muted-foreground hover:text-err"}><Trash aria-hidden className="h-4 w-4" /></button>}
+                            {!compacto && !c.legado && <button onClick={() => tirar(c)} title="Tirar do ano (o ciclo continua no Acervo)" aria-label={`Tirar ${c.titulo} do ano`} className={SETA + " text-muted-foreground hover:text-err"}><X aria-hidden className="h-4 w-4" /></button>}
                           </div>
                         );
                       })}
@@ -229,7 +326,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
           <section aria-label="Fora de um ano">
             <h2 className="mb-3 text-base font-semibold">Fora de um ano <span className="ml-2 text-xs font-normal text-muted-foreground">ciclos do Acervo que o planejamento não usa</span></h2>
             <div className={BLOCO}>
-              {fora.map((c) => <LinhaFora key={c.path} c={c} onCiclo={onCiclo} onIncluir={(pos) => incluir(c, pos)} />)}
+              {fora.map((c) => <LinhaFora key={c.path} c={c} ativo={sel === c.path} onCiclo={escolher} onIncluir={(pos) => incluir(c, pos)} />)}
             </div>
           </section>
         )}

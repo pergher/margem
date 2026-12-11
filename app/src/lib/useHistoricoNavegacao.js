@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@/lib/api";
 import { lembrarRecente } from "@/lib/recentes";
+import { lembrarAnoEscolhido } from "@/components/AnoAbas";
 
 export const chaveEntrada = (e) => e.k === "nota" ? "n:" + e.path : `p:${e.page}|${e.documentosPasta}|${e.anoAba}|${e.correcaoFoco}|${e.documentosAba}|${e.ciclo?.path ?? ""}`;
+// Planejamento do ano (Anos/AAAA/Planejamento AAAA.md): a visão própria é a aba Planejamento da página Ano, não o Markdown.
+export const anoDoPlanejamento = (path) => /(?:^|[\\/])Anos[\\/](\d{4})[\\/]Planejamento \1\.md$/.exec(path ?? "")?.[1] ?? null;
 const under = (p, base) => p === base || p.startsWith(base + "/");
 
 /**
@@ -24,6 +27,8 @@ export function useHistoricoNavegacao({ page, setPage, nav, nota, ed }) {
     setNavTick((n) => n + 1);
   };
   const open = async (path) => {
+    const anoPlano = anoDoPlanejamento(path);
+    if (anoPlano) { lembrarAnoEscolhido(anoPlano); await save(); setAnoAba("plano"); setPage("ano"); return; }
     lembrarRecente(path);
     empurrar({ k: "nota", path });
     // Nota já aberta: se o arquivo mudou no disco e não há nada por salvar, recarrega; senão só volta ao editor.

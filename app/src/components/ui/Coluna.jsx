@@ -1,6 +1,7 @@
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 // Telas com coluna lateral: o mesmo desenho em Semana, Planejamento, Produções, Diário e Fechamento.
 import { useState } from "react";
+import { ResizeHandle } from "@/components/ResizeHandle";
 import { itemColuna } from "@/components/ui/estilos";
 import { anoPadrao } from "@/lib/ciclos";
 import { corTurma } from "@/lib/cores";
@@ -52,7 +53,7 @@ export function FiltroTurmas({ turmas, atual, onSelect, contar, depois }) {
  * Coluna à esquerda, conteúdo que rola e, se houver, coluna à direita. No celular fica só o conteúdo.
  * `caminho`: aparece acima do título.
  */
-export function TelaComColuna({ rotulo, coluna, direita, rotuloDireita, caminho, children }) {
+export function TelaComColuna({ rotulo, coluna, direita, rotuloDireita, larguraDireita, onLarguraDireita, caminho, children }) {
   const compacto = useEhCompacto();
   return (
     <div className="flex min-h-0 flex-1">
@@ -61,7 +62,8 @@ export function TelaComColuna({ rotulo, coluna, direita, rotuloDireita, caminho,
         {!compacto && caminho && <div className="mb-3">{caminho}</div>}
         {children}
       </div>
-      {!compacto && direita && <aside aria-label={rotuloDireita} className="w-[13.5rem] shrink-0 overflow-auto border-l px-3 py-6 max-[1099px]:hidden">{direita}</aside>}
+      {!compacto && direita && onLarguraDireita && <div className="flex max-[1099px]:hidden"><ResizeHandle side="right" width={larguraDireita} setWidth={onLarguraDireita} min={216} max={720} /></div>}
+      {!compacto && direita && <aside aria-label={rotuloDireita} style={larguraDireita ? { width: larguraDireita } : undefined} className={cn(!larguraDireita && "w-[13.5rem]", "flex shrink-0 flex-col gap-1 overflow-auto px-3 py-6 max-[1099px]:hidden", !onLarguraDireita && "border-l")}>{direita}</aside>}
     </div>
   );
 }

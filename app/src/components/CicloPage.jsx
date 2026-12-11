@@ -16,7 +16,7 @@ const fase = Object.fromEntries(FASES.map((f) => [f.id, f]));
 const norm = (s) => s.toLowerCase();
 
 // Recurso da aula: [[links]] viram botões (âmbar se a nota não existe), o resto é texto.
-function Recurso({ texto, nomes, onOpen, items }) {
+export function Recurso({ texto, nomes, onOpen, items }) {
   const partes = texto.split(/(\[\[[^\]]+\]\])/g).filter(Boolean);
   return partes.map((p, i) => {
     const m = /^\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]$/.exec(p);
@@ -29,14 +29,14 @@ function Recurso({ texto, nomes, onOpen, items }) {
 }
 
 /** Ref que liga o autocompletar de `[[` num campo. Sem "Criar «nome»": a nota nasceria na pasta dos ciclos. */
-function useSugestoes() {
+export function useSugestoes() {
   const desligar = useRef(null);
   const [ref] = useState(() => (el) => { desligar.current?.(); desligar.current = el ? ligarSugestoes(el, { criar: false }) : null; });
   return ref;
 }
 
 // Texto que vira campo ao clicar; Enter grava, Esc cancela, sair do campo grava.
-function Editavel({ valor, onSave, placeholder = "—", multi, className = "", inputClass = "", label, render, livre, rows = 3 }) {
+export function Editavel({ valor, onSave, placeholder = "—", multi, className = "", inputClass = "", label, render, livre, rows = 3 }) {
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState(valor);
   const sugestoes = useSugestoes();
@@ -52,7 +52,7 @@ function Editavel({ valor, onSave, placeholder = "—", multi, className = "", i
   return multi ? <textarea rows={rows} {...props} /> : <input {...props} />;
 }
 
-const resumo = (t) => t.replace(/\*\*/g, "").replace(/\[\[([^\]|]+)[^\]]*\]\]/g, "$1");
+export const resumo = (t) => t.replace(/\*\*/g, "").replace(/\[\[([^\]|]+)[^\]]*\]\]/g, "$1");
 
 export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, caminho, onEditar, info, onIA }) { // onEditar/info/onIA: só quando o ciclo é a nota aberta
   const compacto = useEhCompacto(); // celular: só leitura (sem + Aula, inserir, remover, arrastar nem editar células)

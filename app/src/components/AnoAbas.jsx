@@ -15,6 +15,7 @@ import { useAnoLetivo } from "@/components/ui/Coluna";
 import { itensDoAno } from "@/lib/ciclos";
 
 let anoEscolhido = null; // vale enquanto o app está aberto: abrir uma nota e voltar mantém o ano
+export const lembrarAnoEscolhido = (a) => { anoEscolhido = a; };
 
 export const ABAS_ANO = [
   { id: "semana", nome: "Semana", dica: "As aulas da semana, turma por turma" },
