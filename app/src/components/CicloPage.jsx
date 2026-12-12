@@ -8,6 +8,7 @@ import { invoke } from "@/lib/api";
 import { FASES, inserirAula, removerAula, moverAula, salvarAulas, editarCelula, salvarConteudos, salvarHabilidades, nomeComTitulo, reparse, progressoDoCiclo, anoPadrao, itensDoAno } from "@/lib/ciclos";
 import { salvarCicloEAjustarSemanas, lerSemanas, segundaDe } from "@/lib/semana";
 import { interpretarHabilidades } from "@/lib/bncc";
+import { useBncc, comDescricao } from "@/lib/useBncc";
 import { Estado } from "@/components/ui/estado";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { ligarSugestoes } from "@/lib/sugestoesLink";
@@ -55,6 +56,7 @@ export function Editavel({ valor, onSave, placeholder = "—", multi, className 
 export const resumo = (t) => t.replace(/\*\*/g, "").replace(/\[\[([^\]|]+)[^\]]*\]\]/g, "$1");
 
 export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, caminho, onEditar, info, onIA }) { // onEditar/info/onIA: só quando o ciclo é a nota aberta
+  const bncc = useBncc(items), habs = comDescricao(c.habTexto, bncc); // as notas guardam só os códigos; a descrição vem da BNCC do vault
   const compacto = useEhCompacto(); // celular: só leitura (sem + Aula, inserir, remover, arrastar nem editar células)
   const [semanas, setSemanas] = useState([]);
   useEffect(() => { let vivo = true; lerSemanas(itensDoAno(items, anoPadrao(items))).then((s) => vivo && setSemanas(s)).catch(() => {}); return () => { vivo = false; }; }, [items, c]);
@@ -147,9 +149,9 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
 
         <h2 className={ROTULO + " pt-5"}>Habilidades</h2>
         <div className="px-3">
-          <Editavel multi livre rows={Math.max(4, c.habTexto.length * 3)} label="Habilidades do ciclo" valor={c.habTexto.map((h) => `${h.codigo} ${h.texto}`.trim()).join("\n")}
+          <Editavel multi livre rows={Math.max(4, habs.length * 3)} label="Habilidades do ciclo" valor={habs.map((h) => `${h.codigo} ${h.texto}`.trim()).join("\n")}
             placeholder="Clique para escrever os códigos da BNCC (a descrição vem do vault)" className="block text-sm"
-            render={() => c.habTexto.map((h) => (
+            render={() => habs.map((h) => (
               <div key={h.codigo} className="mb-2">
                 <span className="rounded-lg bg-sel px-2 py-0.5 text-xs font-semibold text-primary">{h.codigo}</span>
                 <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{h.texto}</div>

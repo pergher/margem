@@ -176,3 +176,31 @@ describe("ciclo novo e ano letivo", () => {
     expect(C.anoPadrao([], new Date(2027, 0, 5))).toBe("2027");
   });
 });
+
+describe("habilidades no frontmatter", () => {
+  const item = { path: "/v/Acervo/Ciclos/N.md", name: "N", rel: "Acervo/Ciclos/N.md" };
+  it("lê os códigos do frontmatter e, sem eles, a seção antiga", () => {
+    const novo = "---\ntipo: ciclo\nhabilidades: [EF69LP01, ef67lp02]\n---\n## Aulas\n| N | Conteúdo | Recurso |\n| --- | --- | --- |\n| 1 | A | |\n";
+    const c = C.parseCiclo(item, novo);
+    expect(c.habilidades).toEqual(["EF69LP01", "EF67LP02"]);
+    expect(c.habTexto).toEqual([{ codigo: "EF69LP01", texto: "" }, { codigo: "EF67LP02", texto: "" }]);
+    const velho = C.parseCiclo(item, PLANO);
+    expect(velho.habTexto).toEqual([{ codigo: "EF69LP01", texto: "Analisar textos." }]);
+  });
+  it("lê a seção antiga em lista ou em negrito", () => {
+    const t = "---\ntipo: ciclo\n---\n## Habilidades\n- **EF69LP01** Analisar.\n- (EF67LP02) Ler.\n\n## Aulas\n";
+    expect(C.parseCiclo(item, t).habTexto.map((h) => h.codigo)).toEqual(["EF69LP01", "EF67LP02"]);
+  });
+  it("salvarHabilidades grava só os códigos no frontmatter e tira a seção antiga", () => {
+    const novo = C.salvarHabilidades(PLANO, [{ codigo: "EF69LP01", texto: "x" }, { codigo: "EF67LP02", texto: "" }]);
+    expect(novo).toContain("habilidades: [EF69LP01, EF67LP02]");
+    expect(novo).not.toMatch(/## Habilidades/);
+    expect(novo).toContain("## Conteúdos");
+    expect(novo).toContain("## Aulas");
+    expect(C.parseCiclo(item, novo).habilidades).toEqual(["EF69LP01", "EF67LP02"]);
+  });
+  it("o modelo de ciclo novo já traz o campo e nenhuma seção de habilidades", () => {
+    expect(C.modeloCiclo()).toContain("habilidades: []");
+    expect(C.modeloCiclo()).not.toMatch(/## Habilidades/);
+  });
+});

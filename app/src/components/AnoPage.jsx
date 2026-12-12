@@ -5,6 +5,7 @@ import { Editavel, Recurso, resumo as resumoAula, useSugestoes } from "@/compone
 import { invoke } from "@/lib/api";
 import { useWidth } from "@/lib/useWidth";
 import { carregarBncc, buscarHabilidades } from "@/lib/bncc";
+import { useBncc, comDescricao } from "@/lib/useBncc";
 import { NotaEmbutida } from "@/components/NotaEmbutida";
 import { ResizeHandle } from "@/components/ResizeHandle";
 import { FASES, inserirAula, removerAula, moverAula, editarCelula, salvarHabilidades, reparse, anosLetivos, itensDoAno, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
@@ -107,7 +108,7 @@ function PainelCiclo({ c, meta, feitas, items, onOpen, onRecurso, abertaN, onAbr
   const sobre = (e, k) => { if (!arrasto) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); const alvo = e.clientY < r.top + r.height / 2 ? k : k + 1; if (alvo !== arrasto.alvo) setArrasto({ ...arrasto, alvo }); };
   const linhaDrop = <div aria-hidden className="mx-3 mb-2 h-0.5 bg-primary" />;
   const fechar = () => { setEd(null); setRem(null); };
-  const hs = c.habTexto;
+  const bncc = useBncc(items), hs = comDescricao(c.habTexto, bncc);
 
   const salvarAula = () => {
     if (!ed?.texto?.trim()) return;

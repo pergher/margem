@@ -27,7 +27,7 @@ describe("modelos", () => {
     expect(t).toContain("# A 6");
   });
   it("aponta seção obrigatória que falta, ignorando maiúsculas, acento e plural", () => {
-    expect(secoesFaltando("## objetivo\n## Conteudo\n```\n## Atividades\n```\n", "aula")).toEqual(["Habilidades", "Atividades"]);
+    expect(secoesFaltando("## objetivo\n## Conteudo\n```\n## Atividades\n```\n", "aula")).toEqual(["Atividades"]);
     expect(secoesFaltando(textoDeFabrica("gramatica"), "gramatica")).toEqual([]);
   });
   it("o padrão (nome igual ao tipo) vem primeiro", () => {

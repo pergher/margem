@@ -140,7 +140,7 @@ describe("wikilinks e frontmatter", () => {
   it("aula ganha os campos que faltam, e o ano e os chips gravam no frontmatter", () => {
     const v = editor("---\ntipo: aula\nassuntos: [crase]\n---\n\n# T\n\nx");
     const rotulos = [...v.dom.querySelectorAll(".cm-prop-k")].map((e) => e.textContent);
-    expect(rotulos).toEqual(["Tipo", "Assuntos", "Status", "Ano", "Habilidades (BNCC)", "Tags", "Outra"]);
+    expect(rotulos).toEqual(["Tipo", "Assuntos", "Status", "Ano", "Objetivo", "Habilidades (BNCC)", "Tags", "Outra"]);
     const seis = [...v.dom.querySelectorAll(".cm-ano")].find((b) => b.textContent === "6º");
     seis.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     expect(v.state.doc.toString()).toContain("ano: [6]");

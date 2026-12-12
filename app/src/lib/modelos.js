@@ -16,7 +16,7 @@ export const ehModelo = (rel) => rel.startsWith(PASTA_MODELOS + "/");
 
 /** Tipos que têm modelo (só os de conteúdo livre) e as seções `##` que o app espera encontrar neles. */
 export const TIPOS_MODELO = {
-  aula: { rotulo: "Aula", obrigatorias: ["Objetivos", "Habilidades", "Conteúdo", "Atividades"], seed: () => modeloAula({ ano: "", titulo: "{{titulo}}" }).replace("root(({{titulo}}))", "root(({{titulo_simples}}))") },
+  aula: { rotulo: "Aula", obrigatorias: ["Conteúdo", "Atividades"], seed: () => modeloAula({ ano: "", titulo: "{{titulo}}" }).replace("root(({{titulo}}))", "root(({{titulo_simples}}))") },
   gramatica: { rotulo: "Gramática", obrigatorias: ["Regra", "Exemplos"], seed: () => modeloGramatica({ topico: "{{titulo}}" }) },
   texto: { rotulo: "Texto", obrigatorias: ["Texto"], seed: () => RECURSOS.texto.modelo("{{titulo}}") },
   oficina: { rotulo: "Oficina", obrigatorias: [], seed: () => RECURSOS.oficina.modelo("{{titulo}}") },

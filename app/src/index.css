@@ -403,3 +403,4 @@
 .cm-barra-flutuante button:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground, var(--foreground))); }
 .dark .cm-barra-flutuante { box-shadow: 0 4px 16px hsl(0 0% 0% / .5); }
 .dark .dark .cm-barra-sep { width: 1px; height: 16px; margin: 0 3px; background: hsl(var(--border)); }
+.cm-prop-largo { grid-column: 1 / -1; }

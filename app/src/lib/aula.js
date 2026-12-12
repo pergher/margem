@@ -1,7 +1,7 @@
 // Leitura de uma aula do acervo (`tipo: aula`, Acervo/Aulas). Seções reconhecidas por título de nível 2; as anotações do
 // professor são callouts `> [!margem]`, que a visão tira do corpo e mostra na coluna "Na margem".
 import { raizDe, raizBarra } from "@/lib/raiz";
-import { parseFm } from "@/lib/frontmatter";
+import { parseFm, codigosHabilidades } from "@/lib/frontmatter";
 
 const sem = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 export const SECOES = [
@@ -69,7 +69,7 @@ export function separarMargem(texto) {
 }
 
 export function parseAula(text) {
-  const fm = parseFm(text);
+  const fm = parseFm(text), codigosFm = codigosHabilidades(text);
   const val = (k) => { const e = fm.entries.find((x) => x.key === k); return e?.value || (e?.items ?? []).join(", ") || ""; };
   const corpoBruto = fm.has ? fm.lines.slice(fm.end + 1).join("\n") : text;
   const { texto: corpo, notas } = separarMargem(corpoBruto);
@@ -90,9 +90,10 @@ export function parseAula(text) {
   const intro = limpas[0].texto.trim(); // inclui o `# Título` do arquivo, se houver: a visão mostra o que está no arquivo
   const introNotas = limpas[0].notas;
   return {
-    meta: { status: val("status"), ano: val("ano"), assuntos: val("assuntos"), tags: val("tags") },
+    meta: { status: val("status"), ano: val("ano"), assuntos: val("assuntos"), tags: val("tags"), objetivo: val("objetivo") },
     secoes, intro, introNotas, notas, corpo: corpo.trim(), memoria: lerMemoria(corpoBruto),
-    codigos: [...new Set((secoes.find((s) => s.tipo === "habilidades")?.md ?? "").match(/EF\d\dLP\d\d/g) ?? [])],
+    // Habilidades: códigos no frontmatter. Aulas antigas ainda trazem a seção `## Habilidades`: lida como plano B.
+    codigos: codigosFm.length ? codigosFm : [...new Set((secoes.find((s) => s.tipo === "habilidades")?.md ?? "").match(/EF\d\dLP\d\d/g) ?? [])],
   };
 }
 
@@ -104,18 +105,12 @@ export function modeloAula({ ano, titulo }) {
   return `---
 tipo: aula
 ano: ${ano || ""}
+objetivo:
 assuntos: []
+habilidades: []
 tags: []
 status: pendente
 ---
-## Objetivos
-
-- 
-
-## Habilidades
-
-- 
-
 ## Conteúdo
 
 ## Mindmap
@@ -205,13 +200,13 @@ export function dadosDaAula(a, text) {
   const corpo = a.corpo;
   return {
     mindmap: !!mermaidDe(sec("mindmap")),
-    objetivos: itensDe(sec("objetivos")),
+    objetivos: a.meta.objetivo ? 1 : itensDe(sec("objetivos")),
     habilidades: a.codigos.length,
     atividades,
     palavras: palavrasDe(sec("conteudo")),
     imagens: (corpo.match(/!\[\[|!\[[^\]]*\]\(/g) ?? []).length,
     links: (corpo.match(/(?<!!)\[\[[^\]]+\]\]/g) ?? []).length,
-    faltam: ["objetivos", "habilidades", "conteudo", "atividades"].filter((id) => !itensDe(sec(id)) && !palavrasDe(sec(id))),
+    faltam: ["conteudo", "atividades"].filter((id) => !itensDe(sec(id)) && !palavrasDe(sec(id))),
   };
 }
 

@@ -26,7 +26,7 @@ Regras para toda nota nova. Notas antigas são convertidas pelo comando `vault m
 
 | `tipo` | obrigatórios | opcionais |
 |---|---|---|
-| `aula` | ano, status | assuntos, tags |
+| `aula` | ano, status | objetivo, habilidades, assuntos, tags |
 | `plano` | ano, trimestre | turmas, status, tags |
 | `ciclo` | (nenhum: atemporal) | objetivo, sufixo, habilidades, conteudos, status, textos_sala, textos_prova, tags |
 | `calendario` | inicio, fim, feriados, turmas | recessos |
@@ -86,9 +86,9 @@ Regra: dado que o app lê e grava mora **na nota a que pertence**, em tabela ou 
 | ocorrências de aluno | diário da turma, seção `## Aula N — texto` | linha `- [[Nome]] — #etiqueta texto`; a nota do aluno não guarda cópia, o app junta lendo os diários. Etiquetas: `#conversa` `#produtividade` `#espelho` `#andando` `#briga` `#celular` `#positivo` (sem etiqueta, a página Diário sugere pelo texto e marca como “sugerido”) |
 | ações com o aluno | nota do aluno, seção `## Ações` | linha `- AAAA-MM-DD [14h] — #tipo [#comportamento] #estado texto`; tipo: `#conversar` `#diretoria` (Encaminhar) `#agendar` `#notificar` `#informar` (Informar à direção); estado: em `#agendar` é `#solicitada`, `#agendada` ou `#realizada` (a página Hoje lista as duas primeiras); nos demais, `#feita` (`#planejada` antigo continua válido) |
 | situação da aula | nota de semana | marca no fim da célula *Aula* (ver acima) |
-| habilidades/códigos BNCC | nota do ciclo | texto da habilidade com o código no início (ex.: `EF69LP…`); sem campo próprio por ora |
+| habilidades/códigos BNCC | frontmatter da aula e do ciclo | `habilidades: [EF69LP32, EF67LP01]`, só os códigos; a descrição vem da BNCC do vault (`_sistema/bncc`). Notas antigas com a seção `## Habilidades` no corpo ainda são lidas, e o app a remove ao gravar as habilidades |
 
-Proposta ainda **não** implementada, para decidir quando a tela de cobertura da BNCC existir: lista `habilidades: ["EF69LP32", …]` no frontmatter do ciclo, com os códigos conferidos contra `Recursos/_codigos.md`, para o app contar a cobertura sem ler o texto.
+Os códigos no frontmatter permitem contar a cobertura da BNCC sem ler o texto das notas.
 
 ## Ferramentas
 
@@ -153,7 +153,7 @@ Escola/
 
 ## Aula do acervo: seções e Margem (2026-11-13)
 
-A aula (`tipo: aula`, `Acervo/Aulas/…`) não tem "plano de aula" separado. A visão personalizada reconhece seções `##` pelo título (sem diferença de acento ou maiúscula): **Objetivos**, **Habilidades** (códigos `EF69LP…`), **Conteúdo**, **Mindmap** (também `Esquema`) e **Atividades**. Seções com outros nomes aparecem em "Outras seções". Nenhuma é obrigatória.
+A aula (`tipo: aula`, `Acervo/Aulas/…`) não tem "plano de aula" separado. A visão personalizada reconhece seções `##` pelo título (sem diferença de acento ou maiúscula): **Conteúdo**, **Mindmap** (também `Esquema`) e **Atividades**. Seções com outros nomes aparecem em "Outras seções". Nenhuma é obrigatória. O **objetivo** é um campo de texto do frontmatter (`objetivo:`) e as **habilidades** são códigos (`habilidades: [EF69LP…]`); aulas antigas com `## Objetivos` e `## Habilidades` no corpo continuam sendo lidas.
 
 - **Mindmap** é um bloco Mermaid (```` ```mermaid ```` com `mindmap`); se o código falhar, a visão mostra o texto-fonte.
 - **Na margem:** anotações do professor são callouts `> [!margem] texto`; a visão as tira do corpo e as mostra na coluna lateral "Na margem". Os `> [!tip] Dica para o professor` antigos **não** são migrados automaticamente (ficam no corpo).

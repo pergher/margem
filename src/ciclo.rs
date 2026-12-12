@@ -58,20 +58,21 @@ pub fn montar(v: &Vault, p: &Proposta) -> Result<Montado, String> {
     if !p.objetivo.trim().is_empty() {
         t.push_str(&format!("objetivo: \"{}\"\n", p.objetivo.trim().replace('"', "'")));
     }
+    // As habilidades são só os códigos, no frontmatter; a descrição fica nas notas BNCC/CBTC.
+    let mut codigos: Vec<String> = vec![];
+    for h in &p.habilidades {
+        let cod = h.trim().to_uppercase();
+        if habilidade(v, &cod).is_none() {
+            avisos.push(format!("habilidade {cod} não encontrada nas notas BNCC/CBTC; mantida só com o código"));
+        }
+        if !cod.is_empty() && !codigos.contains(&cod) {
+            codigos.push(cod);
+        }
+    }
+    t.push_str(&format!("habilidades: [{}]\n", codigos.join(", ")));
     t.push_str("---\n## Conteúdos\n\n");
     for c in &p.conteudos {
         t.push_str(&format!("- {}\n", c.trim()));
-    }
-    t.push_str("\n## Habilidades\n\n");
-    for h in &p.habilidades {
-        let cod = h.trim().to_uppercase();
-        match habilidade(v, &cod) {
-            Some(txt) => t.push_str(&format!("({cod}) {txt}\n")),
-            None => {
-                avisos.push(format!("habilidade {cod} não encontrada nas notas BNCC/CBTC; mantida só com o código"));
-                t.push_str(&format!("({cod})\n"));
-            }
-        }
     }
     t.push_str("\n## Aulas\n\n| # | Conteúdo | Recurso |\n| --- | --- | --- |\n");
     for (i, a) in p.aulas.iter().enumerate() {

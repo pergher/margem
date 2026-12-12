@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseAula, secoesBrutas, trocarSecao, corpoBruto, trocarCorpo } from "@/lib/aula";
+import { parseAula, secoesBrutas, trocarSecao, corpoBruto, trocarCorpo, modeloAula, dadosDaAula } from "@/lib/aula";
 
 describe("parseAula: margem por seção", () => {
   const txt = "---\ntipo: aula\n---\n# T\n\n## Objetivos\n\n- a\n\n> [!margem] nota 1\n> mais\n\n## Conteúdo\n\ntexto\n\n> [!margem] nota 2\n";
@@ -76,5 +76,27 @@ describe("corpoBruto / trocarCorpo: o corpo é tudo depois do frontmatter", () =
   it("gravar sem editar não muda o arquivo, e editar preserva o frontmatter e o espaço", () => {
     expect(trocarCorpo(txt, corpoBruto(txt).md)).toBe(txt);
     expect(trocarCorpo(txt, "\n\n\n# T\n")).toBe("---\ntipo: aula\n---\n\n\n\n# T\n");
+  });
+});
+
+describe("objetivo e habilidades no frontmatter", () => {
+  it("lê o objetivo e os códigos do frontmatter", () => {
+    const t = "---\ntipo: aula\nobjetivo: Usar a crase com segurança\nhabilidades: [EF69LP01, EF67LP02]\n---\n## Conteúdo\n\ntexto sobre EF01LP99\n";
+    const a = parseAula(t);
+    expect(a.meta.objetivo).toBe("Usar a crase com segurança");
+    expect(a.codigos).toEqual(["EF69LP01", "EF67LP02"]);
+    expect(dadosDaAula(a, t).objetivos).toBe(1);
+    expect(dadosDaAula(a, t).faltam).not.toContain("habilidades");
+  });
+  it("aulas antigas, com as seções no corpo, continuam lidas", () => {
+    const a = parseAula("---\ntipo: aula\n---\n## Objetivos\n\n- a\n\n## Habilidades\n\n(EF69LP01) Analisar.\n");
+    expect(a.codigos).toEqual(["EF69LP01"]);
+  });
+  it("o modelo novo traz os campos no frontmatter e não traz as seções", () => {
+    const m = modeloAula({ ano: "7", titulo: "Crase" });
+    expect(m).toMatch(/^objetivo:$/m);
+    expect(m).toContain("habilidades: []");
+    expect(m).not.toMatch(/^## (Objetivos|Habilidades)/m);
+    expect(parseAula(m).secoes.map((s) => s.nome)).toEqual(["Conteúdo", "Mindmap", "Atividades"]);
   });
 });

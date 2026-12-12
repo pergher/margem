@@ -3,6 +3,7 @@
 // Ainda lê o formato antigo (Anos/AAAA/Planejamento/ATC - Título - PR.md) até o vault ser migrado (`vault ciclos`).
 import { raizDe, raizBarra } from "@/lib/raiz";
 import { invoke } from "@/lib/api";
+import { codigosHabilidades, setProp } from "@/lib/frontmatter";
 import { gravarTurmas, AULAS_PADRAO } from "@/lib/turmas";
 
 export const FASES = [
@@ -49,11 +50,14 @@ export function parseCiclo(item, text) {
   const fmCiclo = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
   const linha = (k) => new RegExp(`^${k}:[ \\t]*(.*)$`, "m").exec(fmCiclo)?.[1]?.trim() ?? "";
   const links = (k) => [...linha(k).matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
+  const fmCods = codigosHabilidades(text);
+  const antigas = secao("Habilidades").split("\n").map((l) => /^[-*\s]*\(?\**(EF\d\dLP\d\d)\**\)?[\s:.–—-]*(.*)/.exec(l.trim())).filter(Boolean).map((m) => ({ codigo: m[1], texto: m[2].replace(/\s*\^ef\w+$/i, "").trim() }));
   const comum = {
     path: item.path, rel: item.rel, aulas,
     objetivo: linha("objetivo").replace(/^"(.*)"$/, "$1"), textosSala: links("textos_sala"), textosProva: links("textos_prova"),
-    habilidades: [...new Set(body.match(/EF\d\dLP\d\d/g) ?? [])],
-    habTexto: secao("Habilidades").split("\n").map((l) => /^\(?(EF\d\dLP\d\d)\)?\s*(.*)/.exec(l.trim())).filter(Boolean).map((m) => ({ codigo: m[1], texto: m[2] })),
+    // As habilidades são códigos no frontmatter; a descrição vem da BNCC do vault. Ciclos antigos ainda trazem a seção `## Habilidades`: lida como plano B.
+    habilidades: fmCods.length ? fmCods : [...new Set(body.match(/EF\d\dLP\d\d/g) ?? [])],
+    habTexto: fmCods.length ? fmCods.map((codigo) => ({ codigo, texto: antigas.find((h) => h.codigo === codigo)?.texto ?? "" })) : antigas,
     conteudos: secao("Conteúdos").split("\n").map((l) => /^\s*-\s+(.*)/.exec(l)?.[1]).filter(Boolean),
   };
   if (legado && LEGADO.test(item.rel ?? "")) {
@@ -246,7 +250,11 @@ function trocarSecao(text, nome, linhas) {
   return /^##\s+Aulas\s*$/m.test(text) ? text.replace(/^##\s+Aulas\s*$/m, (m) => bloco + m) : text.replace(/\s*$/, "\n\n") + bloco;
 }
 export const salvarConteudos = (text, itens) => trocarSecao(text, "Conteúdos", itens.map((x) => `- ${x}`));
-export const salvarHabilidades = (text, hs) => trocarSecao(text, "Habilidades", hs.map((h) => `(${h.codigo}) ${h.texto}`.trim()));
+/** Grava os códigos em `habilidades:` no frontmatter e tira a seção `## Habilidades` antiga, se houver (a descrição vem da BNCC). */
+export function salvarHabilidades(text, hs) {
+  const codigos = [...new Set(hs.map((h) => h.codigo.toUpperCase()))];
+  return setProp(text, "habilidades", codigos).replace(/^##[ \t]+Habilidades[ \t]*$[\s\S]*?(?=^##\s|(?![\s\S]))/m, "").replace(/\n{3,}/g, "\n\n");
+}
 
 // Nome do arquivo com o título novo (no formato antigo mantém ATC e o sufixo PR/PT/TG).
 export const nomeComTitulo = (c, titulo) => c.legado ? `${c.ano}${c.tri}${c.ciclo} - ${titulo.trim()}${c.sufixo ? ` - ${c.sufixo}` : ""}` : titulo.trim().replace(/[\\/:|]/g, " ").replace(/\s+/g, " ");
@@ -266,7 +274,7 @@ export async function salvarAulas(ciclo, acao) {
 
 /** Modelo de um ciclo novo: uma aula em branco; as demais entram pelo botão "Aula" (a tabela `## Aulas` precisa existir para editar). */
 export function modeloCiclo() {
-  return `---\ntipo: ciclo\n---\n## Conteúdos\n\n- \n\n## Habilidades\n\n\n## Aulas\n\n| # | Conteúdo | Recurso |\n| --- | --- | --- |\n| 1 |  |  |\n`;
+  return `---\ntipo: ciclo\nobjetivo:\nhabilidades: []\n---\n## Conteúdos\n\n- \n\n## Aulas\n\n| # | Conteúdo | Recurso |\n| --- | --- | --- |\n| 1 |  |  |\n`;
 }
 
 /** Cria `Acervo/Ciclos/<Título>.md` com o modelo; devolve o caminho (erro se já existir um com esse nome). */

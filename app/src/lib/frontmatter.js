@@ -69,4 +69,12 @@ export function setProp(text, key, value, opcoes) {
   return lines.join("\n");
 }
 
+/** Códigos BNCC (EF69LP47…) do campo `habilidades` do frontmatter, sem repetição e em maiúsculas; [] se não houver o campo. */
+export function codigosHabilidades(text) {
+  const e = parseFm(text).entries.find((x) => x.key === "habilidades");
+  if (!e) return [];
+  const achados = [e.value, ...(e.items ?? [])].join(" ").match(/EF\d\dLP\d\d/gi) ?? [];
+  return [...new Set(achados.map((c) => c.toUpperCase()))];
+}
+
 export const lineStart = (text, line) => { let p = 0; for (let i = 1; i < line; i++) { const n = text.indexOf("\n", p); if (n < 0) return text.length; p = n + 1; } return p; };

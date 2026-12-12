@@ -341,7 +341,7 @@ class MermaidWidget extends WidgetType {
 
 const STATUS_PROP = [["andamento", "Em andamento"], ["finalizado", "Finalizado"], ["pendente", "Pendente"]];
 const CHAVES_LISTA = new Set(["assuntos", "tags", "habilidades", "turmas", "aliases"]);
-const ROTULOS_PROP = { habilidades: "Habilidades (BNCC)", ano: "Ano", assuntos: "Assuntos", tags: "Tags", status: "Status", tipo: "Tipo", turmas: "Turmas" };
+const ROTULOS_PROP = { habilidades: "Habilidades (BNCC)", ano: "Ano", assuntos: "Assuntos", tags: "Tags", status: "Status", tipo: "Tipo", turmas: "Turmas", objetivo: "Objetivo" };
 const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; };
 const botaoProp = (cls, texto, onClick) => { const b = el("button", cls, texto); b.type = "button"; b.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); onClick(b); }); return b; };
 
@@ -404,7 +404,7 @@ class PropsWidget extends WidgetType {
       v.append(botaoProp("cm-prop-valor" + (valor ? "" : " cm-prop-vazio"), valor || "Definir", abrir)); return v;
     };
     const campo = (key, e) => {
-      const c = el("div", "cm-prop"), k = el("span", "cm-prop-k", ROTULOS_PROP[key] ?? key.replace(/[-_]/g, " ").replace(/^./, (x) => x.toUpperCase())); c.append(k);
+      const c = el("div", "cm-prop" + (key === "objetivo" ? " cm-prop-largo" : "")), k = el("span", "cm-prop-k", ROTULOS_PROP[key] ?? key.replace(/[-_]/g, " ").replace(/^./, (x) => x.toUpperCase())); c.append(k);
       const itens = e?.items ?? (e && CHAVES_LISTA.has(key) && e.value ? [e.value] : null), valor = e?.value ?? "";
       if (key === "status") c.append(status(key, valor));
       else if (key === "ano") c.append(anos(key, e?.items ?? (valor ? valor.split(/[,\s]+/).filter(Boolean) : [])));
@@ -414,7 +414,7 @@ class PropsWidget extends WidgetType {
     };
     const tipoAula = fm.entries.find((e) => e.key === "tipo")?.value === "aula";
     const chaves = fm.entries.map((e) => e.key);
-    if (tipoAula) for (const k of ["status", "ano", "assuntos", "habilidades", "tags"]) if (!chaves.includes(k)) chaves.push(k);
+    if (tipoAula) for (const k of ["status", "ano", "objetivo", "assuntos", "habilidades", "tags"]) if (!chaves.includes(k)) chaves.push(k);
     for (const k of chaves) card.append(campo(k, fm.entries.find((e) => e.key === k)));
     const outra = el("div", "cm-prop"); outra.append(el("span", "cm-prop-k", "Outra"));
     const vo = el("div", "cm-prop-v");

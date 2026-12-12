@@ -10,13 +10,14 @@ import { desenharMermaid, partirMermaid } from "@/lib/mermaid";
 import { parseAula, secoesBrutas, trocarSecao, corpoBruto, trocarCorpo, acrescentarMemoria } from "@/lib/aula";
 import { DaUltimaVez, NotaDestaVez } from "@/components/MemoriaDaAula";
 import { JogoDialog } from "@/components/JogoDialog";
-import { SumarioAula, SobreAula, PropriedadesAula } from "@/components/aula/Colunas";
+import { SumarioAula, SobreAula, PropriedadesAula, DescricaoHabilidades } from "@/components/aula/Colunas";
 import { headingsOf } from "@/components/Outline";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { parseFm, setProp } from "@/lib/frontmatter";
 import { IconChevronDown as ChevronDown, IconPlus as Plus, IconNote as StickyNote, IconPencil as Pencil, IconCheck as Check, IconList as List, IconX as X, IconListTree as ListTree, IconListNumbers as ListNumbers } from "@tabler/icons-react";
 import { lerSemanas, situacaoAula } from "@/lib/semana";
 import { useEhCompacto } from "@/lib/useCompacto";
+import { useBncc } from "@/lib/useBncc";
 import { Historico } from "@/components/RightPanel";
 import { Editor } from "@/components/Editor";
 import { Carregando, Erro, useToast } from "@/components/ui/estado";
@@ -181,7 +182,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
   const [t, setT] = useState(textoInicial ?? null), [erro, setErro] = useState("");
   const [vista, setVista] = useState(null), [prog, setProg] = useState(0), [rev, setRev] = useState(0); // rev: muda quando o texto muda por fora do editor (memória) e ele precisa recomeçar
   const [jogo, setJogo] = useState(false);
-  const compacto = useEhCompacto(), toast = useToast();
+  const compacto = useEhCompacto(), toast = useToast(), bncc = useBncc(items);
   const [recolhidas, setRecolhidas] = useState(() => new Set()), [editando, setEditando] = useState(null); // celular: seções recolhidas; só uma seção em edição
   const [gaveta, setGaveta] = useState(false), [anotando, setAnotando] = useState(false);
   const toque = useRef(null);
@@ -348,7 +349,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
           {!tela && <div className="text-xs text-muted-foreground">Aula do acervo</div>}
           <TituloEditavel nome={item.name} onRename={onRename ? renomear : null} amplo={!!tela} />
           {tela
-            ? <div className="pt-6"><PropriedadesAula texto={textoAtual} onSet={mudarProp} status={statusLista} obrigatorias={info?.required ?? []} palavras={tela.palavras} /></div>
+            ? <div className="pt-6"><PropriedadesAula texto={textoAtual} onSet={mudarProp} status={statusLista} obrigatorias={info?.required ?? []} palavras={tela.palavras} bncc={bncc} /></div>
             : <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent py-0.5 pl-2.5 pr-2 text-xs font-medium text-foreground hover:bg-accent/70 focus-within:ring-2 focus-within:ring-ring" title="Clique para mudar o status">
                 <span className={cn("h-1.5 w-1.5 rounded-full", a.meta.status === "finalizado" ? "bg-ok" : a.meta.status ? "bg-warn" : "bg-muted-foreground")} />
@@ -361,6 +362,10 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
               </label>
               {meta.map((m) => <span key={m}>{m}</span>)}
             </div>}
+          {compacto && (a.meta.objetivo || a.codigos.length > 0) && <div className="mt-3 flex flex-col gap-2 text-sm">
+            {a.meta.objetivo && <p><span className="text-xs text-muted-foreground">Objetivo · </span>{a.meta.objetivo}</p>}
+            {a.codigos.length > 0 && <DescricaoHabilidades codigos={a.codigos} bncc={bncc} />}
+          </div>}
           <DaUltimaVez entradas={a.memoria} />
           <div className="pt-4">
           {compacto ? abas.map(secaoCompacta) : <EditorCorpo key={`${item.path}:${rev}`} md={corpo.md} linhaInicial={corpo.ini} onChange={editarCorpo} onSave={gravar} onLink={aoLink} numeros={numeros} />}

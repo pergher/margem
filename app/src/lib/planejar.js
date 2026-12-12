@@ -65,10 +65,9 @@ const cel = (s) => s.replace(/\|/g, "\\|").replace(/\n/g, " ").trim();
 export function montarCiclo(_dados, p) {
   const aulas = p.aulas.filter((a) => a.ok);
   if (!aulas.length) throw new Error("Aceite ao menos uma aula.");
-  let t = `---\ntipo: ciclo\n---\n## Conteúdos\n\n`;
+  const codigos = [...new Set(p.habilidades.filter((x) => x.ok).map((h) => h.codigo.toUpperCase()))]; // só os códigos: a descrição vem da BNCC do vault
+  let t = `---\ntipo: ciclo\nhabilidades: [${codigos.join(", ")}]\n---\n## Conteúdos\n\n`;
   for (const c of p.conteudos.filter((x) => x.ok)) t += `- ${c.texto}\n`;
-  t += "\n## Habilidades\n\n";
-  for (const h of p.habilidades.filter((x) => x.ok)) t += `(${h.codigo})${h.texto ? " " + h.texto : ""}\n`;
   t += "\n## Aulas\n\n| # | Conteúdo | Recurso |\n| --- | --- | --- |\n";
   aulas.forEach((a, i) => { t += `| ${i + 1} | ${cel(a.conteudo)} | ${a.recurso ? (a.recursoExiste ? `[[${cel(a.recurso)}]]` : cel(a.recurso)) : ""} |\n`; });
   return t;

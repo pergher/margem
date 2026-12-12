@@ -122,7 +122,7 @@ fn plan_ciclo_propoe_sem_gravar_e_cria_sem_sobrescrever() {
     let (err, txt) = call(&s, "plan_ciclo", g.clone());
     assert!(!err && txt.contains("criado: Acervo/Ciclos/Crase.md"), "{txt}");
     let feito = std::fs::read_to_string(dir.join("Acervo/Ciclos/Crase.md")).unwrap();
-    assert!(feito.starts_with("---\ntipo: ciclo\n---") && feito.contains("| 2 | 🔥 Prova |  |"), "{feito}");
+    assert!(feito.starts_with("---\ntipo: ciclo\nhabilidades: [EF07LP99]\n---") && !feito.contains("## Habilidades") && feito.contains("| 2 | 🔥 Prova |  |"), "{feito}");
     let (err, _) = call(&s, "plan_ciclo", g);
     assert!(err, "não pode sobrescrever");
     std::fs::remove_dir_all(dir).ok();

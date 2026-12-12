@@ -4,7 +4,7 @@ import { IconPlus, IconSparkles, IconChevronDown } from "@tabler/icons-react";
 import { Chips, Text, Historico } from "@/components/RightPanel";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { ACAO, itemColuna } from "@/components/ui/estilos";
-import { parseFm } from "@/lib/frontmatter";
+import { parseFm, codigosHabilidades } from "@/lib/frontmatter";
 import { cn } from "@/lib/utils";
 
 const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
@@ -49,13 +49,23 @@ export function SobreAula({ info, onOpen, path, texto, onRestore, histTick, onIA
   );
 }
 
-const NOMES = { status: "Status", ano: "Ano", assuntos: "Assuntos", tags: "Tags", habilidades: "Habilidades (BNCC)", trimestre: "Trimestre", turmas: "Turmas" };
-const FIXAS = ["status", "ano", "assuntos", "tags"]; // sempre no quadro, preenchidas ou não
+const NOMES = { status: "Status", ano: "Ano", assuntos: "Assuntos", tags: "Tags", habilidades: "Habilidades (BNCC)", trimestre: "Trimestre", turmas: "Turmas", objetivo: "Objetivo" };
+const FIXAS = ["status", "ano", "assuntos", "habilidades", "tags", "objetivo"]; // sempre no quadro, preenchidas ou não
 const LISTAS = ["assuntos", "tags", "turmas", "habilidades"];
+const LARGOS = ["objetivo"]; // texto longo: ocupa a linha inteira do quadro
 
-function Campo({ nome, falta, children }) {
+/** Código e descrição (da BNCC do vault) de cada habilidade da aula. */
+export function DescricaoHabilidades({ codigos, bncc }) {
   return (
-    <div className="min-w-0">
+    <ul className="flex flex-col gap-1.5 text-sm">
+      {codigos.map((c) => <li key={c}><span className="font-semibold">{c}</span>{bncc?.[c] && <span className="text-muted-foreground"> · {bncc[c]}</span>}</li>)}
+    </ul>
+  );
+}
+
+function Campo({ nome, falta, largo, children }) {
+  return (
+    <div className={cn("min-w-0", largo && "col-span-full")}>
       <span className="block text-xs text-muted-foreground">{nome}{falta && <span className="text-warn"> · {falta}</span>}</span>
       <div className="flex min-h-8 flex-wrap items-center gap-1">{children}</div>
     </div>
@@ -87,8 +97,8 @@ function Status({ valor, opcoes, onChange }) {
 }
 
 /** Propriedades (frontmatter) da aula num quadro, editáveis ali mesmo. `obrigatorias`: as que a validação cobra. */
-export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], palavras }) {
-  const fm = parseFm(texto), [novo, setNovo] = useState(null);
+export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], palavras, bncc }) {
+  const fm = parseFm(texto), codigos = codigosHabilidades(texto), [novo, setNovo] = useState(null);
   const achar = (k) => fm.entries.find((e) => e.key === k);
   const chaves = [...new Set([...FIXAS, ...obrigatorias, ...fm.entries.map((e) => e.key)])].filter((k) => k !== "tipo");
   const criar = () => {
@@ -102,7 +112,7 @@ export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], pala
         const e = achar(k), valor = e?.value ?? "", itens = e?.items ?? null;
         const vazio = !valor && !itens?.length, falta = vazio && obrigatorias.includes(k) ? (k === "ano" ? "escolher" : "obrigatório") : null;
         return (
-          <Campo key={k} nome={NOMES[k] ?? k} falta={falta}>
+          <Campo key={k} nome={NOMES[k] ?? k} falta={falta} largo={LARGOS.includes(k)}>
             {k === "status" ? <Status valor={valor} opcoes={status} onChange={(v) => onSet("status", v)} />
               : k === "ano" ? <Anos valor={itens ?? [valor]} onChange={(v) => onSet("ano", v)} />
               : itens || LISTAS.includes(k) ? <Chips items={itens ?? (valor ? [valor] : [])} onChange={(v) => onSet(k, v)} />
@@ -110,6 +120,7 @@ export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], pala
           </Campo>
         );
       })}
+      {codigos.length > 0 && Object.keys(bncc ?? {}).length > 0 && <Campo nome="Descrição das habilidades" largo><DescricaoHabilidades codigos={codigos} bncc={bncc} /></Campo>}
       {palavras != null && <Campo nome="Extensão"><span className="text-sm">{palavras.toLocaleString("pt-BR")} palavras</span></Campo>}
       <Campo nome="Outra">
         {novo === null
