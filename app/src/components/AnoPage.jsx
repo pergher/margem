@@ -79,7 +79,7 @@ function BuscaHabilidade({ items, fora, titulo, onEscolher, onCancelar }) {
 }
 
 // Corpo do accordion: o ciclo aberto na lista, com habilidades e as aulas em linha do tempo (dadas → próxima → por vir).
-function PainelCiclo({ c, feitas, items, onOpen, onRecurso, abertaN, onAbrir, onTirar, aplicar }) {
+function PainelCiclo({ c, feitas, items, onOpen, onRecurso, abertaN, aplicar }) {
   const sugestoes = useSugestoes();
   const n = c.aulas.length;
   const [ed, setEd] = useState(null); // { tipo: "aula" | "hab", i: número da aula, índice da habilidade ou "nova", texto, recurso, cod, desc }
@@ -137,11 +137,6 @@ function PainelCiclo({ c, feitas, items, onOpen, onRecurso, abertaN, onAbrir, on
 
   return (
     <>
-      <div className="flex flex-wrap gap-2 px-3 pt-2">
-        <button type="button" onClick={() => onAbrir(c)} className={ACAO}>Abrir ciclo completo</button>
-        {onTirar && !c.legado && <button type="button" onClick={onTirar} title="O ciclo continua no Acervo" className={ACAO}>Tirar do ano</button>}
-      </div>
-
       <RotuloColuna depois>Aulas · {resumoTitulo}</RotuloColuna>
       {n === 0 && <p className="px-3 text-xs text-muted-foreground">Nenhuma aula neste ciclo.</p>}
       <div className="flex flex-col">
@@ -159,7 +154,7 @@ function PainelCiclo({ c, feitas, items, onOpen, onRecurso, abertaN, onAbrir, on
                 </div>
                 <div className="min-w-0 flex-1">
                   {editando ? formAula : removendo ? confirmar(`Remover a aula ${k}?`, () => { setRem(null); aplicar((t) => removerAula(t, k), { removida: k }); }) : (
-                    <div className={cn("group relative flex min-h-11 items-start rounded-lg bg-muted px-3 py-1.5 hover:bg-accent focus-within:bg-accent", (proxima || abertaN === k) && "shadow-[inset_0_0_0_1px_hsl(var(--primary))]")}>
+                    <div className={cn("group relative flex min-h-11 items-start rounded-lg bg-muted px-3 py-1.5 hover:bg-accent focus-within:bg-accent", abertaN === k && "!bg-sel")}>
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1">
                         <span title={`Aula ${k} · ${NOME_FASE[a.fase]}`} className={cn("min-w-0 text-sm leading-snug [overflow-wrap:anywhere]", proxima && "font-semibold")}>{resumoAula(a.texto)}</span>
                         {a.recurso
@@ -186,7 +181,7 @@ function PainelCiclo({ c, feitas, items, onOpen, onRecurso, abertaN, onAbrir, on
         {arrasto && <div className="h-6" />}
       </div>
       {ed?.tipo === "aula" && ed.i === "nova" && <div className="mx-3 mt-1">{formAula}</div>}
-      {!(ed?.tipo === "aula" && ed.i === "nova") && <button type="button" onClick={() => { setRem(null); setEd({ tipo: "aula", i: "nova", texto: "", recurso: "" }); }} className={cn(ACAO, "mx-3 mt-2")}><Plus aria-hidden className="h-3.5 w-3.5" />Adicionar aula</button>}
+      {!(ed?.tipo === "aula" && ed.i === "nova") && <button type="button" onClick={() => { setRem(null); setEd({ tipo: "aula", i: "nova", texto: "", recurso: "" }); }} className={cn(ACAO, "mx-3 mt-2 w-[calc(100%-1.5rem)]")}><Plus aria-hidden className="h-3.5 w-3.5" />Adicionar aula</button>}
       <RotuloColuna depois>Habilidades</RotuloColuna>
       <div className="flex flex-col gap-2 px-3">
         {hs.map((h, i) => (ed?.tipo === "hab" && ed.i === i) ? <div key={h.codigo + i}>{formHab}</div>
@@ -384,7 +379,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
     const feitas = feitasDe(c), total = c.aulas.length, aberto = !compacto && sel === c.path;
     const sub = `${resumoDoCiclo(c)} · ${c.habilidades.length ? c.habilidades.join(", ") : "sem habilidade"}`;
     return (
-      <div key={c.path} className={cn("overflow-hidden rounded-lg border transition-colors", aberto ? "border-primary bg-background shadow-sm" : "border-transparent hover:border-primary/20 hover:bg-background hover:shadow-sm", arrasto?.path === c.path && "opacity-40", alvo === c.path && "shadow-[inset_0_2px_0_0_hsl(var(--primary))]")}
+      <div key={c.path} className={cn("overflow-hidden rounded-lg border transition-colors", aberto ? "border-primary/25 bg-background shadow-sm" : "border-transparent hover:border-primary/20 hover:bg-background hover:shadow-sm", arrasto?.path === c.path && "opacity-40", alvo === c.path && "shadow-[inset_0_2px_0_0_hsl(var(--primary))]")}
         onDragOver={(e) => { if (arrasto && arrasto.path !== c.path) { e.preventDefault(); e.stopPropagation(); setAlvo(c.path); } }} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); soltar(c.ano, c.tri, c); }}>
         <div className="group/cic relative">
         <button type="button" aria-expanded={compacto ? undefined : aberto} onClick={() => (compacto ? onCiclo(c) : alternar(c))} title={c.name}
@@ -394,7 +389,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
           <span className="min-w-0 flex-1"><span className="block text-sm font-medium leading-snug [overflow-wrap:anywhere]">{c.titulo}</span><span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{sub}</span></span>
         </button>
         {!compacto && !c.legado && (
-          <div className="absolute right-2 top-2 flex items-center gap-0.5 rounded-lg bg-background p-0.5 opacity-0 shadow-[0_0_0_1px_hsl(var(--border)),0_2px_6px_rgba(0,0,0,.12)] transition-opacity group-hover/cic:opacity-100 group-focus-within/cic:opacity-100">
+          <div className="absolute right-2 top-2 flex items-center gap-0.5 rounded-lg bg-background p-0.5 opacity-0 shadow-[0_0_0_1px_hsl(var(--border)),0_2px_6px_rgba(0,0,0,.12)] transition-opacity group-hover/cic:opacity-100 focus-within:opacity-100">
             <span draggable title="Arrastar para mover (de ordem ou de trimestre)" aria-label={`Arrastar ${c.titulo} para mover`}
               onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.name); const l = e.currentTarget.closest(".group\\/cic"); if (l) e.dataTransfer.setDragImage(l, 12, 12); setArrasto(c); }}
               onDragEnd={() => { setArrasto(null); setAlvo(null); }} className={cn(SETA, "cursor-grab text-muted-foreground active:cursor-grabbing")}><Pega aria-hidden className="h-4 w-4" /></span>
@@ -404,7 +399,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
         </div>
         {aberto && (
           <div className="border-t pb-4">
-            <PainelCiclo key={c.path} c={c} feitas={feitas} items={items} onOpen={onOpen} aplicar={aplicarAula(c)} onAbrir={onCiclo} onTirar={() => tirar(c)}
+            <PainelCiclo key={c.path} c={c} feitas={feitas} items={items} onOpen={onOpen} aplicar={aplicarAula(c)}
               onRecurso={(path, n) => setAberta({ path, ciclo: c.path, n })} abertaN={aberta?.ciclo === c.path ? aberta.n : null} />
           </div>
         )}
@@ -428,7 +423,6 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
                 <div className="flex min-h-9 items-center px-3 pt-2"><h3 className="text-xs text-muted-foreground">{t}º trimestre</h3></div>
                 <div className="mt-1 flex flex-col gap-1">
                   {doTri.map(itemCiclo)}
-                  {!doTri.length && <p className="px-3 py-2 text-xs text-muted-foreground">A planejar</p>}
                   {!compacto && <button type="button" onClick={() => setIncl({ ano, tri: t })} className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-transparent bg-transparent px-3 text-xs font-medium text-muted-foreground hover:border-primary/20 hover:bg-background hover:text-foreground"><Plus aria-hidden className="h-3.5 w-3.5" />Incluir ciclo</button>}
                 </div>
               </div>

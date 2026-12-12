@@ -409,3 +409,5 @@
 .coluna-planejamento { display: flex; width: 37.5rem; max-width: 55%; flex: none; flex-direction: column; overflow: auto; padding: 1.5rem 1rem 3rem; background: color-mix(in srgb, hsl(var(--primary)) 9%, hsl(var(--background))); }
 /* A área da aula fica por cima da coluna dos ciclos: a sombra cai sobre a coluna, para fora da área. */
 .area-aula { position: relative; z-index: 1; background: hsl(var(--background)); box-shadow: -8px 0 20px -8px rgba(20, 30, 70, .22); }
+/* Nota aberta ao lado de uma lista: o texto começa na esquerda, em vez de centralizado. */
+.nota-esquerda .cm-editor .cm-scroller { justify-content: flex-start; }
