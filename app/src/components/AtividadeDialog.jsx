@@ -25,7 +25,7 @@ export function AtividadeDialog({ items, banco, textoInicial, onClose, onDone })
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={onClose}>
       <div role="dialog" aria-label="Atividade a partir de um texto" className="w-[min(860px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="mb-1 flex items-center"><h2 className="flex-1 font-serif text-2xl font-semibold">Atividade a partir de um texto</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
+        <div className="mb-1 flex items-center"><h2 className="flex-1 text-2xl font-semibold">Atividade a partir de um texto</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
         <p className="mb-4 text-xs text-muted-foreground">O app não escreve as questões: ele monta o pedido para o Claude (com o texto, os alertas e o formato do banco “{banco.titulo.slice(0, 50)}…”) e, depois, confere e insere o que você colar. Será o Texto {nums.texto}, a partir da questão {nums.questao}.</p>
 
         <div className="mb-4 grid gap-4 md:grid-cols-[260px_1fr]">
@@ -38,7 +38,7 @@ export function AtividadeDialog({ items, banco, textoInicial, onClose, onDone })
           <div className="min-w-0 text-sm">
             {!ficha ? <div className="text-muted-foreground">Escolha uma ficha de texto.</div> : (
               <>
-                <div className="font-serif text-lg font-semibold">{ficha.titulo}</div>
+                <div className="text-lg font-semibold">{ficha.titulo}</div>
                 <div className="text-xs text-muted-foreground">{ficha.autor} · {ficha.genero}{ficha.foco.length ? ` · foco: ${ficha.foco.join(", ")}` : ""}</div>
                 {ficha.alertas.length > 0 && <Estado tipo="warn" className="mt-1 text-xs">Alertas: {ficha.alertas.join(", ")}</Estado>}
                 {jaTem && <Estado tipo="warn" className="mt-1 text-xs">Este texto já está no banco.</Estado>}

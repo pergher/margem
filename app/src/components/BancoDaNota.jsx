@@ -141,7 +141,7 @@ export function BancoDaNota({ item, items, tick, onRename, onLink, onOpen, numer
     }
     if (x.extra != null) return secao(x, <Trecho key={`${versao}:${x.id}`} tipo="extra" idx={x.extra} ler={ler} aplicar={aplicar} refazer={refazer} onLink={onLink} numeros={numeros} />);
     if (x.id === "ind") return secao(x, <>
-      <h2 className="font-serif text-xl font-semibold">Questões independentes</h2>
+      <h2 className="text-xl font-semibold">Questões independentes</h2>
       {b.independentes.map(cartao)}
       {!nInd && <p className="text-sm text-muted-foreground">Ainda não há questões independentes (sem texto-base).</p>}
       <Botao onClick={() => adicionar({ tipo: "ind" })}><Plus className="h-3.5 w-3.5" />Questão independente</Botao>

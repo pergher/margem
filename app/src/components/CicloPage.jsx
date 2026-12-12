@@ -92,7 +92,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   if (compacto) return (
     <div className="min-h-0 flex-1 overflow-auto p-4">
       <button onClick={onAno} className="mb-2 flex min-h-11 items-center text-sm text-muted-foreground">← Ciclos</button>
-      <h1 className="font-serif text-2xl font-semibold leading-tight">{c.titulo}</h1>
+      <h1 className="text-2xl font-semibold leading-tight">{c.titulo}</h1>
       <div className="mb-4 mt-1 text-xs leading-relaxed text-muted-foreground">
         {c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre · ciclo ${c.ciclo}` : "Fora de um ano (não está no Planejamento)"}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} {c.aulas.length === 1 ? "aula" : "aulas"}
       </div>

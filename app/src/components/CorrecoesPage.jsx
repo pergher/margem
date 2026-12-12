@@ -81,7 +81,7 @@ export function CorrecoesPage({ items, ano: anoDeFora, onAno, turmasAno = [], on
       icone={() => iconeComoComponente("correcao")}
       previa={(x) => (
         <div className="flex h-full flex-col justify-center gap-2">
-          <div className="font-serif text-lg font-semibold leading-snug text-foreground/80">{x.atividade || "Sem título"}</div>
+          <div className="text-lg font-semibold leading-snug text-foreground/80">{x.atividade || "Sem título"}</div>
           <div className="text-xs text-muted-foreground">{x.feitas} de {x.total} com nota{x.aprovada ? "" : " · transcrição a aprovar"}</div>
           <div role="img" aria-label={`${x.feitas} de ${x.total} corrigidas`} className="h-1.5 rounded-full bg-background"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${pct(x)}%` }} /></div>
         </div>

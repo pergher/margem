@@ -29,7 +29,7 @@ export function JogoDialog({ items, aula, textoAula, onClose, onGuardado }) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={onClose}>
       <div role="dialog" aria-label="Gerar jogo" className="w-[min(980px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="mb-1 flex items-center"><h2 className="flex-1 font-serif text-2xl font-semibold">Gerar jogo</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">Fechar</button></div>
+        <div className="mb-1 flex items-center"><h2 className="flex-1 text-2xl font-semibold">Gerar jogo</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">Fechar</button></div>
         <p className="mb-4 text-xs text-muted-foreground">As palavras abaixo foram sugeridas a partir da aula “{aula}”. Apague, acrescente e escreva as dicas: o jogo é montado só com o que estiver na lista.</p>
 
         <div role="tablist" aria-label="Tipo de jogo" className="mb-4 flex flex-wrap gap-2">

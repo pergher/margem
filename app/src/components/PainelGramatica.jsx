@@ -38,7 +38,7 @@ export function PainelGramatica({ item, anchor, gramaticas, onNavegar, onAbrir, 
       <header className="flex items-center gap-1 border-b px-4 py-2.5">
         <div className="min-w-0 flex-1">
           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Gramática</div>
-          <h2 className="truncate font-serif text-xl font-semibold">{item.name}</h2>
+          <h2 className="truncate text-xl font-semibold">{item.name}</h2>
         </div>
         <button onClick={() => onAbrir(item.name)} title="Abrir a nota" aria-label="Abrir a nota" className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><ExternalLink className="h-4 w-4" /></button>
         <button onClick={onFechar} title="Fechar" aria-label="Fechar painel" className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="h-4 w-4" /></button>

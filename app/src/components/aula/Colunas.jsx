@@ -50,11 +50,11 @@ export function SobreAula({ info, onOpen, path, texto, onRestore, histTick, onIA
 }
 
 /** Coluna à direita da nota aberta dentro de outra tela: o sumário, os avisos, as menções e o histórico. */
-export function ColunaDaNota({ titulos, onIr, info, onOpen, path, texto, onRestore, histTick }) {
+export function ColunaDaNota({ largura, titulos, onIr, info, onOpen, path, texto, onRestore, histTick }) {
   const min = titulos.length ? Math.min(...titulos.map((t) => t.level)) : 1;
   const avisos = info?.issues ?? [], mencoes = info?.backlinks ?? [];
   return (
-    <aside aria-label="Sobre esta aula" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6 max-[1099px]:hidden">
+    <aside aria-label="Sobre esta aula" style={{ width: largura }} className="flex shrink-0 flex-col gap-1 overflow-auto px-3 py-6 max-[1099px]:hidden">
       <h2 className={ROTULO}>Nesta aula</h2>
       {titulos.length === 0 && <p className="px-3 text-xs text-muted-foreground">Sem títulos.</p>}
       {titulos.map((t, i) => (

@@ -110,7 +110,7 @@ function andarNoTopo(e, dir) {
 
 /** Título que vira campo ao clicar (renomeia o arquivo); Enter grava, Esc cancela. */
 export function TituloEditavel({ nome, onRename, rotulo = "aula", amplo = false }) {
-  const letra = amplo ? "text-[2rem] font-semibold leading-tight" : "font-serif text-2xl font-semibold leading-tight md:text-3xl";
+  const letra = amplo ? "text-[2rem] font-semibold leading-tight" : "text-2xl font-semibold leading-tight md:text-3xl";
   const [edit, setEdit] = useState(false), [v, setV] = useState(nome), [erro, setErro] = useState("");
   useEffect(() => { setV(nome); setEdit(false); }, [nome]);
   const fim = async (grava) => {
@@ -300,7 +300,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
     return (
       <section key={x.id} data-sec={x.id} aria-label={x.nome} className="scroll-mt-4 border-b py-1 last:border-b-0">
         <div className="flex items-center">
-          <button type="button" aria-expanded={aberta} onClick={alternar} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left font-serif text-lg font-semibold">
+          <button type="button" aria-expanded={aberta} onClick={alternar} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left text-lg font-semibold">
             <ChevronDown aria-hidden className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !aberta && "-rotate-90")} />{x.nome}
           </button>
           {aberta && bruta && <button type="button" aria-pressed={emEdicao} aria-label={emEdicao ? `Concluir a edição de ${x.nome}` : `Editar ${x.nome}`} onClick={async () => { await gravar(); setEditando(emEdicao ? null : x.id); }}

@@ -18,7 +18,7 @@ export function PlanejarCicloDialog({ items, anoLetivo, onClose, onCriado }) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={onClose}>
       <div role="dialog" aria-label="Planejar ciclo" className="w-[min(860px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="mb-1 flex items-center"><h2 className="flex-1 font-serif text-2xl font-semibold">Planejar ciclo com o Claude</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
+        <div className="mb-1 flex items-center"><h2 className="flex-1 text-2xl font-semibold">Planejar ciclo com o Claude</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
         <p className="mb-4 text-xs text-muted-foreground">O app não escreve o plano: ele monta o pedido (com as aulas e textos do seu acervo) e, depois, deixa você aceitar linha a linha o que o Claude propuser. O ciclo é atemporal (sem ano nem turma); o Planejamento do Ano é quem o põe num ano. Nada é gravado antes de “Criar ciclo”.</p>
 
         <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">

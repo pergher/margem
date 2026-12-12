@@ -18,7 +18,7 @@ export function NovaCorrecaoDialog({ items, ano = String(new Date().getFullYear(
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={onClose}>
       <div role="dialog" aria-label="Nova correção" className="w-[min(560px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="font-serif text-2xl font-semibold">Nova correção</h2>
+        <h2 className="text-2xl font-semibold">Nova correção</h2>
         <p className="mt-1 text-xs text-muted-foreground">Cria o lote em Anos/{ano}/Correcoes com um bloco por aluno e os critérios da rubrica. Depois é só transcrever (ou colar) o texto de cada aluno e dar as notas.</p>
         <label className="mt-4 block text-sm font-medium">Atividade<input autoFocus value={d.atividade} onChange={set("atividade")} placeholder="ex.: Crônica" className={campo} /></label>
         <div className="mt-3 grid grid-cols-3 gap-3">

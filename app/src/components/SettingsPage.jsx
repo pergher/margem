@@ -92,7 +92,7 @@ function ConfiguracoesCompactas({ tema: { dark, setDark, temaClaro, setTemaClaro
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="flex w-full flex-col gap-6 px-4 py-5">
-        <h1 className="font-serif text-2xl font-semibold">Configurações</h1>
+        <h1 className="text-2xl font-semibold">Configurações</h1>
         <Grupo titulo="Modo"><Opcoes rotulo="Modo" valor={dark} onPick={setDark} opcoes={[{ id: false, nome: "Claro", icone: Sun }, { id: true, nome: "Escuro", icone: Moon }]} /></Grupo>
         {dark
           ? <Grupo titulo="Tema escuro"><Temas titulo="Tema escuro" lista={ESCUROS} atual={temaEscuro} onPick={setTemaEscuro} /></Grupo>

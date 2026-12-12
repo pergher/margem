@@ -420,7 +420,7 @@ export function Explorador({
       {caminho && !compacto && <div className="-mb-1">{caminho}</div>}
       <header className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1 basis-60">
-          <h1 className={cn("font-semibold leading-tight", lateral ? "" : "font-serif", compacto ? "text-2xl" : lateral ? "text-[2rem]" : "text-3xl")}>{titulo}</h1>
+          <h1 className={cn("font-semibold leading-tight", compacto ? "text-2xl" : lateral ? "text-[2rem]" : "text-3xl")}>{titulo}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {comColuna && filtrando ? <>{arquivos.length} {arquivos.length === 1 ? unidade[0] : unidade[1]}{escolheu && " com esses filtros"}</> : subtitulo}
             {!compacto && !lateral && <span className="ml-2 text-xs">· clique para selecionar, clique duas vezes para abrir</span>}

@@ -13,8 +13,10 @@ import { lerTurmas, gravarTurmas, turmasDeTexto, sugerirTurmasDoProximoAno, AULA
 import { corTurma } from "@/lib/cores";
 import { Carregando, Erro, Vazio } from "@/components/ui/estado";
 import { useEhCompacto } from "@/lib/useCompacto";
-import { CabecalhoTela, RotuloColuna, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
-import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO } from "@/components/ui/estilos";
+import { useWidth } from "@/lib/useWidth";
+import { ResizeHandle } from "@/components/ResizeHandle";
+import { CabecalhoTela, RotuloColuna, FiltroTurmas, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
+import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO, itemColuna } from "@/components/ui/estilos";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { cn } from "@/lib/utils";
@@ -256,10 +258,12 @@ function LinhaFora({ c, onCiclo, onIncluir, fixo = false, ativo = false }) {
 
 export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefresh, onRename, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
   const compacto = useEhCompacto(); // celular: só leitura (sem incluir, tirar, arrastar nem criar)
+  const [larguraCiclos, setLarguraCiclos] = useWidth("planejamento.ciclos", 600);
   const [plan, setPlan] = useState(false);
   const [dados, setDados] = useState(ultimo);
   const [erro, setErro] = useState("");
-  const filtro = turmaGlobal ?? "", filtrar = onTurma ?? (() => {}); // filtro de turma vem da página Ano ("" = todas)
+  const [filtroLocal, setFiltro] = useState(""); // "" = todas as turmas
+  const filtro = turmaGlobal ?? filtroLocal, filtrar = onTurma ?? setFiltro;
   const [tick, setTick] = useState(0); // força reler depois de mexer no Planejamento
   const [arrasto, setArrasto] = useState(null); // ciclo sendo arrastado
   const [alvo, setAlvo] = useState(null); // onde vai cair: "path" de uma linha (entra antes dela) ou "fim:ano:tri"
@@ -288,7 +292,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const dialogoAno = novo && (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={() => setNovo(null)}>
       <div role="dialog" aria-label={`Criar ${Number(anoLetivo) + 1}`} className="w-[min(520px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="font-serif text-2xl font-semibold">Criar {Number(anoLetivo) + 1}</h2>
+        <h2 className="text-2xl font-semibold">Criar {Number(anoLetivo) + 1}</h2>
         <p className="mt-1 text-xs text-muted-foreground">O ano nasce com o planejamento vazio e o andamento zerado: os ciclos recomeçam, mesmo os que ficaram pela metade. Cada turma sugerida sobe um ano escolar e as do 9º ano saem; acrescente as turmas novas do 6º ano e corrija o que precisar.</p>
         <label className="mt-4 block text-sm font-medium" htmlFor="turmas-novo">Turmas de {Number(anoLetivo) + 1}</label>
         <input id="turmas-novo" autoFocus value={novo.txt} onChange={(e) => setNovo({ ...novo, txt: e.target.value })} placeholder="ex.: 61, 62, 71" className="mt-1 w-full rounded border bg-background px-2 py-1.5 text-sm" />
@@ -313,6 +317,16 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const fora = ciclos.filter((c) => !c.incluido);
   const seriesTurmas = seriesDe(filtro ? [filtro] : turmas);
   const anos = [...new Set([...visiveis.map((c) => c.ano), ...seriesTurmas])].filter(Boolean).sort((a, b) => a - b);
+  const semHabilidade = ciclos.filter((c) => !c.habilidades.length);
+  const semTitulo = ciclos.filter((c) => c.vazio);
+  const semAulas = ciclos.filter((c) => !c.aulas.length);
+  const pendencia = (titulo, lista, vazio, aviso) => (
+    <section className="pt-3">
+      <h2 className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">{aviso && lista.length > 0 && <IconeAviso className="h-3.5 w-3.5" />}{titulo}</h2>
+      {lista.length === 0 ? <p className="px-3 py-1 text-xs text-muted-foreground">{vazio}</p>
+        : lista.map((c) => <button key={c.path} onClick={() => setSel(c.path)} title={c.name} aria-pressed={sel === c.path} className={itemColuna(sel === c.path)}><IconeDoTipo tipo="ciclo" /><span className="min-w-0 flex-1 truncate">{c.incluido ? c.titulo : c.name}</span></button>)}
+    </section>
+  );
   const tirar = (c) => tirarCicloDoAno(items, c, anoLetivo).then(() => { if (sel === c.path) { setSel(null); if (aberta?.ciclo === c.path) setAberta(null); } setTick((t) => t + 1); onRefresh?.(); }).catch((e) => setErro(String(e?.message ?? e)));
   const soltar = (ano, tri, antes) => {
     const c = arrasto; setArrasto(null); setAlvo(null);
@@ -331,7 +345,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const dialogoCriar = criar && (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={() => setCriar(null)}>
       <form role="dialog" aria-label="Criar plano" className="w-[min(480px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (criar.titulo.trim()) criarPlano(); }}>
-        <h2 className="font-serif text-2xl font-semibold">Criar plano</h2>
+        <h2 className="text-2xl font-semibold">Criar plano</h2>
         <p className="mt-1 text-xs text-muted-foreground">Cria um ciclo vazio no Acervo e já o coloca no Planejamento {anoLetivo}.</p>
         <label className="mt-4 block text-sm font-medium" htmlFor="plano-titulo">Título do ciclo</label>
         <input id="plano-titulo" autoFocus value={criar.titulo} onChange={(e) => setCriar({ ...criar, titulo: e.target.value })} placeholder="ex.: Crônica: leitura e escrita" className={cn(CAMPO, "mt-1")} />
@@ -349,7 +363,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const dialogoIncluir = incl && (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={() => setIncl(null)}>
       <div role="dialog" aria-label={`Incluir ciclo no ${incl.ano}º ano, ${incl.tri}º trimestre`} className="w-[min(720px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center"><h2 className="flex-1 font-serif text-2xl font-semibold">Incluir ciclo · {incl.ano}º ano, {incl.tri}º trimestre</h2><button onClick={() => setIncl(null)} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
+        <div className="flex items-center"><h2 className="flex-1 text-2xl font-semibold">Incluir ciclo · {incl.ano}º ano, {incl.tri}º trimestre</h2><button onClick={() => setIncl(null)} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
         <p className="mt-1 text-xs text-muted-foreground">Ciclos do Acervo que o Planejamento {anoLetivo} ainda não usa. Clique em Incluir para pôr o ciclo neste trimestre.</p>
         <div className="-mx-5 mt-3 flex max-h-[60vh] flex-col divide-y overflow-auto border-t">
           {fora.map((c) => <LinhaFora key={c.path} c={c} fixo onCiclo={(x) => { setIncl(null); onCiclo(x); }} onIncluir={() => incluir(c, { ano: incl.ano, tri: incl.tri })} />)}
@@ -458,7 +472,14 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   return (
     <div className="flex min-h-0 flex-1">
       {dialogo}{dialogoIncluir}{dialogoCriar}
-      <aside aria-label="Planejamento do ano" className="coluna-planejamento">
+      <aside aria-label="Filtros" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6 max-[1099px]:hidden">
+        <FiltroTurmas turmas={turmas} atual={filtro} onSelect={filtrar} />
+        <RotuloColuna depois>Pendências dos ciclos</RotuloColuna>
+        {pendencia("Sem habilidade BNCC", semHabilidade, "Todos têm habilidade.", true)}
+        {pendencia("Sem aulas", semAulas, "Nenhum ciclo")}
+        {pendencia("Sem título", semTitulo, "Nenhum ciclo")}
+      </aside>
+      <aside aria-label="Planejamento do ano" style={{ width: larguraCiclos }} className="coluna-planejamento">
         {caminho && <div className="mb-3 px-3">{caminho}</div>}
         <div className="flex items-end gap-2 pl-3">
           <div className="min-w-0 flex-1">
@@ -473,6 +494,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
         </div>
         {lista}
       </aside>
+      <ResizeHandle side="left" width={larguraCiclos} setWidth={setLarguraCiclos} min={320} max={900} />
       <main aria-label="Aula aberta" className="area-aula flex min-w-0 flex-1 flex-col pt-3">
         {aberta && cicloAberto
           ? <NotaEmbutida path={aberta.path} items={items} rotulo={`${cicloAberto.titulo} / Aula ${aberta.n}`} onFechar={() => setAberta(null)} onTelaCheia={onOpen} onRename={onRename}

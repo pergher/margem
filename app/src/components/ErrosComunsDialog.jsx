@@ -33,7 +33,7 @@ export function ErrosComunsDialog({ items, onClose, onInserir }) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/30 p-6" onMouseDown={onClose}>
       <div role="dialog" aria-label="Erros comuns da turma" className="w-[min(760px,96vw)] rounded-xl border bg-background p-5 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="mb-1 flex items-center"><h2 className="flex-1 font-serif text-2xl font-semibold">Erros comuns da turma</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
+        <div className="mb-1 flex items-center"><h2 className="flex-1 text-2xl font-semibold">Erros comuns da turma</h2><button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">fechar</button></div>
         <p className="mb-3 text-xs text-muted-foreground">Usa os erros de ortografia marcados nas transcrições de uma correção. Só entram as frases, sem nomes; confira o texto abaixo antes de inserir, pois o aluno pode ter escrito um nome na frase.</p>
         <select value={path} onChange={(e) => setPath(e.target.value)} aria-label="Correção" className="mb-3 w-full rounded border bg-background px-2 py-1.5 text-sm">
           <option value="">Escolha a correção…</option>

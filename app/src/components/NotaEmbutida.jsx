@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Editor } from "@/components/Editor";
 import { invoke } from "@/lib/api";
 import { ACAO } from "@/components/ui/estilos";
+import { useWidth } from "@/lib/useWidth";
+import { ResizeHandle } from "@/components/ResizeHandle";
 import { ColunaDaNota } from "@/components/aula/Colunas";
 import { headingsOf } from "@/components/Outline";
 
@@ -17,6 +19,7 @@ export function NotaEmbutida({ path, items, onTrocar, onTelaCheia, onFechar, onR
   const ed = useRef(null);
   const timer = useRef(null);
   const pendente = useRef(null); // { path, text } esperando para gravar
+  const [largSumario, setLargSumario] = useWidth("planejamento.sumario", 232);
   const [estado, setEstado] = useState("carregando"); // carregando | ok | mensagem de erro
   const [salvo, setSalvo] = useState(true);
   const [erroGravar, setErroGravar] = useState("");
@@ -72,7 +75,8 @@ export function NotaEmbutida({ path, items, onTrocar, onTelaCheia, onFechar, onR
         <div className="nota-esquerda min-h-0 min-w-0 flex-1 overflow-auto px-6 pb-16">
           <Editor ref={ed} titulo={nomeDe(path)} onChange={aoMudar} onSave={gravar} onLink={aoLink} onRename={renomear} />
         </div>
-        <ColunaDaNota titulos={headingsOf(texto).filter((h) => h.level <= 3)} onIr={(pos) => ed.current?.goTo(pos)} info={info} onOpen={(p) => gravar().then(() => onTrocar(p))} path={path} texto={texto} onRestore={restaurar} histTick={histTick} />
+        <div className="flex max-[1099px]:hidden"><ResizeHandle side="right" width={largSumario} setWidth={setLargSumario} min={180} max={480} /></div>
+        <ColunaDaNota largura={largSumario} titulos={headingsOf(texto).filter((h) => h.level <= 3)} onIr={(pos) => ed.current?.goTo(pos)} info={info} onOpen={(p) => gravar().then(() => onTrocar(p))} path={path} texto={texto} onRestore={restaurar} histTick={histTick} />
       </div>
     </>
   );
