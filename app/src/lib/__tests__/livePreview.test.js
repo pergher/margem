@@ -132,9 +132,20 @@ describe("wikilinks e frontmatter", () => {
     expect(tem(v, ".cm-wikilink-raw")).toBeTruthy();
     expect(linha(v, 1)).toBe(doc);
   });
-  it("o frontmatter vira cartão de propriedades e não é decorado como Markdown", () => {
+  it("o frontmatter vira campos de propriedades e não é decorado como Markdown", () => {
     const v = editor("---\ntipo: aula\n---\n\n# T\n\nx");
-    expect(tem(v, ".cm-props-card .cm-prop-k").textContent).toBe("Tipo:");
+    expect(tem(v, ".cm-props-card .cm-prop-k").textContent).toBe("Tipo");
     expect(tem(v, ".cm-props-card .cm-prop-v").textContent).toBe("aula");
+  });
+  it("aula ganha os campos que faltam, e o ano e os chips gravam no frontmatter", () => {
+    const v = editor("---\ntipo: aula\nassuntos: [crase]\n---\n\n# T\n\nx");
+    const rotulos = [...v.dom.querySelectorAll(".cm-prop-k")].map((e) => e.textContent);
+    expect(rotulos).toEqual(["Tipo", "Assuntos", "Status", "Ano", "Habilidades (BNCC)", "Tags", "Outra"]);
+    const seis = [...v.dom.querySelectorAll(".cm-ano")].find((b) => b.textContent === "6º");
+    seis.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    expect(v.state.doc.toString()).toContain("ano: [6]");
+    expect(v.state.doc.toString().endsWith("# T\n\nx")).toBe(true);
+    v.dom.querySelector(".cm-chip-x").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    expect(v.state.doc.toString()).toContain("assuntos: []");
   });
 });

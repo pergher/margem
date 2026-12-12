@@ -1,4 +1,4 @@
-import { IconArrowLeft as Volta, IconCheck as Feito, IconFileText as Doc, IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Plus, IconTrash as Lixeira, IconX as X } from "@tabler/icons-react";
+import { IconArrowLeft as Volta, IconArrowsDiagonal as Expandir, IconCheck as Feito, IconFileText as Doc, IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Plus, IconTrash as Lixeira, IconX as X } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PlanejarCicloDialog } from "@/components/PlanejarCicloDialog";
 import { Editavel, Recurso, resumo as resumoAula, useSugestoes } from "@/components/CicloPage";
@@ -156,9 +156,9 @@ function PainelCiclo({ c, meta, feitas, items, onOpen, onRecurso, abertaN, onAbr
           <div className="text-base font-semibold leading-6">{c.titulo}</div>
           <div className="text-xs text-muted-foreground">{meta}</div>
         </div>
-        <button type="button" onClick={onFechar} title="Fechar" aria-label="Fechar a visualização do ciclo" className={SETA}><X aria-hidden className="h-4 w-4" /></button>
+        <button type="button" onClick={() => onAbrir(c)} title="Abrir ciclo completo" aria-label="Abrir ciclo completo" className={cn(SETA, "text-muted-foreground")}><Expandir aria-hidden className="h-4 w-4" /></button>
+        <button type="button" onClick={onFechar} title="Fechar" aria-label="Fechar a visualização do ciclo" className={cn(SETA, "text-muted-foreground")}><X aria-hidden className="h-4 w-4" /></button>
       </div>
-      <button type="button" onClick={() => onAbrir(c)} className={cn(ACAO, "mx-3 mt-2 self-start")}>Abrir ciclo completo</button>
 
       <RotuloColuna depois>Habilidades</RotuloColuna>
       <div className="flex flex-col gap-2 px-3">
@@ -228,7 +228,7 @@ function PainelCiclo({ c, meta, feitas, items, onOpen, onRecurso, abertaN, onAbr
 
 const seriesDe = (ts) => ts.map((t) => Number(t[0])).filter((n) => n >= 6 && n <= 9);
 let ultimo = null; // última leitura: a tela reaparece na hora e é atualizada por baixo
-const resumoDoCiclo = (c) => `${c.aulas.length ? `${c.aulas.length} ${c.aulas.length === 1 ? "aula" : "aulas"}` : "sem tabela de aulas"}${c.habilidades.length ? ` · ${c.habilidades.join(", ")}` : " · sem habilidade"}`;
+const resumoDoCiclo = (c) => (c.aulas.length ? `${c.aulas.length} ${c.aulas.length === 1 ? "aula" : "aulas"}` : "sem tabela de aulas");
 const SELECT = "h-9 rounded-lg border bg-background px-2 text-sm";
 
 function LinhaFora({ c, onCiclo, onIncluir, fixo = false, ativo = false }) {
@@ -383,20 +383,20 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
     return (
       <div className="flex min-h-0 flex-1">
         {dialogo}{dialogoIncluir}
-        <aside aria-label="Planejamento do ano" className="flex w-[18.75rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">
+        <aside aria-label="Planejamento do ano" className="flex w-[18.75rem] shrink-0 flex-col overflow-auto border-r px-3 py-6">
           <button type="button" onClick={sairDoFoco} className={cn(ACAO, "self-start")}><Volta aria-hidden className="h-3.5 w-3.5" />Planejamento completo</button>
           <div className="px-3 pt-3"><div className="text-xs text-muted-foreground">Planejamento</div><div className="text-[1.75rem] font-semibold leading-9">{anoLetivo}</div></div>
           {anos.map((ano) => (
             <section key={ano}>
-              <h2 className="flex items-center gap-2 px-3 pb-1 pt-4 text-sm font-semibold"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: corTurma(`${ano}1`) }} />{ano}º ano</h2>
+              <h2 className="flex items-center gap-2 px-3 pb-2 pt-5 text-sm font-semibold"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: corTurma(`${ano}1`) }} />{ano}º ano</h2>
               {[1, 2, 3].map((t) => {
                 const lista = visiveis.filter((c) => c.ano === ano && c.tri === t);
                 return (
-                  <div key={t}>
-                    <div className="px-3 pt-2 text-xs text-muted-foreground">{t}º trimestre</div>
+                  <div key={t} className="flex flex-col gap-1 pb-2">
+                    <div className="px-3 pb-1 pt-2 text-xs text-muted-foreground">{t}º trimestre</div>
                     {lista.length === 0 ? <p className="px-3 py-1 text-xs text-muted-foreground">A planejar</p>
                       : lista.map((c) => (
-                        <button key={c.path} type="button" onClick={() => escolherNoFoco(c)} aria-pressed={sel === c.path} title={c.name} className={itemColuna(sel === c.path)}>
+                        <button key={c.path} type="button" onClick={() => escolherNoFoco(c)} aria-pressed={sel === c.path} title={c.name} className={cn(itemColuna(sel === c.path), "!min-h-11 !py-2")}>
                           <IconeDoTipo tipo="ciclo" />
                           <span className="min-w-0 flex-1"><span className="block truncate">{c.titulo}</span><span className="block truncate text-xs font-normal text-muted-foreground">{resumoDoCiclo(c)}</span></span>
                         </button>

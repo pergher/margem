@@ -9,6 +9,7 @@ import { htmlBloco, cabecalhoCerca } from "@/lib/blocos";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { desenharMermaid, assinaturaTema } from "@/lib/mermaid";
 import { ligarSugestoes } from "@/lib/sugestoesLink";
+import { parseFm, setProp } from "@/lib/frontmatter";
 
 const hide = Decoration.replace({});
 
@@ -338,36 +339,92 @@ class MermaidWidget extends WidgetType {
   ignoreEvent() { return true; }
 }
 
+const STATUS_PROP = [["andamento", "Em andamento"], ["finalizado", "Finalizado"], ["pendente", "Pendente"]];
+const CHAVES_LISTA = new Set(["assuntos", "tags", "habilidades", "turmas", "aliases"]);
+const ROTULOS_PROP = { habilidades: "Habilidades (BNCC)", ano: "Ano", assuntos: "Assuntos", tags: "Tags", status: "Status", tipo: "Tipo", turmas: "Turmas" };
+const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; };
+const botaoProp = (cls, texto, onClick) => { const b = el("button", cls, texto); b.type = "button"; b.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); onClick(b); }); return b; };
+
+/** Propriedades (frontmatter) como campos editáveis no lugar: status, ano, chips e texto. Cada mudança regrava só o bloco do frontmatter. */
 class PropsWidget extends WidgetType {
   constructor(text) { super(); this.text = text; }
   eq(o) { return o.text === this.text; }
   toDOM(view) {
-    const wrap = document.createElement("div");
-    wrap.className = "cm-props";
-    const card = document.createElement("div"); card.className = "cm-props-card"; wrap.append(card);
-    const items = [];
-    let key = null;
-    for (const raw of this.text.split("\n").slice(1, -1)) {
-      const m = raw.match(/^([\w-]+):\s*(.*)$/);
-      if (m) { key = m[1]; items.push([key, m[2].trim()]); }
-      else if (key && /^\s*-\s+/.test(raw)) {
-        const last = items[items.length - 1];
-        last[1] = (last[1] ? last[1] + ", " : "") + raw.replace(/^\s*-\s+/, "").trim();
+    const wrap = el("div", "cm-props");
+    const card = el("section", "cm-props-card"); card.setAttribute("aria-label", "Propriedades"); wrap.append(card);
+    const fm = parseFm(this.text);
+    const aplicar = (key, value, opcoes) => {
+      const doc = view.state.doc, atual = doc.toString(), novo = setProp(atual, key, value, opcoes);
+      if (novo === atual) return;
+      const fim = frontmatterEnd(doc);
+      view.dispatch({ changes: { from: 0, to: fim, insert: novo.slice(0, fim + novo.length - atual.length) } });
+    };
+    const entradaTexto = (inicial, placeholder, ok, cancelar) => {
+      const i = el("input", "cm-prop-input"); i.value = inicial; i.placeholder = placeholder;
+      let feito = false;
+      const fechar = (salvar) => { if (feito) return; feito = true; (salvar ? ok(i.value.trim()) : cancelar()); };
+      i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); fechar(true); } else if (e.key === "Escape") { e.preventDefault(); fechar(false); } });
+      i.addEventListener("blur", () => fechar(true));
+      i.addEventListener("mousedown", (e) => e.stopPropagation());
+      return i;
+    };
+    const lista = (key, itens) => {
+      const v = el("div", "cm-prop-v cm-prop-chips");
+      itens.forEach((it, n) => {
+        const c = el("span", "cm-chip", it);
+        c.append(botaoProp("cm-chip-x", "×", () => aplicar(key, itens.filter((_, k) => k !== n))));
+        c.lastChild.title = "Remover"; c.lastChild.setAttribute("aria-label", `Remover ${it}`);
+        v.append(c);
+      });
+      const add = botaoProp("cm-prop-acao", "+ Adicionar", (b) => {
+        const i = entradaTexto("", key === "habilidades" ? "Código (ex.: EF69LP47)" : "Novo item", (t) => { if (t && !itens.includes(t)) aplicar(key, [...itens, t]); else i.replaceWith(b); }, () => i.replaceWith(b));
+        b.replaceWith(i); i.focus();
+      });
+      v.append(add); return v;
+    };
+    const anos = (key, valor) => {
+      const sel = new Set(valor.map(String)), v = el("div", "cm-prop-v cm-prop-anos"); v.setAttribute("role", "group"); v.setAttribute("aria-label", "Ano escolar");
+      for (const a of ["6", "7", "8", "9"]) {
+        const b = botaoProp("cm-ano", a + "º", () => { const n = new Set(sel); n.has(a) ? n.delete(a) : n.add(a); aplicar(key, ["6", "7", "8", "9"].filter((x) => n.has(x))); });
+        b.setAttribute("aria-pressed", String(sel.has(a))); v.append(b);
       }
-    }
-    for (const [k, v0] of items) {
-      const v = v0.replace(/^\[|\]$/g, "").replace(/^["']|["']$/g, "").trim();
-      const nome = k.replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
-      const linha = document.createElement("div"); linha.className = "cm-prop";
-      const kk = document.createElement("span"); kk.className = "cm-prop-k"; kk.textContent = nome + ":";
-      const vv = document.createElement("span"); vv.className = "cm-prop-v" + (v ? "" : " cm-prop-vazio"); vv.textContent = v || "pendente";
-      if (k === "status" && v) vv.dataset.status = v;
-      linha.append(kk, vv); card.append(linha);
-    }
-    const b = document.createElement("button");
-    b.className = "cm-props-edit"; b.textContent = "Editar";
-    b.addEventListener("mousedown", (e) => { e.preventDefault(); view.dispatch({ selection: { anchor: 4 }, scrollIntoView: true }); view.focus(); });
-    card.append(b);
+      return v;
+    };
+    const status = (key, valor) => {
+      const v = el("div", "cm-prop-v"), s = el("select", "cm-prop-select"); s.setAttribute("aria-label", "Status"); s.dataset.status = valor;
+      const opcoes = STATUS_PROP.some(([x]) => x === valor) || !valor ? STATUS_PROP : [...STATUS_PROP, [valor, valor]];
+      if (!valor) s.append(new Option("Definir…", "", true, true));
+      for (const [x, nome] of opcoes) s.append(new Option(nome, x, false, x === valor));
+      s.addEventListener("change", () => aplicar(key, s.value)); s.addEventListener("mousedown", (e) => e.stopPropagation()); s.addEventListener("keydown", (e) => e.stopPropagation());
+      v.append(s); return v;
+    };
+    const texto = (key, valor) => {
+      const v = el("div", "cm-prop-v");
+      const abrir = (b) => { const i = entradaTexto(valor, "", (t) => (t !== valor ? aplicar(key, t) : i.replaceWith(b)), () => i.replaceWith(b)); b.replaceWith(i); i.focus(); i.select(); };
+      v.append(botaoProp("cm-prop-valor" + (valor ? "" : " cm-prop-vazio"), valor || "Definir", abrir)); return v;
+    };
+    const campo = (key, e) => {
+      const c = el("div", "cm-prop"), k = el("span", "cm-prop-k", ROTULOS_PROP[key] ?? key.replace(/[-_]/g, " ").replace(/^./, (x) => x.toUpperCase())); c.append(k);
+      const itens = e?.items ?? (e && CHAVES_LISTA.has(key) && e.value ? [e.value] : null), valor = e?.value ?? "";
+      if (key === "status") c.append(status(key, valor));
+      else if (key === "ano") c.append(anos(key, e?.items ?? (valor ? valor.split(/[,\s]+/).filter(Boolean) : [])));
+      else if (itens || CHAVES_LISTA.has(key)) c.append(lista(key, itens ?? []));
+      else c.append(texto(key, valor));
+      return c;
+    };
+    const tipoAula = fm.entries.find((e) => e.key === "tipo")?.value === "aula";
+    const chaves = fm.entries.map((e) => e.key);
+    if (tipoAula) for (const k of ["status", "ano", "assuntos", "habilidades", "tags"]) if (!chaves.includes(k)) chaves.push(k);
+    for (const k of chaves) card.append(campo(k, fm.entries.find((e) => e.key === k)));
+    const outra = el("div", "cm-prop"); outra.append(el("span", "cm-prop-k", "Outra"));
+    const vo = el("div", "cm-prop-v");
+    vo.append(botaoProp("cm-prop-acao", "+ Propriedade", (b) => {
+      const i = entradaTexto("", "nome da propriedade", (t) => { if (/^[\w-]+$/.test(t) && !chaves.includes(t)) aplicar(t, ""); else i.replaceWith(b); }, () => i.replaceWith(b));
+      b.replaceWith(i); i.focus();
+    }));
+    outra.append(vo); card.append(outra);
+    const b = botaoProp("cm-props-edit", "Editar texto", () => { view.dispatch({ selection: { anchor: 4 }, scrollIntoView: true }); view.focus(); });
+    b.title = "Mostra o frontmatter como texto"; card.append(b);
     return wrap;
   }
   ignoreEvent() { return true; }
