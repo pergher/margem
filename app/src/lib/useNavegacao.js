@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { store } from "@/lib/store";
 
+const TIPO_DA_PASTA = { Aulas: "aula", "Gramática": "gramatica", Textos: "texto", Ciclos: "ciclo" };
+
 export function useNavegacao() {
   const [page, setPage] = useState("inicio"); // "inicio" = Hoje; "ano" = Ano em abas
   const [ciclo, setCiclo] = useState(null);
@@ -16,7 +18,8 @@ export function useNavegacao() {
 
   const irAno = (aba) => { if (aba) mudarAnoAba(aba); setPage("ano"); };
   const irMontarProva = () => { setDocumentosAba("montar"); setPage("documentos"); };
-  const irDocumentos = (pasta = "", tipo = "") => { setDocumentosTipo((d) => ({ tipo, n: d.n + 1 })); setDocumentosPasta(pasta); setDocumentosAba(""); setPage("documentos"); };
+  // Documentos não mostra pastas: a pasta de um tipo (Aulas, Ciclos…) vira o filtro de tipo.
+  const irDocumentos = (pasta = "", tipo = "") => { setDocumentosTipo((d) => ({ tipo: tipo || TIPO_DA_PASTA[pasta.split("/")[0]] || "", n: d.n + 1 })); setDocumentosPasta(""); setDocumentosAba(""); setPage("documentos"); };
   // Menu lateral: cada área abre na sua tela inicial.
   const irSecao = (id) => {
     if (id === "hoje") setPage("inicio");
@@ -26,7 +29,7 @@ export function useNavegacao() {
     else if (id === "correcao") { setCorrecaoFoco(null); irAno("prod"); }
     else if (id === "documentos") irDocumentos("");
     else if (id.startsWith("documentos:")) irDocumentos("", id.slice(11)); // submenu: Documentos já filtrado por tipo
-    else if (id === "ciclos") irDocumentos("Ciclos"); // os ciclos moram em Documentos
+    else if (id === "ciclos") irDocumentos("", "ciclo"); // os ciclos moram em Documentos
     else setPage(id);
   };
 

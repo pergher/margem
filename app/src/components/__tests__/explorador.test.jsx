@@ -76,3 +76,28 @@ describe("Explorador: filtros", () => {
     expect(lista().getAllByRole("option")).toHaveLength(3);
   });
 });
+
+describe("Explorador: sem pastas", () => {
+  const comPastas = [
+    { id: "/v/Acervo/Aulas/Sub/A.md", path: "/v/Acervo/Aulas/Sub/A.md", nome: "Alfa", pasta: "Aulas/Sub", tipo_: "aula" },
+    { id: "/v/Acervo/Textos/B.md", path: "/v/Acervo/Textos/B.md", nome: "Beta", pasta: "Textos", tipo_: "texto" },
+  ];
+  const props = { itens: comPastas, lateral: true, raiz: { rel: "Acervo", abs: "/v/Acervo" }, pastasRel: ["Aulas", "Aulas/Sub", "Textos"], onNovaPasta: () => {} };
+  it("com semPastas lista só os arquivos de todas as pastas e a coluna não tem o grupo Pastas", () => {
+    montar({ ...props, semPastas: true });
+    expect(lista().getAllByRole("option").map((o) => o.textContent).join(" ")).toMatch(/Alfa.*Beta|Beta.*Alfa/);
+    expect(screen.queryByText("Pastas")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Nova pasta/ })).toBeNull();
+  });
+  it("sem semPastas o grupo Pastas continua na coluna", () => {
+    montar(props);
+    expect(screen.getByText("Pastas")).toBeTruthy();
+  });
+  it("o filtro de tipo vindo do menu aparece marcado e avisa a página", () => {
+    const aviso = vi.fn();
+    montar({ ...props, semPastas: true, filtroNav: { n: 1, sels: { tipo: ["aula"] } }, onFiltros: aviso });
+    expect(screen.getByRole("button", { name: /Aula/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(aviso).toHaveBeenLastCalledWith({ tipo: ["aula"] });
+    expect(lista().getAllByRole("option")).toHaveLength(1);
+  });
+});

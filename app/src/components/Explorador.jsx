@@ -109,10 +109,11 @@ function MoverDialog({ entrada, titulo, pastas, valida, onEscolher, onClose }) {
  */
 export function Explorador({
   chave, titulo, subtitulo, unidade = ["item", "itens"], buscaDica = "Buscar…", itens, pasta = "", setPasta = () => {},
-  raiz = null, pastasRel = [], filtros = [], alternadores = [], favoritos = false, ordens = [], previa, faixa, meta, icone = () => FileText, colunas = [], colunaPasta = true,
+  raiz: raizDada = null, semPastas = false, onFiltros, pastasRel = [], filtros = [], alternadores = [], favoritos = false, ordens = [], previa, faixa, meta, icone = () => FileText, colunas = [], colunaPasta = true,
   onOpen, onRename, onMove, onDelete, onAtualizar, onNovaPasta, onImportar, botoes, filtroNav, menuExtra, vazio, vazioPasta,
   lateral = false, caminho, travados = [], descricao, raizNome = titulo, colunaTopo,
 }) {
+  const raiz = semPastas ? null : raizDada; // semPastas: só os arquivos, numa lista plana (sem pastas, trilha, "Nova pasta" nem mover)
   const [q, setQ] = useState("");
   const [visao, setVisao] = useState(() => ler(`margem.${chave}.visao`, "lista"));
   const [ordem, setOrdem] = useState(() => ler(`margem.${chave}.ordem`, { por: "nome", desc: false }));
@@ -121,6 +122,7 @@ export function Explorador({
   useEffect(() => { if (filtroNav && filtroNav.n !== navVista.current) { navVista.current = filtroNav.n; setSels(filtroNav.sels); setPastaFiltro(null); } }, [filtroNav?.n]); // clique no submenu do menu lateral
   const [tgl, setTgl] = useState([]);          // alternadores ligados
   const [soFav, setSoFav] = useState(false);
+  useEffect(() => { onFiltros?.(sels); }, [sels]);
   const [pastaFiltro, setPastaFiltro] = useState(null); // com filtro ligado a lista é plana; a coluna lateral recorta por pasta
   const [favs, setFavs] = useState(() => ler(`margem.${chave}.fav`, []));
   const [sel, setSel] = useState(null);
@@ -167,10 +169,10 @@ export function Explorador({
     return [...lista].sort((a, b) => d * (cmp(o.chave(a), o.chave(b)) || cmp(a.nome, b.nome)));
   };
 
-  const achatar = filtrando || compacto;
+  const achatar = filtrando || compacto || semPastas;
   const prefixo = pasta ? pasta + "/" : "";
   const absDe = (rel) => (raiz ? raiz.abs + (rel ? "/" + rel : "") : "");
-  const todasPastas = pastasRel;
+  const todasPastas = semPastas ? [] : pastasRel;
   const pastasAqui = achatar || !raiz ? [] : todasPastas.filter((r) => r.startsWith(prefixo) && !r.slice(prefixo.length).includes("/") && r.length > prefixo.length)
     .map((rel) => ({ tipo: "pasta", id: absDe(rel), path: absDe(rel), nome: rel.split("/").pop(), relPasta: rel, dirPai: pasta, n: todos.filter((a) => !a.fixo && (a.pasta === rel || a.pasta.startsWith(rel + "/"))).length }))
     .sort((a, b) => (ordem.por === "nome" && ordem.desc ? -1 : 1) * cmp(a.nome, b.nome));

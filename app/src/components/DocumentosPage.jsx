@@ -90,7 +90,11 @@ async function lerMeta(a) {
 export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefresh, aba, setAba, textoInicial, onUsouTexto, pasta, setPasta, onRename, onMove, onDelete, onNovaPasta, onAtividade, onNovo }) {
   const [banco, setBanco] = useState(null);
   const [noAno, setNoAno] = useState({}); // caminho do ciclo → posição no planejamento do ano
-  const comCiclos = filtroNav?.tipo === "ciclo";
+  // O tipo escolhido na coluna da esquerda (o menu abre a página já com ele marcado); com um tipo só, a tela ganha as colunas e o botão dele.
+  const [tipos, setTipos] = useState(filtroNav?.tipo ? [filtroNav.tipo] : []);
+  useEffect(() => { setTipos(filtroNav?.tipo ? [filtroNav.tipo] : []); }, [filtroNav?.n]);
+  const tipoTela = tipos.length === 1 ? TIPOS.find((t) => t.id === tipos[0]) : undefined;
+  const comCiclos = tipoTela?.id === "ciclo";
   useEffect(() => {
     if (!comCiclos) return;
     let vivo = true;
@@ -139,7 +143,6 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
   const generos = [...new Set(lista.map((i) => i.genero).filter(Boolean))].sort(cmp);
   const letivos = [...new Set(lista.filter((i) => i.letivo).map((i) => i.letivo))].sort().reverse();
   const tiposPresentes = TIPOS.filter((t) => n(t.id) > 0 || FILTROS_FIXOS.includes(t.id)); // os tipos principais têm filtro mesmo sem documentos
-  const tipoTela = TIPOS.find((t) => t.id === filtroNav?.tipo); // aberta pelo menu em um tipo só: a tela é dele
   const doTipo = tipoTela ? n(tipoTela.id) : 0;
   const resumo = tiposPresentes.filter((t) => n(t.id) > 0).map((t) => `${n(t.id)} ${t.nome.toLowerCase()}`).join(" · ");
 
@@ -157,7 +160,7 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
   return (
     <Explorador
       filtroNav={filtroNav && { n: filtroNav.n, sels: filtroNav.tipo ? { tipo: [filtroNav.tipo] } : {} }}
-      lateral caminho={caminho} travados={tipoTela ? ["tipo"] : []} raizNome="Documentos" descricao={(i) => i.trecho}
+      lateral caminho={caminho} semPastas onFiltros={(s) => setTipos(s.tipo ?? [])} raizNome="Documentos" descricao={(i) => i.trecho}
       chave="documentos" titulo={tipoTela?.nome ?? "Documentos"} unidade={tipoTela ? [tipoTela.um.toLowerCase(), tipoTela.nome.toLowerCase()] : ["documento", "documentos"]} buscaDica={DA_TELA[tipoTela?.id]?.busca ?? "Buscar por título, assunto, autor ou trecho…"}
       subtitulo={tipoTela ? <>{doTipo} {(doTipo === 1 ? tipoTela.um : tipoTela.nome).toLowerCase()}</> : <>{todos.length} {todos.length === 1 ? "documento" : "documentos"}{resumo && <> · {resumo}</>}</>}
       itens={lista} pasta={pasta} setPasta={setPasta} raiz={{ rel: RAIZ, abs: raizAbs }} pastasRel={pastasRel} colunaPasta={false} favoritos
