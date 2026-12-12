@@ -81,7 +81,7 @@ export function AnoAbas({ aba, setAba, caminho, items, onOpen, onRefresh, onCicl
       </div>}
       <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
         {aba === "semana" && <SemanaPage ano={ano} onAno={onAno} items={items} onOpen={onOpen} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
-        {aba === "plano" && <AnoPage ano={ano} onAno={onAno} items={items} onOpen={onOpen} onRefresh={onRefresh} onCiclo={onCiclo} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
+        {aba === "plano" && <AnoPage ano={ano} onAno={onAno} items={items} onOpen={onOpen} onRefresh={onRefresh} onCiclo={onCiclo} onRename={onRename} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}
         {aba === "prod" && <CorrecoesPage ano={ano} onAno={onAno} items={items} turmasAno={turmas} onRefresh={onRefresh} onCorrigir={corrigir} onTurma={turma} onOpen={onOpen} onRename={onRename} onDelete={onDelete} turmaGlobal={turmaGlobal} onFiltrarTurma={compacto ? undefined : setFiltro} caminho={caminho} />}
         {aba === "fechamento" && <FechamentoPage ano={ano} onAno={onAno} items={items} onOpen={onOpen} onCorrigir={(p) => { corrigir(p); setAba("prod"); }} onDiario={() => setAba("diario")} onRefresh={onRefresh} turmaGlobal={turmaGlobal} turmas={turmas} onTurma={setFiltro} caminho={caminho} />}
         {aba === "diario" && <DiarioPage key={ano} ano={ano} onAno={onAno} items={items} onOpen={onOpen} onMarkdown={onMarkdown} onRefresh={onRefresh} turmaGlobal={turmaGlobal} onTurma={setFiltro} caminho={caminho} />}

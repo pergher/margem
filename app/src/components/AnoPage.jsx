@@ -1,10 +1,12 @@
-import { IconCheck as Feito, IconFileText as Doc, IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Plus, IconTrash as Lixeira, IconX as X } from "@tabler/icons-react";
+import { IconArrowLeft as Volta, IconCheck as Feito, IconFileText as Doc, IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Plus, IconTrash as Lixeira, IconX as X } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PlanejarCicloDialog } from "@/components/PlanejarCicloDialog";
 import { Editavel, Recurso, resumo as resumoAula, useSugestoes } from "@/components/CicloPage";
 import { invoke } from "@/lib/api";
 import { useWidth } from "@/lib/useWidth";
 import { carregarBncc, buscarHabilidades } from "@/lib/bncc";
+import { NotaEmbutida } from "@/components/NotaEmbutida";
+import { ResizeHandle } from "@/components/ResizeHandle";
 import { FASES, inserirAula, removerAula, moverAula, editarCelula, salvarHabilidades, reparse, anosLetivos, itensDoAno, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
 import { lerSemanas, segundaDe, salvarCicloEAjustarSemanas } from "@/lib/semana";
 import { DefinirTurmas } from "@/components/DefinirTurmas";
@@ -90,7 +92,7 @@ function BuscaHabilidade({ items, fora, titulo, onEscolher, onCancelar }) {
 }
 
 // Coluna da direita: o ciclo escolhido na lista, com habilidades e as aulas em linha do tempo (dadas → próxima → por vir).
-function PainelCiclo({ c, meta, feitas, items, onOpen, onAbrir, onFechar, aplicar }) {
+function PainelCiclo({ c, meta, feitas, items, onOpen, onRecurso, abertaN, onAbrir, onFechar, aplicar }) {
   const sugestoes = useSugestoes();
   const n = c.aulas.length;
   const [ed, setEd] = useState(null); // { tipo: "aula" | "hab", i: número da aula, índice da habilidade ou "nova", texto, recurso, cod, desc }
@@ -192,11 +194,11 @@ function PainelCiclo({ c, meta, feitas, items, onOpen, onAbrir, onFechar, aplica
                 </div>
                 <div className="min-w-0 flex-1">
                   {editando ? formAula : removendo ? confirmar(`Remover a aula ${k}?`, () => { setRem(null); aplicar((t) => removerAula(t, k), { removida: k }); }) : (
-                    <div className={cn("group relative flex min-h-11 items-start rounded-lg bg-muted px-3 py-1.5 hover:bg-accent focus-within:bg-accent", proxima && "shadow-[inset_0_0_0_1px_hsl(var(--primary))]")}>
+                    <div className={cn("group relative flex min-h-11 items-start rounded-lg bg-muted px-3 py-1.5 hover:bg-accent focus-within:bg-accent", (proxima || abertaN === k) && "shadow-[inset_0_0_0_1px_hsl(var(--primary))]")}>
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1">
                         <span title={`Aula ${k} · ${NOME_FASE[a.fase]}`} className={cn("min-w-0 text-sm leading-snug [overflow-wrap:anywhere]", proxima && "font-semibold")}>{resumoAula(a.texto)}</span>
                         {a.recurso
-                          ? <span className="flex min-w-0 items-center gap-1.5 text-xs text-primary"><Doc aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0 truncate"><Recurso texto={a.recurso} items={items} onOpen={onOpen} /></span></span>
+                          ? <span className="flex min-w-0 items-center gap-1.5 text-xs text-primary"><Doc aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0 truncate"><Recurso texto={a.recurso} items={items} onOpen={(p) => (onRecurso ? onRecurso(p, k) : onOpen(p))} /></span></span>
                           : <button type="button" onClick={() => { setRem(null); setEd({ tipo: "aula", i: k, texto: a.texto, recurso: "" }); }} className="inline-flex items-center gap-1.5 self-start text-xs text-muted-foreground hover:underline"><Plus aria-hidden className="h-3.5 w-3.5" />Adicionar recurso</button>}
                       </div>
                       <div className="absolute right-1 top-1 flex items-center gap-0.5 rounded-lg bg-background p-0.5 opacity-0 shadow-[0_0_0_1px_hsl(var(--border)),0_2px_6px_rgba(0,0,0,.12)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
@@ -249,7 +251,7 @@ function LinhaFora({ c, onCiclo, onIncluir, fixo = false, ativo = false }) {
   );
 }
 
-export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefresh, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
+export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefresh, onRename, turmaGlobal, onTurma, caminho }) { // turmaGlobal: filtro vindo da página Ano ("" = todas)
   const compacto = useEhCompacto(); // celular: só leitura (sem incluir, tirar, arrastar nem criar)
   const [plan, setPlan] = useState(false);
   const [dados, setDados] = useState(ultimo);
@@ -261,6 +263,8 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const [alvo, setAlvo] = useState(null); // onde vai cair: "path" de uma linha (entra antes dela) ou "fim:ano:tri"
   const [larguraPainel, setLarguraPainel] = useWidth("planejamento.painel", 384);
   const [sel, setSel] = useState(null); // caminho do ciclo mostrado na coluna da direita
+  const [foco, setFoco] = useState(false); // um recurso foi aberto: lista simplificada à esquerda, ciclo no meio e a nota à direita
+  const [aberta, setAberta] = useState(null); // { path, ciclo, n }: nota aberta na coluna da direita
   const [incl, setIncl] = useState(null); // turma para a qual se está incluindo planejamento
   const [novo, setNovo] = useState(null); // diálogo "Criar próximo ano": { txt (turmas), aulas }
   const [anoSel, setAnoSel] = useAnoLetivo(items, anoDeFora, onAno);
@@ -366,10 +370,54 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const metaSel = (c) => `${c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre` : "Fora de um ano"} · ${c.aulas.length} ${c.aulas.length === 1 ? "aula" : "aulas"}`;
   // Aulas já dadas: a turma do filtro, ou a turma mais adiantada.
   const feitasSel = (c) => Math.max(0, ...progresso(c).filter((p) => !filtro || p.turma === filtro).map((p) => Math.min(p.dadas, c.aulas.length)));
+  const sairDoFoco = () => { setFoco(false); setAberta(null); };
   const painel = cicloSel
-    ? <PainelCiclo key={cicloSel.path} c={cicloSel} meta={metaSel(cicloSel)} feitas={feitasSel(cicloSel)} items={items} onOpen={onOpen} aplicar={aplicarAula(cicloSel)} onAbrir={onCiclo} onFechar={() => setSel(null)} />
+    ? <PainelCiclo key={cicloSel.path} c={cicloSel} meta={metaSel(cicloSel)} feitas={feitasSel(cicloSel)} items={items} onOpen={onOpen} aplicar={aplicarAula(cicloSel)} onAbrir={onCiclo}
+        onRecurso={compacto ? undefined : (path, n) => { setFoco(true); setAberta({ path, ciclo: cicloSel.path, n }); }} abertaN={aberta?.ciclo === cicloSel.path ? aberta.n : null}
+        onFechar={() => { setSel(null); sairDoFoco(); }} />
     : <><RotuloColuna>Ciclo</RotuloColuna><p className="px-3 text-xs text-muted-foreground">Clique em um ciclo do planejamento para ver as etapas e as aulas aqui.</p></>;
   const VAZIO = "rounded-lg border border-dashed p-4 text-sm text-muted-foreground";
+
+  if (foco && !compacto && cicloSel) {
+    const escolherNoFoco = (c) => { setSel(c.path); if (aberta?.ciclo !== c.path) setAberta(null); };
+    return (
+      <div className="flex min-h-0 flex-1">
+        {dialogo}{dialogoIncluir}
+        <aside aria-label="Planejamento do ano" className="flex w-[18.75rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">
+          <button type="button" onClick={sairDoFoco} className={cn(ACAO, "self-start")}><Volta aria-hidden className="h-3.5 w-3.5" />Planejamento completo</button>
+          <div className="px-3 pt-3"><div className="text-xs text-muted-foreground">Planejamento</div><div className="text-[1.75rem] font-semibold leading-9">{anoLetivo}</div></div>
+          {anos.map((ano) => (
+            <section key={ano}>
+              <h2 className="flex items-center gap-2 px-3 pb-1 pt-4 text-sm font-semibold"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: corTurma(`${ano}1`) }} />{ano}º ano</h2>
+              {[1, 2, 3].map((t) => {
+                const lista = visiveis.filter((c) => c.ano === ano && c.tri === t);
+                return (
+                  <div key={t}>
+                    <div className="px-3 pt-2 text-xs text-muted-foreground">{t}º trimestre</div>
+                    {lista.length === 0 ? <p className="px-3 py-1 text-xs text-muted-foreground">A planejar</p>
+                      : lista.map((c) => (
+                        <button key={c.path} type="button" onClick={() => escolherNoFoco(c)} aria-pressed={sel === c.path} title={c.name} className={itemColuna(sel === c.path)}>
+                          <IconeDoTipo tipo="ciclo" />
+                          <span className="min-w-0 flex-1"><span className="block truncate">{c.titulo}</span><span className="block truncate text-xs font-normal text-muted-foreground">{resumoDoCiclo(c)}</span></span>
+                        </button>
+                      ))}
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+        </aside>
+        <aside aria-label="Ciclo selecionado" style={{ width: larguraPainel }} className="flex shrink-0 flex-col gap-1 overflow-auto px-3 py-6">{painel}</aside>
+        <ResizeHandle side="left" width={larguraPainel} setWidth={setLarguraPainel} min={300} max={720} />
+        <main aria-label="Aula aberta" className="flex min-w-0 flex-1 flex-col border-l pt-3">
+          {aberta
+            ? <NotaEmbutida path={aberta.path} items={items} rotulo={`${cicloSel.titulo} / Aula ${aberta.n}`} onFechar={() => setAberta(null)} onTelaCheia={onOpen} onRename={onRename}
+                onTrocar={(path) => setAberta((a) => ({ ...a, path }))} />
+            : <div className="px-6 py-3"><div className="text-xs text-muted-foreground">Aula</div><p className="text-sm text-muted-foreground">Escolha um recurso do ciclo para abri-lo aqui.</p></div>}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <TelaComColuna rotulo="Filtros" coluna={coluna} rotuloDireita="Ciclo selecionado" direita={painel} larguraDireita={larguraPainel} onLarguraDireita={setLarguraPainel} caminho={caminho}>
