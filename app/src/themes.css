@@ -757,7 +757,7 @@
 
 /* Margem (claro): paleta neblina e azul do redesign. `--frame` é a moldura em volta do box e `--sel` o item escolhido (index.css). */
 .t-margem {
-  --frame: 220 25.7% 92.9%; --sel: 224.2 70.4% 94.7%;
+  --frame: 223.3 30% 88.2%; --sel: 224.2 70.4% 94.7%;
   --background: 0 0% 100%; --foreground: 222 17.9% 11%;
   --card: 0 0% 100%; --card-foreground: 222 17.9% 11%;
   --primary: 224.7 61.3% 47.6%; --primary-foreground: 0 0% 100%;
@@ -769,7 +769,7 @@
 }
 /* Margem (escuro): paleta neblina e azul do redesign */
 .t-margem-escuro {
-  --frame: 225 20% 7.8%; --sel: 223.2 33.3% 22%;
+  --frame: 222.9 25.9% 5.3%; --sel: 223.2 33.3% 22%;
   --background: 223.6 17.5% 12.4%; --foreground: 225 26.7% 94.1%;
   --card: 223.6 17.5% 12.4%; --card-foreground: 225 26.7% 94.1%;
   --primary: 225.6 100% 78.8%; --primary-foreground: 225 27.3% 8.6%;
