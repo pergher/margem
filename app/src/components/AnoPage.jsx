@@ -1,9 +1,11 @@
-import { IconGripVertical as Pega, IconPlus as Plus, IconRowInsertTop as InserirAntes, IconTrash as Lixeira, IconX as X } from "@tabler/icons-react";
+import { IconCheck as Feito, IconFileText as Doc, IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Plus, IconTrash as Lixeira, IconX as X } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PlanejarCicloDialog } from "@/components/PlanejarCicloDialog";
 import { Editavel, Recurso, resumo as resumoAula, useSugestoes } from "@/components/CicloPage";
+import { invoke } from "@/lib/api";
 import { useWidth } from "@/lib/useWidth";
-import { FASES, inserirAula, removerAula, moverAula, editarCelula, anosLetivos, itensDoAno, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
+import { carregarBncc, buscarHabilidades } from "@/lib/bncc";
+import { FASES, inserirAula, removerAula, moverAula, editarCelula, salvarHabilidades, reparse, anosLetivos, itensDoAno, criarProximoAno, lerCiclos, incluirCicloNoAno, tirarCicloDoAno, moverCicloNoAno, progressoDoCiclo } from "@/lib/ciclos";
 import { lerSemanas, segundaDe, salvarCicloEAjustarSemanas } from "@/lib/semana";
 import { DefinirTurmas } from "@/components/DefinirTurmas";
 import { lerTurmas, gravarTurmas, turmasDeTexto, sugerirTurmasDoProximoAno, AULAS_PADRAO } from "@/lib/turmas";
@@ -44,12 +46,55 @@ function Aulas({ aulas, semana }) {
 }
 
 const NOME_FASE = Object.fromEntries(FASES.map((f) => [f.id, f.nome]));
-const limpar = (t) => t.replace(/[*_`]/g, "").replace(/^\s*🔻\s*/, "").trim();
+const CAMPO = "h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary";
+const AVISO_REMOVER = "flex flex-wrap items-center gap-2 rounded-lg bg-muted px-3 py-2 shadow-[inset_0_0_0_1px_hsl(var(--err))]";
 
-// Coluna da direita: o ciclo escolhido na lista, com etapas, habilidade, andamento por turma e aulas.
-function PainelCiclo({ c, meta, progresso, items, onOpen, onAbrir, onFechar, aplicar }) {
-  const [novo, setNovo] = useState(null); // { pos, texto }: aula nova sendo escrita
+// Campo único de busca da habilidade: digite o código ou palavras-chave e escolha na lista (a descrição vem junto).
+function BuscaHabilidade({ items, fora, titulo, onEscolher, onCancelar }) {
+  const [mapa, setMapa] = useState(null);
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(0);
+  useEffect(() => { let vivo = true; carregarBncc(items).then((m) => vivo && setMapa(m)); return () => { vivo = false; }; }, [items]);
+  const achadas = mapa ? buscarHabilidades(mapa, q, { fora }) : [];
+  const codigo = /^EF\d\dLP\d\d$/i.exec(q.trim())?.[0].toUpperCase();
+  const avulsa = codigo && mapa && !mapa[codigo] && !fora.includes(codigo) ? { codigo, texto: "" } : null; // código válido que não está na base
+  const opcoes = avulsa ? [...achadas, avulsa] : achadas;
+  const tecla = (e) => {
+    if (e.key === "Escape") onCancelar();
+    else if (e.key === "ArrowDown") { e.preventDefault(); setSel((x) => Math.min(x + 1, opcoes.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setSel((x) => Math.max(x - 1, 0)); }
+    else if (e.key === "Enter") { e.preventDefault(); if (opcoes[sel]) onEscolher(opcoes[sel]); }
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-sel p-3">
+      <div className="text-xs font-semibold text-muted-foreground">{titulo}</div>
+      <input autoFocus role="combobox" aria-expanded={opcoes.length > 0} aria-controls="lista-habilidades" aria-label="Buscar habilidade" value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={tecla}
+        placeholder="Código ou palavra-chave (ex.: EF69LP47, crônica)" className={CAMPO} />
+      {mapa && !Object.keys(mapa).length && <p className="text-xs text-muted-foreground">A base da BNCC não foi encontrada em _sistema/bncc. Digite o código completo para usá-lo sem descrição.</p>}
+      {q.trim() && mapa && Object.keys(mapa).length > 0 && !opcoes.length && <p className="text-xs text-muted-foreground">Nenhuma habilidade encontrada.</p>}
+      {opcoes.length > 0 && (
+        <ul id="lista-habilidades" role="listbox" aria-label="Habilidades encontradas" className="flex max-h-64 flex-col overflow-auto rounded-lg border bg-background">
+          {opcoes.map((h, i) => (
+            <li key={h.codigo} role="option" aria-selected={i === sel}>
+              <button type="button" onMouseEnter={() => setSel(i)} onClick={() => onEscolher(h)} className={cn("flex w-full flex-col items-start px-3 py-2 text-left", i === sel && "bg-accent")}>
+                <span className="text-sm font-semibold">{h.codigo}</span>
+                <span className="text-xs text-muted-foreground">{h.texto || "Usar o código sem descrição"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex justify-end"><button type="button" onClick={onCancelar} className={ACAO}>Cancelar</button></div>
+    </div>
+  );
+}
+
+// Coluna da direita: o ciclo escolhido na lista, com habilidades e as aulas em linha do tempo (dadas → próxima → por vir).
+function PainelCiclo({ c, meta, feitas, items, onOpen, onAbrir, onFechar, aplicar }) {
   const sugestoes = useSugestoes();
+  const n = c.aulas.length;
+  const [ed, setEd] = useState(null); // { tipo: "aula" | "hab", i: número da aula, índice da habilidade ou "nova", texto, recurso, cod, desc }
+  const [rem, setRem] = useState(null); // { tipo, i }
   const [arrasto, setArrasto] = useState(null); // { de, alvo }: aula arrastada e posição de inserção (1..N+1)
   const soltar = () => {
     if (!arrasto || arrasto.alvo == null) return setArrasto(null);
@@ -57,18 +102,50 @@ function PainelCiclo({ c, meta, progresso, items, onOpen, onAbrir, onFechar, apl
     setArrasto(null);
     if (para !== de) aplicar((t) => moverAula(t, de, para), { movida: { de, para } });
   };
-  const sobre = (e, n) => { if (!arrasto) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); const alvo = e.clientY < r.top + r.height / 2 ? n : n + 1; if (alvo !== arrasto.alvo) setArrasto({ ...arrasto, alvo }); };
-  const linhaDrop = <div aria-hidden className="mx-3 h-0.5 bg-primary" />;
-  const inserir = () => { if (novo?.texto?.trim()) { const { pos, texto } = novo; setNovo(null); aplicar((t) => inserirAula(t, pos, texto.trim()), { inserirEm: pos }); } };
-  const ICONE = "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 hover:bg-accent focus-visible:opacity-100 group-hover:opacity-100";
-  const linhaNova = (
-    <div className="mx-3 my-1 flex flex-col gap-2 rounded-lg bg-sel p-2">
-      <span className="text-xs text-muted-foreground">Aula {novo?.pos}</span>
-      <input ref={sugestoes} autoFocus value={novo?.texto ?? ""} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} placeholder="Conteúdo da nova aula" aria-label="Conteúdo da nova aula"
-        onKeyDown={(e) => { if (e.key === "Enter") inserir(); if (e.key === "Escape") setNovo(null); }} className="h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary" />
-      <div className="flex gap-2"><button type="button" disabled={!novo?.texto?.trim()} onClick={inserir} className={PRINCIPAL}>Inserir</button><button type="button" onClick={() => setNovo(null)} className={ACAO}>Cancelar</button></div>
+  const sobre = (e, k) => { if (!arrasto) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); const alvo = e.clientY < r.top + r.height / 2 ? k : k + 1; if (alvo !== arrasto.alvo) setArrasto({ ...arrasto, alvo }); };
+  const linhaDrop = <div aria-hidden className="mx-3 mb-2 h-0.5 bg-primary" />;
+  const fechar = () => { setEd(null); setRem(null); };
+  const hs = c.habTexto;
+
+  const salvarAula = () => {
+    if (!ed?.texto?.trim()) return;
+    const { i, texto, recurso } = ed, t = texto.trim(), r = (recurso ?? "").trim();
+    fechar();
+    if (i === "nova") aplicar((tx) => { const x = inserirAula(tx, n + 1, t); return r ? editarCelula(x, n + 1, 3, r) : x; }, { inserirEm: n + 1 });
+    else aplicar((tx) => editarCelula(editarCelula(tx, i, 2, t), i, 3, r));
+  };
+  const escolherHab = (h) => {
+    const nova = { codigo: h.codigo, texto: h.texto }, i = ed.i;
+    fechar();
+    aplicar((tx) => salvarHabilidades(tx, i === "nova" ? [...hs, nova] : hs.map((x, k) => (k === i ? nova : x))));
+  };
+  const tecla = (salvar) => (e) => { if (e.key === "Enter") { e.preventDefault(); salvar(); } if (e.key === "Escape") fechar(); };
+  const rotulo = (t) => <span className="block text-xs leading-5 text-muted-foreground">{t}</span>;
+  const botoes = (salvar) => (
+    <div className="flex justify-end gap-2">
+      <button type="button" onClick={fechar} className={ACAO}>Cancelar</button>
+      <button type="button" onClick={salvar} className={PRINCIPAL + " !min-h-8 !px-3 text-xs"}>Salvar</button>
     </div>
   );
+  const formAula = (
+    <div className="flex flex-col gap-2 rounded-lg bg-sel p-3">
+      <div className="text-xs font-semibold text-muted-foreground">{ed?.i === "nova" ? "Nova aula" : `Aula ${ed?.i}`}</div>
+      <label className="block">{rotulo("Conteúdo")}<input ref={sugestoes} autoFocus value={ed?.texto ?? ""} onChange={(e) => setEd({ ...ed, texto: e.target.value })} onKeyDown={tecla(salvarAula)} placeholder="Conteúdo da aula" className={CAMPO} /></label>
+      <label className="block">{rotulo("Recurso (opcional)")}<input ref={sugestoes} value={ed?.recurso ?? ""} onChange={(e) => setEd({ ...ed, recurso: e.target.value })} onKeyDown={tecla(salvarAula)} placeholder="Documento, plano de aula ou link" className={CAMPO} /></label>
+      {botoes(salvarAula)}
+    </div>
+  );
+  const formHab = <BuscaHabilidade items={items} fora={hs.map((h) => h.codigo)} titulo={ed?.i === "nova" ? "Adicionar habilidade" : "Trocar habilidade"} onEscolher={escolherHab} onCancelar={fechar} />;
+  const confirmar = (texto, ok) => (
+    <div className={AVISO_REMOVER}>
+      <span className="min-w-[8rem] flex-1 text-xs">{texto}</span>
+      <button type="button" onClick={() => setRem(null)} className={ACAO}>Cancelar</button>
+      <button type="button" onClick={ok} className={cn(ACAO, "border-err text-err")}>Remover</button>
+    </div>
+  );
+  const BTN = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground";
+  const resumoTitulo = n === 0 ? "sem aulas" : feitas === 0 ? `${n} aulas, nenhuma dada` : feitas >= n ? `todas as ${n} dadas` : `${feitas} de ${n} dadas`;
+
   return (
     <>
       <div className="flex items-start gap-2 pl-3">
@@ -80,55 +157,69 @@ function PainelCiclo({ c, meta, progresso, items, onOpen, onAbrir, onFechar, apl
         <button type="button" onClick={onFechar} title="Fechar" aria-label="Fechar a visualização do ciclo" className={SETA}><X aria-hidden className="h-4 w-4" /></button>
       </div>
       <button type="button" onClick={() => onAbrir(c)} className={cn(ACAO, "mx-3 mt-2 self-start")}>Abrir ciclo completo</button>
-      {c.aulas.length > 0 && (
-        <div role="img" aria-label="Etapas das aulas, na ordem" className="mx-3 mt-3 flex h-2 gap-0.5">
-          {c.aulas.map((a) => <span key={a.n} title={`Aula ${a.n}: ${NOME_FASE[a.fase]}`} className="flex-1 rounded" style={{ background: cor[a.fase] }} />)}
-        </div>
-      )}
-      <RotuloColuna depois>Habilidade</RotuloColuna>
-      {c.habilidades.length
-        ? <div className="px-3 text-xs">{c.habilidades.join(", ")}</div>
-        : <span className="mx-3 inline-flex items-center gap-1.5 self-start rounded-lg bg-muted px-2 py-0.5 text-xs font-semibold"><IconeAviso className="h-3.5 w-3.5" />Sem habilidade BNCC</span>}
-      {progresso.length > 0 && <>
-        <RotuloColuna depois>Andamento</RotuloColuna>
-        <div className="flex flex-col gap-3 px-3">
-          {progresso.map((p) => (
-            <div key={p.turma}>
-              <div className="flex items-center gap-2 text-sm"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: corTurma(p.turma) }} /><span className="flex-1">Turma {p.turma}</span><span className="text-xs text-muted-foreground">{p.dadas} de {p.total}</span></div>
-              <div className="mt-2 h-2 rounded-lg bg-accent"><div className={cn("h-2 rounded-lg", p.dadas >= p.total ? "bg-ok" : "bg-primary")} style={{ width: `${p.total ? Math.min(100, (p.dadas / p.total) * 100) : 0}%` }} /></div>
+
+      <RotuloColuna depois>Habilidades</RotuloColuna>
+      <div className="flex flex-col gap-2 px-3">
+        {hs.map((h, i) => (ed?.tipo === "hab" && ed.i === i) ? <div key={h.codigo + i}>{formHab}</div>
+          : (rem?.tipo === "hab" && rem.i === i) ? <div key={h.codigo + i}>{confirmar(`Remover ${h.codigo}?`, () => { setRem(null); aplicar((tx) => salvarHabilidades(tx, hs.filter((_, k) => k !== i))); })}</div>
+          : (
+            <div key={h.codigo + i} className="group flex items-start gap-1 rounded-lg bg-muted py-2 pl-3 pr-1">
+              <div className="min-w-0 flex-1 pt-1"><div className="text-sm font-semibold">{h.codigo}</div>{h.texto && <div className="text-xs text-muted-foreground">{h.texto}</div>}</div>
+              <button type="button" title="Trocar por outra habilidade" aria-label={`Trocar a habilidade ${h.codigo}`} onClick={() => { setRem(null); setEd({ tipo: "hab", i }); }} className={BTN}><Lapis aria-hidden className="h-4 w-4" /></button>
+              <button type="button" title="Remover" aria-label={`Remover a habilidade ${h.codigo}`} onClick={() => { setEd(null); setRem({ tipo: "hab", i }); }} className={cn(BTN, "hover:text-err")}><Lixeira aria-hidden className="h-4 w-4" /></button>
             </div>
           ))}
-        </div>
-      </>}
-      <RotuloColuna depois>Aulas</RotuloColuna>
-      {c.aulas.length === 0 && <p className="px-3 text-xs text-muted-foreground">Sem tabela de aulas.</p>}
-      {c.aulas.map((a) => (
-        <div key={a.n} onDragOver={(e) => sobre(e, a.n)} onDrop={(e) => { e.preventDefault(); soltar(); }} className={arrasto?.de === a.n ? "opacity-40" : undefined}>
-          {arrasto?.alvo === a.n && linhaDrop}
-          {novo?.pos === a.n && linhaNova}
-          <div className="linha-aula group flex shrink-0 items-start gap-1.5 rounded-lg px-3 py-1.5 hover:bg-accent/40">
-            <span draggable title="Arraste para mudar a ordem da aula" aria-label={`Arrastar a aula ${a.n}`}
-              onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(a.n)); const l = e.currentTarget.closest(".linha-aula"); if (l) e.dataTransfer.setDragImage(l, 12, 12); setArrasto({ de: a.n, alvo: null }); }}
-              onDragEnd={() => setArrasto(null)} className="-ml-2 mt-0.5 flex h-5 w-4 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground/60 opacity-0 hover:bg-accent focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing"><Pega aria-hidden className="h-4 w-4" /></span>
-            <span className="mt-0.5 w-4 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{a.n}</span>
-            <span title={`Aula ${a.n}: ${NOME_FASE[a.fase]}`} role="img" aria-label={NOME_FASE[a.fase]} className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ background: cor[a.fase] }} />
-            <span className="min-w-0 flex-1">
-              <Editavel label={`Conteúdo da aula ${a.n}`} valor={a.texto} render={resumoAula} className="block min-h-[1.25rem] text-sm" onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
-              <Editavel label={`Recurso da aula ${a.n}`} valor={a.recurso} placeholder="Recurso" className="block min-h-[1.25rem] text-xs" render={(t) => <Recurso texto={t} items={items} onOpen={onOpen} />} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} />
-            </span>
-            <span className="flex shrink-0">
-              <button type="button" title={`Inserir uma aula antes da ${a.n} (as seguintes deslocam)`} aria-label={`Inserir antes da aula ${a.n}`} onClick={() => setNovo({ pos: a.n, texto: "" })} className={ICONE}><InserirAntes aria-hidden className="h-4 w-4" /></button>
-              <button type="button" title={`Remover a aula ${a.n} (as seguintes sobem)`} aria-label={`Remover a aula ${a.n}`} onClick={() => { if (window.confirm(`Remover a aula ${a.n}?\n\n${resumoAula(a.texto)}`)) aplicar((t) => removerAula(t, a.n), { removida: a.n }); }} className={cn(ICONE, "hover:text-err")}><Lixeira aria-hidden className="h-4 w-4" /></button>
-            </span>
-          </div>
-        </div>
-      ))}
-      <div onDragOver={(e) => { if (arrasto) { e.preventDefault(); if (arrasto.alvo !== c.aulas.length + 1) setArrasto({ ...arrasto, alvo: c.aulas.length + 1 }); } }} onDrop={(e) => { e.preventDefault(); soltar(); }}>
-        {arrasto?.alvo === c.aulas.length + 1 && linhaDrop}
-        {novo?.pos === c.aulas.length + 1 && linhaNova}
+        {ed?.tipo === "hab" && ed.i === "nova" && formHab}
+        {!hs.length && !c.habilidades.length && !(ed?.tipo === "hab") && <span className="inline-flex items-center gap-1.5 self-start rounded-lg bg-muted px-2 py-0.5 text-xs font-semibold"><IconeAviso className="h-3.5 w-3.5" />Sem habilidade BNCC</span>}
+        {!hs.length && c.habilidades.length > 0 && <div className="text-xs">{c.habilidades.join(", ")}</div>}
+        {!(ed?.tipo === "hab" && ed.i === "nova") && <button type="button" onClick={() => { setRem(null); setEd({ tipo: "hab", i: "nova" }); }} className={cn(ACAO, "self-stretch")}><Plus aria-hidden className="h-3.5 w-3.5" />{hs.length ? "Adicionar habilidade" : "Adicionar códigos da BNCC"}</button>}
+      </div>
+
+      <RotuloColuna depois>Aulas · {resumoTitulo}</RotuloColuna>
+      {n === 0 && <p className="px-3 text-xs text-muted-foreground">Nenhuma aula neste ciclo.</p>}
+      <div className="flex flex-col">
+        {c.aulas.map((a, idx) => {
+          const k = a.n, feita = idx < feitas, proxima = idx === feitas && feitas > 0, corA = cor[a.fase];
+          const seg = idx === n - 1 ? "transparent" : idx < feitas - 1 ? "hsl(var(--primary))" : idx === feitas - 1 ? "linear-gradient(hsl(var(--primary)), hsl(var(--border)))" : "hsl(var(--border))";
+          const editando = ed?.tipo === "aula" && ed.i === k, removendo = rem?.tipo === "aula" && rem.i === k;
+          return (
+            <div key={k} onDragOver={(e) => sobre(e, k)} onDrop={(e) => { e.preventDefault(); soltar(); }} className={arrasto?.de === k ? "opacity-40" : undefined}>
+              {arrasto?.alvo === k && linhaDrop}
+              <div className="flex gap-3 px-3 pb-2">
+                <div className="flex w-4 shrink-0 flex-col items-center pt-3.5">
+                  <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 box-border" style={{ borderColor: corA, background: feita ? corA : "hsl(var(--background))", opacity: feita || proxima ? 1 : 0.55, boxShadow: proxima ? `0 0 0 4px color-mix(in srgb, ${corA} 25%, transparent)` : "none" }}>{feita && <Feito className="h-2.5 w-2.5 text-white" strokeWidth={3} />}</span>
+                  <span aria-hidden className="mt-1 min-h-2 w-0.5 flex-1 rounded-sm" style={{ background: seg }} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  {editando ? formAula : removendo ? confirmar(`Remover a aula ${k}?`, () => { setRem(null); aplicar((t) => removerAula(t, k), { removida: k }); }) : (
+                    <div className={cn("group relative flex min-h-11 items-start rounded-lg bg-muted px-3 py-1.5 hover:bg-accent focus-within:bg-accent", proxima && "shadow-[inset_0_0_0_1px_hsl(var(--primary))]")}>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1">
+                        <span title={`Aula ${k} · ${NOME_FASE[a.fase]}`} className={cn("min-w-0 text-sm leading-snug [overflow-wrap:anywhere]", proxima && "font-semibold")}>{resumoAula(a.texto)}</span>
+                        {a.recurso
+                          ? <span className="flex min-w-0 items-center gap-1.5 text-xs text-primary"><Doc aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0 truncate"><Recurso texto={a.recurso} items={items} onOpen={onOpen} /></span></span>
+                          : <button type="button" onClick={() => { setRem(null); setEd({ tipo: "aula", i: k, texto: a.texto, recurso: "" }); }} className="inline-flex items-center gap-1.5 self-start text-xs text-muted-foreground hover:underline"><Plus aria-hidden className="h-3.5 w-3.5" />Adicionar recurso</button>}
+                      </div>
+                      <div className="absolute right-1 top-1 flex items-center gap-0.5 rounded-lg bg-background p-0.5 opacity-0 shadow-[0_0_0_1px_hsl(var(--border)),0_2px_6px_rgba(0,0,0,.12)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                        <span draggable title="Arrastar para mudar a ordem" aria-label={`Arrastar a aula ${k} para mudar a ordem`}
+                          onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(k)); const l = e.currentTarget.closest(".group"); if (l) e.dataTransfer.setDragImage(l, 12, 12); setArrasto({ de: k, alvo: null }); }}
+                          onDragEnd={() => setArrasto(null)} className={cn(BTN, "cursor-grab active:cursor-grabbing")}><Pega aria-hidden className="h-4 w-4" /></span>
+                        <button type="button" title="Editar" aria-label={`Editar a aula ${k}`} onClick={() => { setRem(null); setEd({ tipo: "aula", i: k, texto: a.texto, recurso: a.recurso }); }} className={BTN}><Lapis aria-hidden className="h-4 w-4" /></button>
+                        <button type="button" title="Remover" aria-label={`Remover a aula ${k}`} onClick={() => { setEd(null); setRem({ tipo: "aula", i: k }); }} className={cn(BTN, "hover:text-err")}><Lixeira aria-hidden className="h-4 w-4" /></button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div onDragOver={(e) => { if (arrasto) { e.preventDefault(); if (arrasto.alvo !== n + 1) setArrasto({ ...arrasto, alvo: n + 1 }); } }} onDrop={(e) => { e.preventDefault(); soltar(); }}>
+        {arrasto?.alvo === n + 1 && linhaDrop}
         {arrasto && <div className="h-6" />}
       </div>
-      <button type="button" onClick={() => setNovo({ pos: c.aulas.length + 1, texto: "" })} className={cn(ACAO, "mx-3 mt-2 self-start")}><Plus aria-hidden className="h-3.5 w-3.5" />Aula</button>
+      {ed?.tipo === "aula" && ed.i === "nova" && <div className="mx-3 mt-1">{formAula}</div>}
+      {!(ed?.tipo === "aula" && ed.i === "nova") && <button type="button" onClick={() => { setRem(null); setEd({ tipo: "aula", i: "nova", texto: "", recurso: "" }); }} className={cn(ACAO, "mx-3 mt-2")}><Plus aria-hidden className="h-3.5 w-3.5" />Adicionar aula</button>}
     </>
   );
 }
@@ -261,11 +352,22 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
     {pendencia("Sem aulas", semAulas, "Nenhum ciclo")}
     {pendencia("Sem título", semTitulo, "Nenhum ciclo")}
   </>;
-  const aplicarAula = (c) => (acao, ajuste) => salvarCicloEAjustarSemanas(items, c, acao, ajuste).then(() => { setTick((t) => t + 1); onRefresh?.(); }).catch((e) => setErro(String(e?.message ?? e)));
+  // Edita só a nota do ciclo e atualiza só ela na tela: a lista de arquivos não muda, então não há o que reescanear.
+  // Só quando o ajuste mexe nas notas de semana (aula movida, inserida ou removida) é que se relê o resto.
+  const aplicarAula = (c) => async (acao, ajuste) => {
+    try {
+      await salvarCicloEAjustarSemanas(items, c, acao, ajuste);
+      const novo = reparse(c, { path: c.path, name: c.name }, await invoke("read_note", { path: c.path }));
+      setDados((d) => { const n = { ...d, ciclos: d.ciclos.map((x) => (x.path === c.path ? novo : x)) }; ultimo = n; return n; });
+      if (ajuste) { setTick((t) => t + 1); }
+    } catch (e) { setErro(String(e?.message ?? e)); }
+  };
   const cicloSel = sel ? ciclos.find((c) => c.path === sel) : null;
   const metaSel = (c) => `${c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre` : "Fora de um ano"} · ${c.aulas.length} ${c.aulas.length === 1 ? "aula" : "aulas"}`;
+  // Aulas já dadas: a turma do filtro, ou a turma mais adiantada.
+  const feitasSel = (c) => Math.max(0, ...progresso(c).filter((p) => !filtro || p.turma === filtro).map((p) => Math.min(p.dadas, c.aulas.length)));
   const painel = cicloSel
-    ? <PainelCiclo key={cicloSel.path} c={cicloSel} meta={metaSel(cicloSel)} progresso={progresso(cicloSel)} items={items} onOpen={onOpen} aplicar={aplicarAula(cicloSel)} onAbrir={onCiclo} onFechar={() => setSel(null)} />
+    ? <PainelCiclo key={cicloSel.path} c={cicloSel} meta={metaSel(cicloSel)} feitas={feitasSel(cicloSel)} items={items} onOpen={onOpen} aplicar={aplicarAula(cicloSel)} onAbrir={onCiclo} onFechar={() => setSel(null)} />
     : <><RotuloColuna>Ciclo</RotuloColuna><p className="px-3 text-xs text-muted-foreground">Clique em um ciclo do planejamento para ver as etapas e as aulas aqui.</p></>;
   const VAZIO = "rounded-lg border border-dashed p-4 text-sm text-muted-foreground";
 
