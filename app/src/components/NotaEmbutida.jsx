@@ -41,8 +41,8 @@ export function NotaEmbutida({ path, items, onTrocar, onTelaCheia, onFechar, onR
   useEffect(() => {
     let vivo = true;
     setEstado("carregando"); setSalvo(true); setErroGravar(""); setInfo(null);
-    lerInfo(path);
-    invoke("read_note", { path }).then((t) => { if (!vivo) return; ed.current?.setText(t, false); setTexto(t); setEstado("ok"); }).catch((e) => vivo && setEstado(String(e?.message ?? e)));
+    // O texto vem primeiro: avisos, menções e histórico só são pedidos depois dele (os comandos esperam uns pelos outros).
+    invoke("read_note", { path }).then((t) => { if (!vivo) return; ed.current?.setText(t, false); setTexto(t); setEstado("ok"); lerInfo(path); }).catch((e) => vivo && setEstado(String(e?.message ?? e)));
     return () => { vivo = false; gravar(); };
   }, [path]);
 
@@ -76,7 +76,7 @@ export function NotaEmbutida({ path, items, onTrocar, onTelaCheia, onFechar, onR
           <Editor ref={ed} titulo={nomeDe(path)} onChange={aoMudar} onSave={gravar} onLink={aoLink} onRename={renomear} />
         </div>
         <div className="flex max-[1099px]:hidden"><ResizeHandle side="right" width={largSumario} setWidth={setLargSumario} min={180} max={480} /></div>
-        <ColunaDaNota largura={largSumario} titulos={headingsOf(texto).filter((h) => h.level <= 3)} onIr={(pos) => ed.current?.goTo(pos)} info={info} onOpen={(p) => gravar().then(() => onTrocar(p))} path={path} texto={texto} onRestore={restaurar} histTick={histTick} />
+        <ColunaDaNota largura={largSumario} titulos={headingsOf(texto).filter((h) => h.level <= 3)} onIr={(pos) => ed.current?.goTo(pos)} info={info} onOpen={(p) => gravar().then(() => onTrocar(p))} path={estado === "ok" ? path : null} texto={texto} onRestore={restaurar} histTick={histTick} />
       </div>
     </>
   );

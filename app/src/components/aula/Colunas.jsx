@@ -72,7 +72,7 @@ export function ColunaDaNota({ largura, titulos, onIr, info, onOpen, path, texto
         <button key={m.path} type="button" onClick={() => onOpen(m.path)} title={m.rel} className={itemColuna(false)}><span className="truncate">{m.name}</span></button>
       ))}
       <h2 className={ROTULO + " pt-5"}>Histórico</h2>
-      <div className="flex shrink-0 flex-col"><Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /></div>
+      <div className="flex shrink-0 flex-col">{path ? <Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /> : <p className="px-4 py-3 text-sm text-muted-foreground">Carregando…</p>}</div>
     </aside>
   );
 }
