@@ -391,7 +391,7 @@ export function Explorador({
     const outros = [...(temFav ? [{ id: "_fav", nome: "Favoritas", n: quantos((i) => i.fav), ligado: soFav, alternar: () => setSoFav((v) => !v) }] : []),
       ...alternadores.map((a) => ({ id: a.id, nome: a.nome, n: quantos(a.teste), ligado: tgl.includes(a.id), alternar: () => setTgl((t) => (t.includes(a.id) ? t.filter((x) => x !== a.id) : [...t, a.id])) })).filter((o) => o.n > 0 || o.ligado)];
     return (
-      <aside aria-label="Pastas e filtros" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6" {...parar}>
+      <aside aria-label="Pastas e filtros" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6" {...parar}>
         {colunaTopo}
         {raiz && <>
           <h2 className={ROTULO}>Pastas</h2>

@@ -14,7 +14,7 @@ export const LINHA_BLOCO = "flex w-full flex-wrap items-center gap-x-4 gap-y-2 b
 export const LINHA_CLICAVEL = LINHA_BLOCO + " hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring";
 
 /** Item de coluna lateral (navegação e filtro): o atual ganha fundo e a cor principal. */
-export const itemColuna = (atual) => "flex min-h-8 w-full shrink-0 items-center gap-2 rounded-lg px-3 py-1 text-left text-sm " + (atual ? "bg-sel font-semibold text-primary" : "hover:bg-accent");
+export const itemColuna = (atual) => "flex min-h-8 w-full shrink-0 items-center gap-2 rounded-lg px-3 py-1 text-left text-xs " + (atual ? "bg-sel font-semibold text-primary" : "hover:bg-accent");
 
 /** Título de grupo nas colunas laterais (Tipo, Situação, Turmas…): maiúsculas pequenas, para não se confundir com os itens clicáveis. */
 export const ROTULO = "px-3 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground";

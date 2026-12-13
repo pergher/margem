@@ -406,8 +406,4 @@
 .cm-prop-largo { grid-column: 1 / -1; }
 
 /* Planejamento: coluna dos ciclos (accordion) com fundo azulado e sombra para o lado da aula aberta. */
-.coluna-planejamento { display: flex; max-width: 70%; flex: none; flex-direction: column; overflow: auto; padding: 1.5rem 2rem 3rem; }
-/* Área da aula, ao lado da coluna dos ciclos. */
-.area-aula { position: relative; z-index: 1; background: hsl(var(--background)); }
-/* Nota aberta ao lado de uma lista: o texto começa na esquerda, em vez de centralizado. */
-.nota-esquerda .cm-editor .cm-scroller { justify-content: flex-start; }
+.coluna-planejamento { display: flex; min-width: 0; flex: 1; flex-direction: column; overflow: auto; padding: 1.5rem 2rem 3rem; }

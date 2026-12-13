@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export function SumarioAula({ titulos, atual, onIr }) {
   const min = titulos.length ? Math.min(...titulos.map((t) => t.level)) : 1;
   return (
-    <nav aria-label="Sumário" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6 max-[899px]:hidden">
+    <nav aria-label="Sumário" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6 max-[899px]:hidden">
       <h2 className={ROTULO}>Nesta aula</h2>
       {titulos.length === 0 && <p className="px-3 text-xs text-muted-foreground">Sem títulos.</p>}
       {titulos.map((t, i) => (
@@ -44,35 +44,6 @@ export function SobreAula({ info, onOpen, path, texto, onRestore, histTick, onIA
       <div className="flex shrink-0 flex-col"><Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /></div>
       <div className="min-h-4 flex-1" />
       {onIA && <button type="button" onClick={onIA} className={cn(ACAO, "min-h-9 w-full shrink-0 justify-start")}><IconSparkles aria-hidden className="h-4 w-4" />Perguntar à IA</button>}
-    </aside>
-  );
-}
-
-/** Coluna à direita da nota aberta dentro de outra tela: o sumário, os avisos, as menções e o histórico. */
-export function ColunaDaNota({ largura, titulos, onIr, info, onOpen, path, texto, onRestore, histTick }) {
-  const min = titulos.length ? Math.min(...titulos.map((t) => t.level)) : 1;
-  const avisos = info?.issues ?? [], mencoes = info?.backlinks ?? [];
-  return (
-    <aside aria-label="Sobre esta aula" style={{ width: largura }} className="flex shrink-0 flex-col gap-1 overflow-auto px-3 py-6 max-[1099px]:hidden">
-      <h2 className={ROTULO}>Nesta aula</h2>
-      {titulos.length === 0 && <p className="px-3 text-xs text-muted-foreground">Sem títulos.</p>}
-      {titulos.map((t, i) => (
-        <button key={i} type="button" onClick={() => onIr(t.pos)} title={t.title} className={itemColuna(false)} style={t.level > min ? { paddingLeft: `${0.75 + (t.level - min) * 0.75}rem` } : undefined}>
-          <span className="truncate">{t.title}</span>
-        </button>
-      ))}
-      <h2 className={ROTULO + " pt-5"}>Avisos{avisos.length > 0 && ` · ${avisos.length}`}</h2>
-      {avisos.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum aviso.</p>}
-      {avisos.map((a, i) => (
-        <p key={i} title={`linha ${a.line}`} className="flex items-start gap-2 px-3 py-1 text-sm"><IconeAviso className="mt-0.5 h-4 w-4" /><span className="min-w-0 break-words">{a.msg}</span></p>
-      ))}
-      <h2 className={ROTULO + " pt-5"}>Mencionada em</h2>
-      {mencoes.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum arquivo aponta para esta aula.</p>}
-      {mencoes.map((m) => (
-        <button key={m.path} type="button" onClick={() => onOpen(m.path)} title={m.rel} className={itemColuna(false)}><span className="truncate">{m.name}</span></button>
-      ))}
-      <h2 className={ROTULO + " pt-5"}>Histórico</h2>
-      <div className="flex shrink-0 flex-col">{path ? <Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /> : <p className="px-4 py-3 text-sm text-muted-foreground">Carregando…</p>}</div>
     </aside>
   );
 }

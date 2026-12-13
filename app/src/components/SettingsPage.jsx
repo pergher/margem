@@ -45,7 +45,7 @@ export function SettingsPage({ tema, overrides, setOverrides, items = [], onRefr
   return (
     <CaminhoDaSecao.Provider value={caminho?.(nomeDaSecao) ?? null}>
     <div className="flex min-h-0 flex-1">
-      <nav aria-label="Seções das configurações" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">
+      <nav aria-label="Seções das configurações" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6">
         <h2 className={ROTULO}>Configurações</h2>
         {SECOES.filter((s) => isTauri || !s.soApp).map((s) => (
           <button key={s.id} onClick={() => setSecao(s.id)} aria-current={secao === s.id ? "page" : undefined}

@@ -100,7 +100,7 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
   return (
     <div className="flex min-h-0 flex-1">
       {!compacto && (
-        <aside aria-label="Turmas e semanas" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">
+        <aside aria-label="Turmas e semanas" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6">
           {seletor && <><h2 className={ROTULO}>Ano letivo</h2>{seletor}</>}
           <h2 className={ROTULO + (seletor ? " pt-4" : "")}>Turmas</h2>
           {filtros.map((o) => (

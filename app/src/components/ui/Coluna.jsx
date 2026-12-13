@@ -57,7 +57,7 @@ export function TelaComColuna({ rotulo, coluna, direita, rotuloDireita, larguraD
   const compacto = useEhCompacto();
   return (
     <div className="flex min-h-0 flex-1">
-      {!compacto && coluna && <aside aria-label={rotulo} className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">{coluna}</aside>}
+      {!compacto && coluna && <aside aria-label={rotulo} className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6">{coluna}</aside>}
       <div className={cn("min-w-0 flex-1 overflow-auto", compacto ? "p-4" : "px-6 pb-16 pt-6 min-[1100px]:px-12")}>
         {!compacto && caminho && <div className="mb-3">{caminho}</div>}
         {children}

@@ -135,7 +135,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
 
   return (
     <div className="flex min-h-0 flex-1">
-      <aside aria-label="Dados do ciclo" className="w-[14.5rem] shrink-0 overflow-auto border-r px-3 py-6">
+      <aside aria-label="Dados do ciclo" className="w-[14.5rem] shrink-0 overflow-auto border-r bg-primary/[0.06] px-3 py-6">
         {c.objetivo && <>
           <h2 className={ROTULO}>Objetivo</h2>
           <p className="px-3 pb-5 text-sm">{c.objetivo}</p>

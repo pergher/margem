@@ -301,9 +301,11 @@ export async function ajustarSemanasAoCiclo(items, cicloNome, ajuste) {
 }
 
 /** Altera a tabela do ciclo e as semanas que apontam para ele numa operação só: nada é gravado se algum cálculo falhar. */
-export async function salvarCicloEAjustarSemanas(items, ciclo, acao, ajuste) {
+export async function salvarCicloEAjustarSemanas(items, ciclo, acao, ajuste, aoCalcular) {
   const cicloText = await invoke("read_note", { path: ciclo.path });
-  const escritas = [{ path: ciclo.path, text: acao(cicloText) }];
+  const novoText = acao(cicloText);
+  aoCalcular?.(novoText); // a tela já pode mostrar o resultado enquanto o disco grava
+  const escritas = [{ path: ciclo.path, text: novoText }];
   if (ajuste) escritas.push(...await planejarAjusteSemanas(items, ciclo.name, ajuste));
   await gravarVarios(escritas);
 }

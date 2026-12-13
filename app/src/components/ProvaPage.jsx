@@ -117,7 +117,7 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
   // Assuntos das questões independentes, para filtrar com um clique.
   const assuntos = [...b.independentes.reduce((m, q) => (q.assunto ? m.set(q.assunto, (m.get(q.assunto) ?? 0) + 1) : m), new Map())];
   const textosVisiveis = b.textos.filter((t) => t.questoes.some((q) => passa(q, t.titulo))), soltas = b.independentes.filter((q) => passa(q));
-  const lateral = (borda) => cn("flex flex-col gap-1 px-3", compacto ? "w-full shrink-0 py-3" : cn("w-[13.5rem] shrink-0 overflow-auto py-6", borda));
+  const lateral = (borda) => cn("flex flex-col gap-1 px-3", compacto ? "w-full shrink-0 py-3" : cn("w-[13.5rem] shrink-0 overflow-auto py-6", borda, borda === "border-r" && "bg-primary/[0.06]"));
   const exportar = [
     ["Baixar DOCX", Download, async () => baixar(nomeArq("Prova"), await docxBlob(ps(), opcExport()))],
     ["PDF ou imprimir", Imprimir, () => imprimir(ps(), "Prova", opcExport())],

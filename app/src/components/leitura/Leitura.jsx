@@ -93,7 +93,7 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
   return (
     <div className="flex min-h-0 flex-1">
       {!compacto && secoes.length > 0 && (
-        <nav aria-label="Sumário" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6 max-[899px]:hidden">
+        <nav aria-label="Sumário" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6 max-[899px]:hidden">
           <h2 className={ROTULO}>Nesta gramática</h2>
           {secoes.map((s, i) => <button key={s.id} type="button" aria-current={atual === i ? "true" : undefined} onClick={() => ir(i)} className={itemColuna(atual === i)}><span className="truncate">{s.nome}</span></button>)}
         </nav>
