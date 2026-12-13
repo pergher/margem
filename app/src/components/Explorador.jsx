@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ACAO, itemColuna } from "@/components/ui/estilos";
+import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconArrowDown as ArrowDown, IconArrowUp as ArrowUp, IconCircleDot as CircleDot, IconChevronRight as ChevronRight, IconFileText as FileText, IconFilter as Filter, IconFolder as Folder, IconFolderSymlink as FolderInput, IconFolderOpen as FolderOpen, IconFolderPlus as FolderPlus, IconLayoutGrid as LayoutGrid, IconList as List, IconPencil as Pencil, IconSearch as Search, IconStar as Star, IconTag as Tag, IconTrash as Trash2, IconUpload as Upload, IconX as X } from "@tabler/icons-react";
 import { Vazio } from "@/components/ui/estado";
 import { cn } from "@/lib/utils";
@@ -556,5 +556,4 @@ export function Explorador({
   );
 }
 
-const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
 const ordemColuna = (id) => ({ tipo: 0, sit: 1, genero: 1, ano: 2 })[id] ?? 3; // ordem dos grupos na coluna lateral

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Mais, IconRowInsertTop as InserirAntes, IconSparkles as Estrelas, IconTrash as Lixeira } from "@tabler/icons-react";
-import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna } from "@/components/ui/estilos";
+import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { corTurma } from "@/lib/cores";
 import { cn } from "@/lib/utils";
@@ -247,5 +247,4 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   );
 }
 
-const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
 const ICONE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent";

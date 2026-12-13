@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import { itemColuna } from "@/components/ui/estilos";
+import { itemColuna, ROTULO } from "@/components/ui/estilos";
 import { useEffect } from "react";
 import { IconKeyboard as Keyboard, IconUsers as Users, IconFileText as FileText, IconFolderOpen as FolderOpen, IconDownload as Download, IconPalette as Palette, IconSun as Sun, IconMoon as Moon, IconHome as House, IconBook as BookText, IconHelpCircle as CircleHelp, IconClipboardCheck as ClipboardCheck, IconSearch as Search, IconSettings as Settings, IconFileCheck as FileCheck, IconCalendarEvent as CalendarDays, IconSchool as GraduationCap, IconInfoCircle as Info, IconSparkles as Sparkles } from "@tabler/icons-react";
 import { invoke, isTauri } from "@/lib/api";
@@ -46,7 +46,7 @@ export function SettingsPage({ tema, overrides, setOverrides, items = [], onRefr
     <CaminhoDaSecao.Provider value={caminho?.(nomeDaSecao) ?? null}>
     <div className="flex min-h-0 flex-1">
       <nav aria-label="Seções das configurações" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6">
-        <h2 className="px-3 pb-1 text-xs font-normal text-muted-foreground">Configurações</h2>
+        <h2 className={ROTULO}>Configurações</h2>
         {SECOES.filter((s) => isTauri || !s.soApp).map((s) => (
           <button key={s.id} onClick={() => setSecao(s.id)} aria-current={secao === s.id ? "page" : undefined}
             className={itemColuna(secao === s.id)}>

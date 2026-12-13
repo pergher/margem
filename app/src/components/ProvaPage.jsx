@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IconSearch as Search, IconX as X, IconDownload as Download, IconPrinter as Imprimir, IconCopy as Copiar, IconPencil as Lapis, IconQuote as Citacao } from "@tabler/icons-react";
-import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna } from "@/components/ui/estilos";
+import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
@@ -247,7 +247,6 @@ export function ProvaPage({ items, onOpen, onRefresh, textoInicial, onUsouTexto,
   );
 }
 
-const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
 
 function Folha({ q, n }) {
   const [primeira, ...resto] = q.corpo.split("\n");

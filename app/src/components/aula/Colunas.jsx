@@ -3,11 +3,10 @@ import { useState } from "react";
 import { IconPlus, IconSparkles, IconChevronDown } from "@tabler/icons-react";
 import { Chips, Text, Historico } from "@/components/RightPanel";
 import { IconeAviso } from "@/components/ui/Aviso";
-import { ACAO, itemColuna } from "@/components/ui/estilos";
+import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { parseFm, codigosHabilidades } from "@/lib/frontmatter";
 import { cn } from "@/lib/utils";
 
-const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
 
 /** `titulos`: os cabeçalhos do texto; `atual`: índice do que está na tela. */
 export function SumarioAula({ titulos, atual, onIr }) {

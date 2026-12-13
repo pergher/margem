@@ -2,14 +2,14 @@ import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 // Telas com coluna lateral: o mesmo desenho em Semana, Planejamento, Produções, Diário e Fechamento.
 import { useState } from "react";
 import { ResizeHandle } from "@/components/ResizeHandle";
-import { itemColuna } from "@/components/ui/estilos";
+import { itemColuna, ROTULO } from "@/components/ui/estilos";
 import { anoPadrao } from "@/lib/ciclos";
 import { corTurma } from "@/lib/cores";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 
 export function RotuloColuna({ children, depois, className }) {
-  return <h2 className={cn("px-3 pb-1 text-xs font-normal text-muted-foreground", depois && "pt-4", className)}>{children}</h2>;
+  return <h2 className={cn(ROTULO, depois && "pt-4", className)}>{children}</h2>;
 }
 
 const SETA = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-30";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ACAO, BLOCO, itemColuna } from "@/components/ui/estilos";
+import { ACAO, BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconPlus as Plus, IconX as X, IconArrowBarToUp as ArrowUpToLine } from "@tabler/icons-react";
 import { FASES, lerCiclos, anosLetivos, itensDoAno } from "@/lib/ciclos";
@@ -204,7 +204,6 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
   );
 }
 
-const ROTULO = "px-3 pb-1 text-xs font-normal text-muted-foreground";
 const SETA = "flex h-11 w-11 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-30 md:h-9 md:w-9";
 const ICONE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent";
 const BOTAO = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium hover:bg-accent";

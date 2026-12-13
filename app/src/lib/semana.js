@@ -125,14 +125,14 @@ export function parseSemanaNota(text) {
 
 export async function lerSemanas(items) {
   const its = items.filter((i) => /^Anos\/\d{4}\/Semanas\/[^/]+\.md$/.test(i.rel)).sort((a, b) => a.rel.localeCompare(b.rel));
-  const out = [];
-  for (const it of its) {
+  // As notas são lidas todas ao mesmo tempo (antes, uma depois da outra); a ordem do resultado é a da lista.
+  const lidas = await Promise.all(its.map(async (it) => {
     try {
       const text = await invoke("read_note", { path: it.path });
-      if (/^tipo:\s*semana\s*$/m.test(text)) out.push({ path: it.path, name: it.name, ...parseSemanaNota(text) });
-    } catch { /* ignora nota ilegível */ }
-  }
-  return out;
+      return /^tipo:\s*semana\s*$/m.test(text) ? { path: it.path, name: it.name, ...parseSemanaNota(text) } : null;
+    } catch { return null; /* ignora nota ilegível */ }
+  }));
+  return lidas.filter(Boolean);
 }
 
 const mesmaChave = (a, nome, n) => a.cicloNome && a.cicloNome.toLowerCase() === nome.toLowerCase() && a.cicloN === n;

@@ -10,7 +10,7 @@ import { comLinks } from "@/components/PainelGramatica";
 import { MarkdownComMapa } from "@/components/AulaDaNota";
 import { SeloGenero } from "@/components/ui/Genero";
 import { IconeDoTipo } from "@/lib/tiposNota";
-import { BOTAO, PRINCIPAL, itemColuna } from "@/components/ui/estilos";
+import { BOTAO, PRINCIPAL, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 
@@ -94,7 +94,7 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
     <div className="flex min-h-0 flex-1">
       {!compacto && secoes.length > 0 && (
         <nav aria-label="Sumário" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r px-3 py-6 max-[899px]:hidden">
-          <h2 className="px-3 pb-1 text-xs font-normal text-muted-foreground">Nesta gramática</h2>
+          <h2 className={ROTULO}>Nesta gramática</h2>
           {secoes.map((s, i) => <button key={s.id} type="button" aria-current={atual === i ? "true" : undefined} onClick={() => ir(i)} className={itemColuna(atual === i)}><span className="truncate">{s.nome}</span></button>)}
         </nav>
       )}

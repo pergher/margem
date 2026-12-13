@@ -86,6 +86,11 @@ async function lerMeta(a) {
   return { lido: true, ...m, busca: [...(m.assuntos ?? []), ...(m.tags ?? []), m.trecho, m.busca ?? ""].join(" ") };
 }
 
+// O que já foi lido de cada documento fica guardado fora da tela: voltar a Documentos não relê nada,
+// só o que mudou (a data de modificação é a chave) ou o que é novo.
+const CACHE_METAS = new Map(); // caminho → { modified, meta }
+const doCache = (a) => { const c = CACHE_METAS.get(a.path); return c && c.modified === a.modified ? c.meta : null; };
+
 /** Documentos: toda a pasta Acervo (aulas, gramática, textos, bancos, oficinas, ciclos e qualquer outro .md) e as provas, numa só lista. */
 export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefresh, aba, setAba, textoInicial, onUsouTexto, pasta, setPasta, onRename, onMove, onDelete, onNovaPasta, onAtividade, onNovo }) {
   const [banco, setBanco] = useState(null);
@@ -101,7 +106,8 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
     lerCiclos(items).then((r) => vivo && setNoAno(Object.fromEntries(r.ciclos.filter((c) => c.incluido).map((c) => [c.path, `${c.ano}º · ${c.tri}º tri`])))).catch(() => {});
     return () => { vivo = false; };
   }, [items, comCiclos]);
-  const [metas, setMetas] = useState({});
+  const [refazer, setRefazer] = useState(0); // sobe quando se pede para reler documentos
+  const [lidos, setLidos] = useState(0); // só para redesenhar quando chegam leituras novas
   const todos = useMemo(() => [
     ...items.filter((i) => ehDoAcervo(i.rel)).map((i) => ({ ...i, tipo_: tipoDe(i.rel), pasta: i.rel.split("/").slice(1, -1).join("/") })),
     ...items.filter((i) => ehProvaLegada(i.rel)).map((i) => ({ ...i, tipo_: "prova", pasta: "", fixo: true, letivo: i.rel.split("/")[1] })),
@@ -119,21 +125,22 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
   // Lê cada documento uma vez (em lotes), para os filtros, a prévia e as colunas.
   useEffect(() => {
     let vivo = true;
-    const faltam = todos.filter((a) => !metas[a.path]);
+    const faltam = todos.filter((a) => !doCache(a));
     if (!faltam.length) return;
     (async () => {
       for (let i = 0; i < faltam.length && vivo; i += 12) {
         const lote = await Promise.all(faltam.slice(i, i + 12).map(async (a) => [a.path, await lerMeta(a)]));
-        if (vivo) setMetas((m) => ({ ...m, ...Object.fromEntries(lote) }));
+        for (const [path, meta] of lote) { const a = faltam.find((x) => x.path === path); CACHE_METAS.set(path, { modified: a?.modified, meta }); }
+        if (vivo) setLidos((n) => n + 1);
       }
     })();
     return () => { vivo = false; };
-  }, [todos]);
+  }, [todos, refazer]);
 
   const lista = useMemo(() => todos.map((a) => {
-    const m = metas[a.path];
+    const m = doCache(a);
     return { ...a, anos: [], situacao: "", nq: null, ...(m ?? {}), carregado: !!m, id: a.path, nome: m?.titulo || a.name, nomeEdit: a.name, busca: m?.busca ?? "" };
-  }), [todos, metas]);
+  }), [todos, lidos, refazer]);
 
   if (aba === "montar") {
     return <ProvaPage items={items} onOpen={onOpen} onRefresh={onRefresh} textoInicial={textoInicial} onUsouTexto={onUsouTexto} bancoInicial={banco} onVoltar={() => setAba("")} />;
@@ -214,7 +221,7 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
         { id: "mod", nome: "Modificado em", w: "w-36", ordem: "modificado", render: (i) => <span className="text-xs text-muted-foreground">{quando(i.modified)}</span> },
       ].filter(Boolean)}
       menuExtra={(i) => (i.tipo_ === "banco" && i.lido ? [{ nome: "Montar prova com este banco", Icone: Plus, fazer: () => montar(i.path) }] : i.tipo_ === "texto" && onAtividade ? [{ nome: "Atividade a partir deste texto", Icone: Plus, fazer: () => onAtividade(i.path) }] : [])}
-      onOpen={(i) => onOpen(i.path)} onRename={onRename} onMove={onMove} onDelete={onDelete} onAtualizar={(paths) => { if (paths?.length) setMetas((m) => { const n = { ...m }; paths.forEach((x) => delete n[x]); return n; }); return onRefresh(); }} onNovaPasta={onNovaPasta} onImportar={importar}
+      onOpen={(i) => onOpen(i.path)} onRename={onRename} onMove={onMove} onDelete={onDelete} onAtualizar={(paths) => { if (paths?.length) { paths.forEach((x) => CACHE_METAS.delete(x)); setRefazer((n) => n + 1); } return onRefresh(); }} onNovaPasta={onNovaPasta} onImportar={importar}
       botoes={DA_TELA[tipoTela?.id]
         ? <button type="button" onClick={() => onNovo?.(tipoTela.id)} className={PRINCIPAL}><Plus className="h-4 w-4" />{DA_TELA[tipoTela.id].novo}</button>
         : <BotaoNovo onEscolher={(id) => (id === "prova" ? montar(null) : onNovo?.(id))} />}

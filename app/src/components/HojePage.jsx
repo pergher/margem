@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { raizBarra } from "@/lib/raiz";
 import { IconPlus as Mais, IconFileText as Arquivo, IconEraser as Borracha, IconArrowRight as ArrowRight, IconHeartbeat as Saude, IconCalendarOff as SemSemana, IconCircleCheck as Concluida } from "@tabler/icons-react";
 import { SeloAviso, IconeAviso } from "@/components/ui/Aviso";
 import { ACAO, BLOCO, LINHA_CLICAVEL, LINHA_BLOCO } from "@/components/ui/estilos";
@@ -28,6 +29,9 @@ const BOTAO_LINHA = "inline-flex min-h-9 min-w-28 items-center justify-center ga
 const BOTAO = BOTAO_LINHA + " border bg-background font-medium hover:bg-accent";
 const nomes = (r) => [...String(r ?? "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
 
+// A última leitura das semanas fica guardada: ao voltar a Hoje a tela aparece na hora e se atualiza por baixo.
+let ultimaSemanas = null; // { raiz, semanas }
+
 /** Hoje, sem horário: a próxima aula de cada turma na semana atual, a correção em curso e os arquivos abertos há pouco. */
 export function HojePage({ caminho, items, caixaTick, onCapturar, onFechamento, onOpen, onCorrecao, onSemana, onDiario, onSaude, onRefresh }) {
   const toast = useToast();
@@ -37,10 +41,12 @@ export function HojePage({ caminho, items, caixaTick, onCapturar, onFechamento, 
     try { const p = await criarAula(items, { titulo: aula.texto, turma }); await onRefresh?.(); toast("Aula criada com o modelo.", { tipo: "ok" }); onOpen(p); }
     catch (e) { toast(`Não deu para criar a aula: ${e.message ?? e}`, { tipo: "err" }); }
   };
-  const [semanas, setSemanas] = useState(undefined);
+  const raiz = raizBarra(items);
+  const [semanas, setSemanasEstado] = useState(ultimaSemanas && ultimaSemanas.raiz === raiz ? ultimaSemanas.semanas : undefined);
+  const setSemanas = (v) => { ultimaSemanas = { raiz, semanas: v }; setSemanasEstado(v); };
   const [lote, setLote] = useState(undefined); // undefined = lendo; null = nenhum em curso
   const [erro, setErro] = useState("");
-  useEffect(() => { lerSemanas(items).then(setSemanas).catch((e) => setErro(String(e))); }, [items]);
+  useEffect(() => { let vivo = true; lerSemanas(items).then((v) => vivo && setSemanas(v)).catch((e) => vivo && setErro(String(e))); return () => { vivo = false; }; }, [items]);
   // Situação da aula: grava só a marca na nota da semana. A aula marcada continua no cartão (com a escolha à mostra)
   // até o professor passar para a próxima; ao reabrir a tela, vale a primeira aula ainda sem situação.
   const [foco, setFoco] = useState({}); // turma -> n da aula em foco
@@ -191,7 +197,7 @@ export function HojePage({ caminho, items, caixaTick, onCapturar, onFechamento, 
   );
 }
 
-const H2 = "mb-3 text-base font-semibold";
+const H2 = "mb-3 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground";
 
 /** Seção da coluna lateral: título discreto, sem caixa em volta. No celular não leva o recuo da coluna. */
 function SecaoColuna({ titulo, acao, children }) {
@@ -199,7 +205,7 @@ function SecaoColuna({ titulo, acao, children }) {
   return (
     <section aria-label={titulo} className={compacto ? undefined : "px-1 pb-6"}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="flex-1 text-xs text-muted-foreground">{titulo}</h2>
+        <h2 className="flex-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">{titulo}</h2>
         {acao}
       </div>
       {children}
@@ -314,7 +320,7 @@ function EmAlerta({ items, onOpen, onDiario }) {
   const nome = (id) => CATEGORIAS.find((c) => c.id === id)?.nome ?? id;
   return (
     <section aria-label="Alunos em alerta">
-      <h2 className={H2}>Alunos em alerta <span className="ml-2 text-xs font-normal text-muted-foreground">3 ou mais ocorrências iguais em 4 semanas, sem ação planejada</span></h2>
+      <h2 className={H2}>Alunos em alerta <span className="ml-2 text-xs font-normal normal-case tracking-normal text-muted-foreground">3 ou mais ocorrências iguais em 4 semanas, sem ação planejada</span></h2>
       {lista.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum aluno em alerta.</p> : <div className={BLOCO}>
         {lista.map((a) => (
           <button key={`${a.turma}|${a.aluno}`} onClick={() => (a.path ? onOpen(a.path) : onDiario?.())} className={LINHA_CLICAVEL}>

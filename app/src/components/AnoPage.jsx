@@ -17,7 +17,7 @@ import { useEhCompacto } from "@/lib/useCompacto";
 import { useWidth } from "@/lib/useWidth";
 import { ResizeHandle } from "@/components/ResizeHandle";
 import { CabecalhoTela, RotuloColuna, FiltroTurmas, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
-import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO, itemColuna } from "@/components/ui/estilos";
+import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { cn } from "@/lib/utils";
@@ -328,7 +328,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const semAulas = ciclos.filter((c) => !c.aulas.length);
   const pendencia = (titulo, lista, vazio, aviso) => (
     <section className="pt-3">
-      <h2 className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">{aviso && lista.length > 0 && <IconeAviso className="h-3.5 w-3.5" />}{titulo}</h2>
+      <h2 className={cn(ROTULO, "flex items-center gap-1.5")}>{aviso && lista.length > 0 && <IconeAviso className="h-3.5 w-3.5" />}{titulo}</h2>
       {lista.length === 0 ? <p className="px-3 py-1 text-xs text-muted-foreground">{vazio}</p>
         : lista.map((c) => <button key={c.path} onClick={() => setSel(c.path)} title={c.name} aria-pressed={sel === c.path} className={itemColuna(sel === c.path)}><IconeDoTipo tipo="ciclo" /><span className="min-w-0 flex-1 truncate">{c.incluido ? c.titulo : c.name}</span></button>)}
     </section>

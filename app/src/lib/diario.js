@@ -247,8 +247,8 @@ export function atualizarAcao(text, linha, { estado, data, hora }) {
 /** Solicitações e agendamentos de reunião ainda em aberto, em todas as notas de aluno (para a página Hoje). */
 export async function reunioesEmAberto(items) {
   const out = [];
-  for (const f of listarAlunos(items)) {
-    let text; try { text = await invoke("read_note", { path: f.path }); } catch { continue; }
+  const fichas = await Promise.all(listarAlunos(items).map(async (f) => { try { return [f, await invoke("read_note", { path: f.path })]; } catch { return null; } }));
+  for (const [f, text] of fichas.filter(Boolean)) {
     for (const a of acoesDoAluno(text)) if (a.tipo === "agendar" && (a.estado === "solicitada" || a.estado === "agendada")) out.push({ ...a, aluno: f.name, turma: f.turma, path: f.path });
   }
   // Agendadas primeiro, da mais próxima à mais distante; depois as solicitações, da mais antiga.
@@ -290,10 +290,9 @@ export function sinaisDoAluno(ocs, acoes, hoje = new Date(), limite = 3) {
  * Devolve [{ aluno, turma, ano, path (ficha, ou null), sinais: [{ cat, n, motivo }] }], os mais graves primeiro.
  */
 export async function alunosEmAlerta(items, hoje = new Date()) {
-  const ocs = [];
-  for (const d of listarDiarios(items)) {
-    try { ocs.push(...registrosDoDiario(await invoke("read_note", { path: d.path }), d).filter((r) => r.tipo === "ocorrencia" && r.aluno)); } catch { /* diário ilegível */ }
-  }
+  const ocs = (await Promise.all(listarDiarios(items).map(async (d) => {
+    try { return registrosDoDiario(await invoke("read_note", { path: d.path }), d).filter((r) => r.tipo === "ocorrencia" && r.aluno); } catch { return []; /* diário ilegível */ }
+  }))).flat();
   const fichas = listarAlunos(items), chaves = new Map();
   for (const o of ocs) chaves.set(`${o.turma}|${o.aluno}`, { aluno: o.aluno, turma: o.turma, ano: o.ano });
   const out = [];

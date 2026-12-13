@@ -106,10 +106,10 @@ export async function ciclosEmAberto(items, tri, { turma = "" } = {}) {
 /** Diários com transcrição por fazer ou por revisar (por turma). */
 export async function diariosEmAberto(items, { turma = "" } = {}) {
   const r = { pendente: 0, revisao: 0 };
-  for (const d of listarDiarios(items)) {
-    if (turma && d.turma !== turma) continue;
-    try { const t = lerMeta(await invoke("read_note", { path: d.path })).transcricao; if (t === "pendente") r.pendente++; else if (t === "aguardando-revisao") r.revisao++; } catch { /* diário ilegível */ }
-  }
+  const ts = await Promise.all(listarDiarios(items).filter((d) => !turma || d.turma === turma).map(async (d) => {
+    try { return lerMeta(await invoke("read_note", { path: d.path })).transcricao; } catch { return null; /* diário ilegível */ }
+  }));
+  for (const t of ts) { if (t === "pendente") r.pendente++; else if (t === "aguardando-revisao") r.revisao++; }
   return r;
 }
 
