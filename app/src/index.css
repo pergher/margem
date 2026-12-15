@@ -407,3 +407,17 @@
 
 /* Planejamento: coluna dos ciclos (accordion) com fundo azulado e sombra para o lado da aula aberta. */
 .coluna-planejamento { display: flex; min-width: 0; flex: 1; flex-direction: column; overflow: auto; padding: 1.5rem 2rem 3rem; }
+
+/* Célula de Markdown editável no lugar (tabela do Ciclo): a sintaxe só aparece com a célula em edição. */
+.celula-md { min-height: 1.25rem; outline: none; border-radius: .25rem; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+.celula-md:empty::before { content: attr(data-vazio); color: hsl(var(--muted-foreground)); opacity: .7; }
+.celula-md .md-sinal { display: none; }
+.celula-md.editando .md-sinal { display: inline; color: hsl(var(--muted-foreground)); font-weight: 400; }
+.celula-md strong { font-weight: 650; }
+.celula-md:not(.editando) .md-link[data-path] { cursor: pointer; color: hsl(var(--primary)); }
+.celula-md:not(.editando) .md-link[data-path]:hover .md-rotulo { text-decoration: underline; }
+.celula-md:not(.editando) .md-falta { color: hsl(var(--warn)); }
+.celula-md:not(.editando) .md-falta .md-rotulo::after { content: " (a criar)"; }
+.celula-md .md-icone { display: inline-flex; vertical-align: -.2em; margin-right: .3em; user-select: none; }
+.celula-md .md-icone svg { width: 1.15em; height: 1.15em; }
+.celula-md.editando .md-icone { display: none; }

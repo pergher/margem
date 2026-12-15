@@ -356,7 +356,9 @@ export default function App() {
     if (pos != null && headings.length) { let k = -1; headings.forEach((h, i) => { if (h.pos <= pos) k = i; }); if (k !== activeHeading) setActiveHeading(k); }
   };
   const goHeading = (pos, i) => { setActiveHeading(i); ed.current.goTo(pos); };
-  const notaPropria = personalizada && (visao.id === "aula" || visao.id === "banco"); // Aula e Banco gravam a nota por conta própria
+  // Aula, gramática e texto têm a mesma tela; no celular, gramática e texto são só leitura.
+  const comoAula = personalizada && (visao.id === "aula" || (!compacto && (visao.id === "gramatica" || visao.id === "texto")));
+  const notaPropria = comoAula || (personalizada && visao.id === "banco"); // gravam a nota por conta própria
   const setProperty = async (key, value) => {
     if (notaPropria) { // a tela tem o próprio texto: grava no disco e manda ela reler
       let t = setProp(propsText, key, value);
@@ -367,7 +369,7 @@ export default function App() {
     const t = setProp(ed.current.getText(), key, value);
     ed.current.replaceDoc(t); setPropsText(t);
   };
-  const restaurarNota = (t) => { restoreText(t); if (notaPropria) setVerTick((n) => n + 1); };
+  const restaurarNota = (t) => { restoreText(t); if (notaPropria || visao?.id === "ciclo") setVerTick((n) => n + 1); };
   const goLine = (line) => { ed.current.goTo(lineStart(ed.current.getText(), line)); };
   const temPainel = page === "editor" && !!current; // o painel lateral só existe com uma nota aberta no editor
   const outlineVisible = showOutline && temPainel && !foco && !compacto;
@@ -379,8 +381,8 @@ export default function App() {
     const t = setTimeout(() => setStatus(""), 6000);
     return () => clearTimeout(t);
   }, [status, notaAberta]);
-  const aulaNova = personalizada && visao.id === "aula" && !compacto && !foco; // a aula tem as próprias colunas e ações
-  const leitura = personalizada && (visao.id === "gramatica" || visao.id === "texto");
+  const aulaNova = comoAula && !compacto && !foco; // têm as próprias colunas e ações
+  const leitura = personalizada && compacto && (visao.id === "gramatica" || visao.id === "texto");
   const telaPropria = leitura || (personalizada && visao.id === "ciclo"); // mostram caminho e ações; o painel lateral só abre para IA e ligações
   const caminhoNaPagina = aulaNova || page === "saude" || page === "config" || (!compacto && !foco && (telaPropria || page === "ciclo")) || page === "inicio" || page === "ano" || page === "documentos"; // telas já no desenho novo mostram o caminho acima do próprio título
   // Visualização de um documento: a coluna de atalhos fica à esquerda (Semana e Diário já a trazem na própria tela).
@@ -454,18 +456,19 @@ export default function App() {
         {page === "saude" && <SaudePage caminho={caminho(crumbs, "text-xs")} items={items} onOpen={open} onRefresh={refresh} />}
         {page === "ciclo" && ciclo && <CicloPage caminho={foco ? null : caminho(crumbs, "text-xs")} ciclo={ciclo} items={items} onOpen={open} onAno={() => irSecao("ciclos")} onChange={setCiclo} onRename={renomearNota} />}
         {personalizada && visao.id === "ciclo" && <CicloDaNota item={items.find((i) => i.path === current)} items={items} onOpen={open} tick={verTick} onAno={() => irSecao("ciclos")} onRename={renomearNota}
-          caminho={!compacto && !foco ? caminho(crumbs, "text-xs") : null} onEditar={() => escolherVisao("markdown")} info={info} onIA={isTauri ? () => abrirIA() : null} />}
+          caminho={!compacto && !foco ? caminho(crumbs, "text-xs") : null} onEditar={() => escolherVisao("markdown")} info={info} onIA={isTauri ? () => abrirIA() : null}
+          tela={{ painelAberto: showOutline, alternarPainel: () => setShowOutline(!showOutline), mostrarColuna: showOutline && panelTab !== "ia", histTick, restaurar: restaurarNota }} />}
         {leitura && (() => {
           const nome = (current || "").split(/[\\/]/).pop().replace(/\.md$/i, "");
-          const comum = { nome, texto: propsText, onLink: link, caminho: !compacto && !foco ? caminho(crumbs, "text-xs") : null, onEditar: compacto ? null : () => escolherVisao("markdown") };
+          const comum = { nome, texto: propsText, onLink: link, caminho: null, onEditar: null };
           return visao.id === "gramatica"
             ? <LeituraGramatica key={current} {...comum} items={items} onOpen={open} />
-            : <LeituraTexto key={current} {...comum} onAtividade={compacto ? null : () => { setTextoAtiv(current); irMontarProva(); }} />;
+            : <LeituraTexto key={current} {...comum} />;
         })()}
         {personalizada && visao.id === "semana" && <SemanaPage items={items} onOpen={open} onRefresh={refresh} focoPath={current} />}
         {personalizada && visao.id === "prova" && <ProvaDaNota key={current} item={items.find((i) => i.path === current)} items={items} onOpen={open} onRefresh={refresh} onTexto={sincronizarTexto} tick={verTick} />}
         {personalizada && (visao.id === "diario" || visao.id === "aluno") && <DiarioPage items={items} onOpen={open} onMarkdown={abrirMarkdown} onRefresh={refresh} focoPath={current} />}
-        {personalizada && visao.id === "aula" && <AulaDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} onGramatica={setGramAberta} textoInicial={ed.current?.getText()} numeros={numeros} onRename={renomearNota}
+        {comoAula && <AulaDaNota key={current} tipo={visao.id} onAtividade={visao.id === "texto" ? () => { setTextoAtiv(current); irMontarProva(); } : null} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} onGramatica={setGramAberta} textoInicial={ed.current?.getText()} numeros={numeros} onRename={renomearNota}
           tela={aulaNova ? {
             caminho: caminho(crumbs, "text-xs"), palavras: words, editar: () => escolherVisao("markdown"),
             painelAberto: showOutline, alternarPainel: () => setShowOutline(!showOutline), mostrarColuna: showOutline && panelTab !== "ia",
@@ -485,12 +488,12 @@ export default function App() {
           <Editor ref={ed} titulo={(current || "").split(/[\\/]/).pop().replace(/\.md$/i, "")} onChange={onChange} onSave={save} onLink={link} onRename={(n) => current && renomearNota(current, n).catch((e) => setStatus("Erro: " + (e?.message ?? e)))} onRevisao={aoRevisar} numeros={numeros} />
         </main>
         </div>
-        {outlineVisible && panelTab === "ia" && !(personalizada && visao.id === "aula" && gramAberta) && (
+        {outlineVisible && panelTab === "ia" && !(comoAula && gramAberta) && (
           <aside aria-label="Perguntar à IA" data-painel-ia className="flex w-[22.5rem] max-w-[45%] shrink-0 flex-col border-l">
             <PainelIA ia={ia} texto={propsText} trecho={trechoIA.trecho} onTirarTrecho={() => trechoIA.guardar("")} getContexto={getContextoIA} onFechar={fecharIA} onAbrirConfig={() => setPage("config")} onVerProposta={async (id) => { await props.recarregar(); await revisarProposta(id); }} />
           </aside>
         )}
-        {outlineVisible && panelTab !== "ia" && !(personalizada && visao.id === "aula" && gramAberta) && !aulaNova && !(telaPropria && panelTab !== "links") && (
+        {outlineVisible && panelTab !== "ia" && !(comoAula && gramAberta) && !aulaNova && !(telaPropria && panelTab !== "links") && (
           <>
             <ResizeHandle width={outlineW} setWidth={setOutlineW} min={160} max={480} side="right" />
             <div style={{ width: outlineW }} className="shrink-0">

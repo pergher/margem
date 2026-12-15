@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Mais, IconRowInsertTop as InserirAntes, IconSparkles as Estrelas, IconTrash as Lixeira } from "@tabler/icons-react";
-import { ACAO, BOTAO, PRINCIPAL, BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
+import { IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Mais, IconTrash as Lixeira, IconLayoutSidebarRight as PainelLateral, IconInfoCircle as Info, IconQuote as Citacao } from "@tabler/icons-react";
+import { ACAO, PRINCIPAL, BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
+import { ICONE_FASE, ICONE_FASE_PADRAO } from "@/components/ui/iconesFase";
+import { CelulaMd } from "@/components/ciclo/CelulaMd";
+import { MenuAcoes } from "@/components/AulaDaNota";
+import { ColunaEmAbas } from "@/components/aula/Colunas";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { corTurma } from "@/lib/cores";
 import { cn } from "@/lib/utils";
@@ -55,10 +59,18 @@ export function Editavel({ valor, onSave, placeholder = "—", multi, className 
 
 export const resumo = (t) => t.replace(/\*\*/g, "").replace(/\[\[([^\]|]+)[^\]]*\]\]/g, "$1");
 
-export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, caminho, onEditar, info, onIA }) { // onEditar/info/onIA: só quando o ciclo é a nota aberta
+export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, caminho, onEditar, info: infoDaNota, onIA, tela }) { // onEditar/info/onIA/tela: só quando o ciclo é a nota aberta
   const bncc = useBncc(items), habs = comDescricao(c.habTexto, bncc); // as notas guardam só os códigos; a descrição vem da BNCC do vault
   const compacto = useEhCompacto(); // celular: só leitura (sem + Aula, inserir, remover, arrastar nem editar células)
   const [semanas, setSemanas] = useState([]);
+  const [texto, setTexto] = useState(""); // o arquivo, para o Histórico comparar as versões
+  const [infoLida, setInfoLida] = useState(null); // aberto pelo Planejamento, o App não tem os avisos e menções desta nota
+  useEffect(() => {
+    let vivo = true;
+    invoke("read_note", { path: c.path }).then((t) => vivo && setTexto(t)).catch(() => {});
+    if (!infoDaNota) invoke("note_info", { path: c.path }).then((i) => vivo && setInfoLida(i)).catch(() => {});
+    return () => { vivo = false; };
+  }, [c, infoDaNota]);
   useEffect(() => { let vivo = true; lerSemanas(itensDoAno(items, anoPadrao(items))).then((s) => vivo && setSemanas(s)).catch(() => {}); return () => { vivo = false; }; }, [items, c]);
   const [novo, setNovo] = useState(null); // { pos, texto }
   const [erro, setErro] = useState("");
@@ -131,54 +143,109 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
       ? <button key={n} type="button" onClick={() => onOpen(it.path)} className={itemColuna(false)}><IconeDoTipo tipo={it.rel} /><span className="truncate">{n}</span></button>
       : <span key={n} className="px-3 py-1 text-sm text-warn">{n} (a criar)</span>; })}
   </>;
-  const COLUNAS = { gridTemplateColumns: "2.5rem 8.5rem minmax(0,1.2fr) minmax(0,1fr) 4.5rem" };
+  const COLUNAS = { gridTemplateColumns: "1.75rem 1.5rem minmax(0,1.2fr) minmax(0,1fr) 4.25rem" };
+  const info = infoDaNota ?? infoLida;
+  const salvarItens = (i, v) => { const lista = [...c.conteudos]; if (i == null) { if (!v) return; lista.push(v); } else if (v) lista[i] = v; else lista.splice(i, 1); aplicar((tx) => salvarConteudos(tx, lista.map((l) => l.replace(/^\s*[-*]\s*/, "")))); };
+  const acoes = [
+    { Icone: Mais, texto: "Nova aula", dica: "Acrescenta uma aula no fim do ciclo", onClick: () => setNovo({ pos: c.aulas.length + 1, texto: "" }) },
+    ...(onEditar ? [{ Icone: Lapis, texto: "Editar o Markdown", dica: "Editar o Markdown da nota", onClick: onEditar }] : []),
+    ...(tela ? [{ separador: true }, { Icone: PainelLateral, texto: tela.painelAberto ? "Ocultar o painel lateral" : "Mostrar o painel lateral", onClick: tela.alternarPainel }] : []),
+  ];
+  const abas = [
+    { id: "geral", nome: "Visão geral", Icone: Info, conteudo: <>
+      <h2 className={ROTULO}>Objetivo</h2>
+      {c.objetivo ? <p className="px-3 text-sm">{c.objetivo}</p> : <p className="px-3 text-xs text-muted-foreground">Sem objetivo.</p>}
+      {contagem.length > 0 && <>
+        <h2 className={ROTULO + " pt-5"}>Etapas</h2>
+        {contagem.map(({ f, n }) => { const I = ICONE_FASE[f.id] ?? ICONE_FASE_PADRAO; return <div key={f.id} className="flex min-h-8 items-center gap-2 px-3 text-sm"><I aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.8} style={{ color: f.cor }} /><span className="min-w-0 flex-1 truncate">{f.nome}</span><span className="text-xs text-muted-foreground">{n}</span></div>; })}
+      </>}
+      <h2 className={ROTULO + " pt-5"}>Andamento</h2>
+      {andamento.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhuma turma começou este ciclo.</p>}
+      {andamento.map((p) => (
+        <div key={p.turma} className="px-3 py-1">
+          <div className="flex items-center gap-2 text-sm"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: corTurma(p.turma) }} /><span className="flex-1">Turma {p.turma}</span><span className="text-xs text-muted-foreground">{p.dadas} de {p.total}</span></div>
+          <div role="img" aria-label={`${p.dadas} de ${p.total} aulas dadas`} className="mt-2 h-2 rounded-full bg-accent"><div className="h-2 rounded-full bg-primary" style={{ width: `${p.total ? Math.min(100, (p.dadas / p.total) * 100) : 0}%` }} /></div>
+        </div>
+      ))}
+    </> },
+    { id: "textos", nome: "Textos", Icone: Citacao, conteudo: <div className="flex flex-col gap-1 [&>h2:first-child]:pt-0">{textos("Texto de sala", c.textosSala)}{textos("Texto da prova", c.textosProva)}</div> },
+  ];
+  const restaurar = (t) => { tela?.restaurar?.(t); onChange(reparse(c, { path: c.path, name: c.name }, t)); };
 
   return (
     <div className="flex min-h-0 flex-1">
 
-      <section aria-label="Sequência do ciclo" className="min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12">
+      <section aria-label="Sequência do ciclo" className="min-w-0 flex-1 overflow-auto px-6 pb-16 pt-4 min-[1100px]:px-12">
         <div className="coluna-larga">
-        {caminho && <div className="mb-3">{caminho}</div>}
-        <div className="flex flex-wrap items-start gap-4">
-          <header className="min-w-0 flex-1 basis-60">
-            <h1 className="text-balance text-[2rem] font-semibold leading-tight">{onRename ? <Editavel label="Título do ciclo" valor={c.vazio ? "" : c.titulo} placeholder={c.titulo} onSave={renomear} inputClass="text-2xl font-semibold" /> : c.titulo}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{onde}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} {c.aulas.length === 1 ? "aula" : "aulas"}</p>
-          </header>
-          <div className="flex flex-wrap items-center gap-2">
-            {onEditar && <button type="button" onClick={onEditar} title="Editar o Markdown da nota" className={BOTAO}><Lapis aria-hidden className="h-4 w-4" />Editar</button>}
-            <button type="button" onClick={() => setNovo({ pos: c.aulas.length + 1, texto: "" })} className={PRINCIPAL}><Mais aria-hidden className="h-4 w-4" />Aula</button>
-          </div>
+        <div className="sticky top-0 z-10 mb-2 flex items-center justify-between gap-4 bg-background py-2">
+          <div className="min-w-0">{caminho}</div>
+          <MenuAcoes rotulo="Ações do ciclo" itens={acoes} />
         </div>
+        <header>
+          <h1 className="text-balance text-[2rem] font-semibold leading-tight">{onRename ? <Editavel label="Título do ciclo" valor={c.vazio ? "" : c.titulo} placeholder={c.titulo} onSave={renomear} inputClass="text-2xl font-semibold" /> : c.titulo}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{onde}{c.sufixo ? ` · ${c.sufixo}` : ""} · {c.aulas.length} {c.aulas.length === 1 ? "aula" : "aulas"}</p>
+        </header>
         {erro && <Estado tipo="err" className="mt-3 text-sm">{erro}</Estado>}
-        {c.aulas.length > 0 && <div role="img" aria-label="Etapas das aulas, na ordem" className="mb-4 mt-6 flex h-2 gap-0.5">{c.aulas.map((a) => <span key={a.n} title={`Aula ${a.n}: ${fase[a.fase].nome}`} className="rounded-sm" style={{ flex: 1, background: fase[a.fase].cor }} />)}</div>}
+
+        <div className="mt-8 grid gap-x-10 gap-y-6 min-[1300px]:grid-cols-2">
+          <section aria-label="Conteúdos">
+            <h2 className={ROTULO + " !px-0"}>Conteúdos</h2>
+            <ul className="flex flex-col gap-1 text-sm">
+              {c.conteudos.map((x, i) => (
+                <li key={i} className="flex gap-2"><span aria-hidden className="text-muted-foreground">•</span>
+                  <CelulaMd className="min-w-0 flex-1" label={`Conteúdo ${i + 1} do ciclo`} valor={x} items={items} onOpen={onOpen} onSave={(v) => salvarItens(i, v)} /></li>
+              ))}
+              <li className="flex gap-2"><span aria-hidden className="text-muted-foreground/50">•</span>
+                <CelulaMd limpar className="min-w-0 flex-1" label="Novo conteúdo do ciclo" valor="" placeholder="Acrescentar conteúdo" items={items} onOpen={onOpen} onSave={(v) => salvarItens(null, v)} /></li>
+            </ul>
+          </section>
+          <section aria-label="Habilidades">
+            <h2 className={ROTULO + " !px-0"}>Habilidades</h2>
+            <Editavel multi livre rows={Math.max(4, habs.length * 3)} label="Habilidades do ciclo" valor={habs.map((h) => `${h.codigo} ${h.texto}`.trim()).join("\n")}
+              placeholder="Clique para escrever os códigos da BNCC (a descrição vem do vault)" className="block text-sm"
+              render={() => habs.map((h) => (
+                <div key={h.codigo} className="mb-2">
+                  <span className="rounded-lg bg-sel px-2 py-0.5 text-xs font-semibold text-primary">{h.codigo}</span>
+                  <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{h.texto}</div>
+                </div>))}
+              onSave={async (t) => {
+                const { hs, faltam } = await interpretarHabilidades(t, items);
+                if (t.trim() && !hs.length) return setErro("Escreva os códigos das habilidades (ex.: EF69LP32, EF67LP01).");
+                await aplicar((tx) => salvarHabilidades(tx, hs));
+                if (faltam.length) setErro(`Sem descrição na BNCC do vault: ${faltam.join(", ")}.`);
+              }} />
+          </section>
+        </div>
+
+        {c.aulas.length > 0 && <div role="img" aria-label="Etapas das aulas, na ordem" className="mb-4 mt-8 flex h-2 gap-0.5">{c.aulas.map((a) => <span key={a.n} title={`Aula ${a.n}: ${fase[a.fase].nome}`} className="rounded-sm" style={{ flex: 1, background: fase[a.fase].cor }} />)}</div>}
 
         <div className={cn(BLOCO, "mt-4")}>
           <div className="grid gap-x-3 border-b bg-muted px-3 py-2 text-xs text-muted-foreground" style={COLUNAS}>
-            <span>#</span><span>Etapa</span><span>Conteúdo</span><span>Recurso</span><span />
+            <span>#</span><span><span className="sr-only">Etapa</span></span><span>Conteúdo</span><span>Recurso</span><span />
           </div>
-          {c.aulas.map((a) => (
+          {c.aulas.map((a) => {
+            const I = ICONE_FASE[a.fase] ?? ICONE_FASE_PADRAO;
+            return (
             <div key={a.n} onDragOver={(e) => sobre(e, a.n)} onDrop={(e) => { e.preventDefault(); soltar(); }} className={arrasto?.de === a.n ? "opacity-40" : undefined}>
               {arrasto?.alvo === a.n && linhaDrop}
               {novo?.pos === a.n && linhaNova}
               <div className="linha-aula grid min-h-14 items-center gap-x-3 border-b px-3 py-2 text-sm" style={COLUNAS}>
-                <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
-                  <span draggable title="Arraste para mudar a ordem da aula" aria-label={`Arrastar a aula ${a.n}`}
-                    onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(a.n)); const l = e.currentTarget.closest(".linha-aula"); if (l) e.dataTransfer.setDragImage(l, 12, 12); setArrasto({ de: a.n, alvo: null }); }}
-                    onDragEnd={() => setArrasto(null)} className="cursor-grab rounded text-muted-foreground/60 hover:bg-accent active:cursor-grabbing"><Pega aria-hidden className="h-4 w-4" /></span>{a.n}
-                </span>
-                <span className="flex min-w-0 items-center gap-2 text-xs"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: fase[a.fase].cor }} /><span className="truncate">{fase[a.fase].nome}</span></span>
-                <span className="min-w-0">
-                  <Editavel label={`Conteúdo da aula ${a.n}`} valor={a.texto} render={resumo} className="inline-block min-h-[1.25rem] min-w-[4rem] font-medium" onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
-                  {nestaSemana.has(a.n) && <span className="ml-2 whitespace-nowrap rounded-lg bg-accent px-2 py-0.5 text-xs">nesta semana</span>}
-                </span>
-                <span className="min-w-0 text-xs"><Editavel label={`Recurso da aula ${a.n}`} valor={a.recurso} placeholder="" className="block min-h-[1.25rem]" render={(t) => <Recurso texto={t} items={items} onOpen={onOpen} />} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} /></span>
+                <span className="text-xs text-muted-foreground">{a.n}</span>
+                <span role="img" aria-label={fase[a.fase].nome} title={fase[a.fase].nome} className="flex justify-center"><I aria-hidden className="h-5 w-5" strokeWidth={1.8} style={{ color: fase[a.fase].cor }} /></span>
+                <div className="min-w-0">
+                  <CelulaMd label={`Conteúdo da aula ${a.n}`} valor={a.texto} items={items} onOpen={onOpen} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
+                  {nestaSemana.has(a.n) && <span className="mt-1 inline-block whitespace-nowrap rounded-lg bg-accent px-2 py-0.5 text-xs">nesta semana</span>}
+                </div>
+                <CelulaMd icones className="min-w-0 self-stretch content-center text-xs" label={`Recurso da aula ${a.n}`} valor={a.recurso} items={items} onOpen={onOpen} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} />
                 <span className="flex justify-end gap-1">
-                  <button title={`Inserir uma aula antes da ${a.n} (as seguintes deslocam)`} aria-label={`Inserir antes da aula ${a.n}`} onClick={() => setNovo({ pos: a.n, texto: "" })} className={ICONE}><InserirAntes aria-hidden className="h-4 w-4" /></button>
+                  <span draggable role="button" title="Arraste para mudar a ordem da aula" aria-label={`Arrastar a aula ${a.n}`}
+                    onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(a.n)); const l = e.currentTarget.closest(".linha-aula"); if (l) e.dataTransfer.setDragImage(l, 12, 12); setArrasto({ de: a.n, alvo: null }); }}
+                    onDragEnd={() => setArrasto(null)} className={ICONE + " cursor-grab active:cursor-grabbing"}><Pega aria-hidden className="h-4 w-4" /></span>
                   <button title={`Remover a aula ${a.n} (as seguintes sobem)`} aria-label={`Remover a aula ${a.n}`} onClick={() => { if (window.confirm(`Remover a aula ${a.n}?\n\n${resumo(a.texto)}`)) aplicar((t) => removerAula(t, a.n), { removida: a.n }); }} className={ICONE + " hover:text-err"}><Lixeira aria-hidden className="h-4 w-4" /></button>
                 </span>
               </div>
             </div>
-          ))}
+          ); })}
           <div onDragOver={(e) => { if (arrasto) { e.preventDefault(); if (arrasto.alvo !== c.aulas.length + 1) setArrasto({ ...arrasto, alvo: c.aulas.length + 1 }); } }} onDrop={(e) => { e.preventDefault(); soltar(); }}>
             {arrasto?.alvo === c.aulas.length + 1 && linhaDrop}
             {novo?.pos === c.aulas.length + 1 && linhaNova}
@@ -186,61 +253,11 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
           </div>
           {!c.aulas.length && <div className="p-4 text-sm text-muted-foreground">Este plano ainda não tem a tabela “## Aulas”.</div>}
         </div>
-        {c.aulas.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Clique numa célula para editar; arraste pela alça para mudar a ordem.</p>}
+        {c.aulas.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Clique no texto para editar; arraste pela alça para mudar a ordem.</p>}
         </div>
       </section>
 
-      <aside aria-label="Sobre este ciclo" className="flex w-[20rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6 max-[999px]:hidden">
-        {c.objetivo && <>
-          <h2 className={ROTULO}>Objetivo</h2>
-          <p className="px-3 pb-5 text-sm">{c.objetivo}</p>
-        </>}
-        <h2 className={ROTULO}>Conteúdos</h2>
-        <div className="px-3 text-sm">
-          <Editavel multi livre rows={Math.max(4, c.conteudos.length + 2)} label="Conteúdos do ciclo" valor={c.conteudos.join("\n")} placeholder="Clique para escrever (um por linha)"
-            render={() => <ul className="list-disc pl-5">{c.conteudos.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-            onSave={(t) => aplicar((tx) => salvarConteudos(tx, t.split("\n").map((l) => l.replace(/^\s*[-*]\s*/, "").trim()).filter(Boolean)))} />
-        </div>
-
-        <h2 className={ROTULO + " pt-5"}>Habilidades</h2>
-        <div className="px-3">
-          <Editavel multi livre rows={Math.max(4, habs.length * 3)} label="Habilidades do ciclo" valor={habs.map((h) => `${h.codigo} ${h.texto}`.trim()).join("\n")}
-            placeholder="Clique para escrever os códigos da BNCC (a descrição vem do vault)" className="block text-sm"
-            render={() => habs.map((h) => (
-              <div key={h.codigo} className="mb-2">
-                <span className="rounded-lg bg-sel px-2 py-0.5 text-xs font-semibold text-primary">{h.codigo}</span>
-                <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{h.texto}</div>
-              </div>))}
-            onSave={async (t) => {
-              const { hs, faltam } = await interpretarHabilidades(t, items);
-              if (t.trim() && !hs.length) return setErro("Escreva os códigos das habilidades (ex.: EF69LP32, EF67LP01).");
-              await aplicar((tx) => salvarHabilidades(tx, hs));
-              if (faltam.length) setErro(`Sem descrição na BNCC do vault: ${faltam.join(", ")}.`);
-            }} />
-        </div>
-
-        {contagem.length > 0 && <>
-          <h2 className={ROTULO + " pt-5"}>Etapas</h2>
-          {contagem.map(({ f, n }) => <div key={f.id} className="flex min-h-8 items-center gap-2 px-3 text-sm"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: f.cor }} /><span className="min-w-0 flex-1 truncate">{f.nome}</span><span className="text-xs text-muted-foreground">{n}</span></div>)}
-        </>}
-        <h2 className={ROTULO + " pt-5"}>Andamento</h2>
-        {andamento.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhuma turma começou este ciclo.</p>}
-        {andamento.map((p) => (
-          <div key={p.turma} className="px-3 py-1">
-            <div className="flex items-center gap-2 text-sm"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: corTurma(p.turma) }} /><span className="flex-1">Turma {p.turma}</span><span className="text-xs text-muted-foreground">{p.dadas} de {p.total}</span></div>
-            <div role="img" aria-label={`${p.dadas} de ${p.total} aulas dadas`} className="mt-2 h-2 rounded-full bg-accent"><div className="h-2 rounded-full bg-primary" style={{ width: `${p.total ? Math.min(100, (p.dadas / p.total) * 100) : 0}%` }} /></div>
-          </div>
-        ))}
-        {textos("Texto de sala", c.textosSala)}
-        {textos("Texto da prova", c.textosProva)}
-        {info && <>
-          <h2 className={ROTULO + " pt-5"}>Mencionado em</h2>
-          {!info.backlinks?.length && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum arquivo aponta para este ciclo.</p>}
-          {info.backlinks?.map((b) => <button key={b.path} type="button" onClick={() => onOpen(b.path)} title={b.rel} className={itemColuna(false)}><IconeDoTipo tipo={b.rel} /><span className="truncate">{b.name}</span></button>)}
-        </>}
-        <div className="min-h-4 flex-1" />
-        {onIA && <button type="button" onClick={onIA} className={cn(ACAO, "min-h-9 w-full shrink-0 justify-start")}><Estrelas aria-hidden className="h-4 w-4" />Perguntar à IA</button>}
-      </aside>
+      {(!tela || tela.mostrarColuna) && <ColunaEmAbas tipo="ciclo" chave="margem.ciclo.aba" abas={abas} info={info} onOpen={onOpen} path={c.path} texto={texto} onRestore={restaurar} histTick={tela?.histTick} onIA={onIA} className="max-[999px]:hidden" />}
     </div>
   );
 }
