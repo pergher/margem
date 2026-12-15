@@ -1,11 +1,11 @@
 // Tela da Aula no computador: o sumário à esquerda, o quadro de propriedades sob o título e "Sobre esta aula" à direita.
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { useState } from "react";
-import { IconPlus, IconSparkles, IconChevronDown, IconChevronRight } from "@tabler/icons-react";
+import { IconPlus, IconSparkles, IconChevronDown, IconChevronRight, IconListTree, IconHistory, IconRepeat, IconAlertTriangle, IconLink } from "@tabler/icons-react";
 import { Chips, Text, Historico } from "@/components/RightPanel";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
-import { parseFm, codigosHabilidades } from "@/lib/frontmatter";
+import { parseFm } from "@/lib/frontmatter";
 import { cn } from "@/lib/utils";
 
 
@@ -26,27 +26,57 @@ function SumarioAula({ titulos, atual, onIr }) {
   );
 }
 
-/** Avisos, menções, versões antigas e a IA. */
+const ABAS_SOBRE = [
+  { id: "sumario", nome: "Sumário", Icone: IconListTree },
+  { id: "historico", nome: "Histórico", Icone: IconHistory },
+  { id: "ciclos", nome: "Ciclos", Icone: IconRepeat },
+  { id: "avisos", nome: "Avisos", Icone: IconAlertTriangle },
+  { id: "mencoes", nome: "Menções", Icone: IconLink },
+  { id: "ia", nome: "IA", Icone: IconSparkles },
+];
+const CHAVE_ABA = "margem.aula.aba";
+const abaGuardada = () => { try { const v = localStorage.getItem(CHAVE_ABA); return ABAS_SOBRE.some((x) => x.id === v) ? v : "sumario"; } catch { return "sumario"; } };
+
+/** Coluna da direita da aula, em abas: sumário, histórico, ciclos, avisos, menções e IA. A aba escolhida é lembrada. */
 export function SobreAula({ titulos = [], atual, onIr, info, onOpen, path, texto, onRestore, histTick, onIA, ciclos }) {
+  const [aba, setAba] = useState(abaGuardada);
   const avisos = info?.issues ?? [], mencoes = info?.backlinks ?? [];
+  const escolher = (id) => { setAba(id); try { localStorage.setItem(CHAVE_ABA, id); } catch { /* sem guardar */ } };
+  const contagem = { avisos: avisos.length, mencoes: mencoes.length };
+  const atualAba = ABAS_SOBRE.find((x) => x.id === aba) ?? ABAS_SOBRE[0];
   return (
-    <aside aria-label="Sobre esta aula" className="flex w-[17rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6">
-      <SumarioAula titulos={titulos} atual={atual} onIr={onIr} />
-      {ciclos && <div className="pt-5">{ciclos}</div>}
-      <h2 className={ROTULO + " pt-5"}>Avisos{avisos.length > 0 && ` · ${avisos.length}`}</h2>
-      {avisos.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum aviso.</p>}
-      {avisos.map((a, i) => (
-        <p key={i} title={`linha ${a.line}`} className="flex items-start gap-2 px-3 py-1 text-sm"><IconeAviso className="mt-0.5 h-4 w-4" /><span className="min-w-0 break-words">{a.msg}</span></p>
-      ))}
-      <h2 className={ROTULO + " pt-5"}>Mencionada em</h2>
-      {mencoes.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum arquivo aponta para esta aula.</p>}
-      {mencoes.map((m) => (
-        <button key={m.path} type="button" onClick={() => onOpen(m.path)} title={m.rel} className={itemColuna(false)}><IconeDoTipo tipo={m.rel} /><span className="truncate">{m.name}</span></button>
-      ))}
-      <h2 className={ROTULO + " pt-5"}>Histórico</h2>
-      <div className="flex shrink-0 flex-col"><Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /></div>
-      <div className="min-h-4 flex-1" />
-      {onIA && <button type="button" onClick={onIA} className={cn(ACAO, "min-h-9 w-full shrink-0 justify-start")}><IconSparkles aria-hidden className="h-4 w-4" />Perguntar à IA</button>}
+    <aside aria-label="Sobre esta aula" className="flex w-[17rem] shrink-0 flex-col border-l">
+      <div role="tablist" aria-label="Sobre esta aula" className="flex shrink-0 items-end justify-between gap-0.5 border-b px-2 pt-2">
+        {ABAS_SOBRE.map(({ id, nome, Icone }) => (
+          <button key={id} role="tab" type="button" aria-selected={aba === id} aria-label={nome} title={nome} onClick={() => escolher(id)}
+            className={cn("relative -mb-px flex h-9 flex-1 items-center justify-center rounded-t-md border-b-2 transition-colors", aba === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
+            <Icone aria-hidden className="h-4 w-4" strokeWidth={1.8} />
+            {contagem[id] > 0 && <span className={cn("absolute right-0.5 top-0.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4", id === "avisos" ? "bg-warn text-background" : "bg-accent text-foreground")}>{contagem[id]}</span>}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" aria-label={atualAba.nome} className="flex min-h-0 flex-1 flex-col gap-1 overflow-auto px-3 py-5">
+        {aba === "sumario" && <SumarioAula titulos={titulos} atual={atual} onIr={onIr} />}
+        {aba === "historico" && <><h2 className={ROTULO}>Histórico</h2><div className="flex shrink-0 flex-col"><Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /></div></>}
+        {aba === "ciclos" && (ciclos ?? <p className="px-3 text-xs text-muted-foreground">Sem ciclos para esta aula.</p>)}
+        {aba === "avisos" && <>
+          <h2 className={ROTULO}>Avisos{avisos.length > 0 && ` · ${avisos.length}`}</h2>
+          {avisos.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum aviso.</p>}
+          {avisos.map((a, i) => (
+            <p key={i} title={`linha ${a.line}`} className="flex items-start gap-2 px-3 py-1 text-sm"><IconeAviso className="mt-0.5 h-4 w-4" /><span className="min-w-0 break-words">{a.msg}</span></p>
+          ))}</>}
+        {aba === "mencoes" && <>
+          <h2 className={ROTULO}>Mencionada em{mencoes.length > 0 && ` · ${mencoes.length}`}</h2>
+          {mencoes.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum arquivo aponta para esta aula.</p>}
+          {mencoes.map((m) => (
+            <button key={m.path} type="button" onClick={() => onOpen(m.path)} title={m.rel} className={itemColuna(false)}><IconeDoTipo tipo={m.rel} /><span className="truncate">{m.name}</span></button>
+          ))}</>}
+        {aba === "ia" && <>
+          <h2 className={ROTULO}>Inteligência artificial</h2>
+          <p className="px-3 py-1 text-xs text-muted-foreground">Pergunte sobre esta aula: ajustar o texto, sugerir atividades, revisar a linguagem.</p>
+          {onIA ? <button type="button" onClick={onIA} className={cn(ACAO, "min-h-9 w-full shrink-0 justify-start")}><IconSparkles aria-hidden className="h-4 w-4" />Perguntar à IA</button>
+            : <p className="px-3 py-1 text-xs text-muted-foreground">A IA não está configurada.</p>}</>}
+      </div>
     </aside>
   );
 }
@@ -54,7 +84,6 @@ export function SobreAula({ titulos = [], atual, onIr, info, onOpen, path, texto
 const NOMES = { status: "Status", ano: "Ano", assuntos: "Assuntos", tags: "Tags", habilidades: "Habilidades (BNCC)", trimestre: "Trimestre", turmas: "Turmas", objetivo: "Objetivo" };
 const FIXAS = ["status", "ano", "assuntos", "habilidades", "tags", "objetivo"]; // sempre no quadro, preenchidas ou não
 const LISTAS = ["assuntos", "tags", "turmas", "habilidades"];
-const LARGOS = ["objetivo"]; // texto longo: ocupa a linha inteira do quadro
 
 /** Código e descrição (da BNCC do vault) de cada habilidade da aula. */
 export function DescricaoHabilidades({ codigos, bncc }) {
@@ -65,11 +94,11 @@ export function DescricaoHabilidades({ codigos, bncc }) {
   );
 }
 
-function Campo({ nome, falta, largo, children }) {
+function Campo({ nome, falta, children }) {
   return (
-    <div className={cn("min-w-0", largo && "col-span-full")}>
-      <span className="block text-xs text-muted-foreground">{nome}{falta && <span className="text-warn"> · {falta}</span>}</span>
-      <div className="flex min-h-8 flex-wrap items-center gap-1">{children}</div>
+    <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-x-4 border-b py-1 last:border-b-0">
+      <span className="text-sm text-muted-foreground">{nome}{falta && <span className="text-warn"> · {falta}</span>}</span>
+      <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-1">{children}</div>
     </div>
   );
 }
@@ -98,39 +127,54 @@ function Status({ valor, opcoes, onChange }) {
   );
 }
 
-/** Propriedades (frontmatter) da aula num quadro, editáveis ali mesmo. `obrigatorias`: as que a validação cobra. */
+const CHAVE_MIN = "margem.aula.props.min";
+const minimizadoGuardado = () => { try { return localStorage.getItem(CHAVE_MIN) === "1"; } catch { return false; } };
+
+/** Propriedades (frontmatter) da aula: uma linha por propriedade (nome à esquerda, itens ao lado), editáveis ali mesmo. Dá para minimizar; a escolha é lembrada. `obrigatorias`: as que a validação cobra. */
 export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], palavras, bncc }) {
-  const fm = parseFm(texto), codigos = codigosHabilidades(texto), [novo, setNovo] = useState(null);
+  const fm = parseFm(texto), [novo, setNovo] = useState(null), [min, setMin] = useState(minimizadoGuardado);
   const achar = (k) => fm.entries.find((e) => e.key === k);
   const chaves = [...new Set([...FIXAS, ...obrigatorias, ...fm.entries.map((e) => e.key)])].filter((k) => k !== "tipo");
+  const alternar = () => setMin((m) => { try { localStorage.setItem(CHAVE_MIN, m ? "0" : "1"); } catch { /* sem guardar */ } return !m; });
   const criar = () => {
     const k = novo.trim();
     if (!/^[\w-]+$/.test(k) || fm.entries.some((x) => x.key === k)) return;
     onSet(k, LISTAS.includes(k) ? [] : ""); setNovo(null);
   };
+  const faltando = chaves.filter((k) => { const e = achar(k); return obrigatorias.includes(k) && !e?.value && !e?.items?.length; }).length;
+  const cab = (
+    <button type="button" aria-expanded={!min} onClick={alternar} title={min ? "Mostrar as propriedades" : "Minimizar as propriedades"}
+      className="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+      {min ? <IconChevronRight aria-hidden className="h-4 w-4" /> : <IconChevronDown aria-hidden className="h-4 w-4" />}Propriedades
+      {min && faltando > 0 && <span className="ml-1 rounded-full bg-warn px-1.5 text-[10px] font-normal normal-case leading-4 text-background">{faltando} pendente{faltando > 1 ? "s" : ""}</span>}
+    </button>
+  );
+  if (min) return <section aria-label="Propriedades" className="border-y py-1">{cab}</section>;
   return (
-    <section aria-label="Propriedades" className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-6 gap-y-4 rounded-lg border px-5 py-4">
-      {chaves.map((k) => {
-        const e = achar(k), valor = e?.value ?? "", itens = e?.items ?? null;
-        const vazio = !valor && !itens?.length, falta = vazio && obrigatorias.includes(k) ? (k === "ano" ? "escolher" : "obrigatório") : null;
-        return (
-          <Campo key={k} nome={NOMES[k] ?? k} falta={falta} largo={LARGOS.includes(k)}>
-            {k === "status" ? <Status valor={valor} opcoes={status} onChange={(v) => onSet("status", v)} />
-              : k === "ano" ? <Anos valor={itens ?? [valor]} onChange={(v) => onSet("ano", v)} />
-              : itens || LISTAS.includes(k) ? <Chips items={itens ?? (valor ? [valor] : [])} onChange={(v) => onSet(k, v)} />
-              : <Text value={valor} warn={!!falta} onCommit={(v) => onSet(k, v)} />}
-          </Campo>
-        );
-      })}
-      {codigos.length > 0 && Object.keys(bncc ?? {}).length > 0 && <Campo nome="Descrição das habilidades" largo><DescricaoHabilidades codigos={codigos} bncc={bncc} /></Campo>}
-      {palavras != null && <Campo nome="Extensão"><span className="text-sm">{palavras.toLocaleString("pt-BR")} palavras</span></Campo>}
-      <Campo nome="Outra">
-        {novo === null
-          ? <button type="button" onClick={() => setNovo("")} className={ACAO}><IconPlus aria-hidden className="h-4 w-4" />Propriedade</button>
-          : <input autoFocus value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="nome da propriedade" aria-label="Nome da propriedade" onBlur={() => setNovo(null)}
-              onKeyDown={(e) => { if (e.key === "Enter") criar(); else if (e.key === "Escape") setNovo(null); }}
-              className="h-8 w-full rounded-lg border bg-background px-2 text-sm outline-none focus:border-primary" />}
-      </Campo>
+    <section aria-label="Propriedades" className="border-y py-1">
+      {cab}
+      <div className="mt-1">
+        {chaves.map((k) => {
+          const e = achar(k), valor = e?.value ?? "", itens = e?.items ?? null;
+          const vazio = !valor && !itens?.length, falta = vazio && obrigatorias.includes(k) ? (k === "ano" ? "escolher" : "obrigatório") : null;
+          return (
+            <Campo key={k} nome={NOMES[k] ?? k} falta={falta}>
+              {k === "status" ? <Status valor={valor} opcoes={status} onChange={(v) => onSet("status", v)} />
+                : k === "ano" ? <Anos valor={itens ?? [valor]} onChange={(v) => onSet("ano", v)} />
+                : itens || LISTAS.includes(k) ? <Chips items={itens ?? (valor ? [valor] : [])} onChange={(v) => onSet(k, v)} dica={k === "habilidades" ? (c) => bncc?.[c] : undefined} />
+                : <Text value={valor} warn={!!falta} onCommit={(v) => onSet(k, v)} />}
+            </Campo>
+          );
+        })}
+        {palavras != null && <Campo nome="Extensão"><span className="text-sm">{palavras.toLocaleString("pt-BR")} palavras</span></Campo>}
+        <Campo nome="Outra">
+          {novo === null
+            ? <button type="button" onClick={() => setNovo("")} className={ACAO}><IconPlus aria-hidden className="h-4 w-4" />Propriedade</button>
+            : <input autoFocus value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="nome da propriedade" aria-label="Nome da propriedade" onBlur={() => setNovo(null)}
+                onKeyDown={(e) => { if (e.key === "Enter") criar(); else if (e.key === "Escape") setNovo(null); }}
+                className="h-8 w-full rounded-lg border bg-background px-2 text-sm outline-none focus:border-primary" />}
+        </Campo>
+      </div>
     </section>
   );
 }

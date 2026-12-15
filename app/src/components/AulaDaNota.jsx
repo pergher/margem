@@ -16,7 +16,7 @@ import { SobreAula, PropriedadesAula, DescricaoHabilidades } from "@/components/
 import { headingsOf } from "@/components/Outline";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { parseFm, setProp } from "@/lib/frontmatter";
-import { IconChevronDown as ChevronDown, IconPlus as Plus, IconNote as StickyNote, IconPencil as Pencil, IconCheck as Check, IconList as List, IconX as X, IconListTree as ListTree, IconListNumbers as ListNumbers } from "@tabler/icons-react";
+import { IconChevronDown as ChevronDown, IconPlus as Plus, IconNote as StickyNote, IconPencil as Pencil, IconCheck as Check, IconList as List, IconX as X, IconListTree as ListTree, IconListNumbers as ListNumbers, IconDotsVertical as MaisAcoes, IconDeviceGamepad2 as Gamepad, IconLayoutSidebarRight as PainelLateral, IconPlayerPlay as Tocar } from "@tabler/icons-react";
 import { lerSemanas, situacaoAula } from "@/lib/semana";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { useBncc } from "@/lib/useBncc";
@@ -179,6 +179,31 @@ export function ConexoesComuns({ info, onOpen, path, texto, onRestore, histTick,
   );
 }
 
+/** Botão "⋮" com as ações da nota num menu (ícone e texto). Fecha ao clicar fora, em Esc ou ao escolher. */
+function MenuAcoes({ itens }) {
+  const [aberto, setAberto] = useState(false), ref = useRef(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e) => { if (!ref.current?.contains(e.target)) setAberto(false); };
+    const tecla = (e) => { if (e.key === "Escape") setAberto(false); };
+    document.addEventListener("mousedown", fora); document.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("mousedown", fora); document.removeEventListener("keydown", tecla); };
+  }, [aberto]);
+  return (
+    <div ref={ref} className="relative ml-auto">
+      <button type="button" aria-label="Ações da aula" title="Ações da aula" aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto(!aberto)} className={cn(ICONE, aberto && "bg-accent text-foreground")}><MaisAcoes aria-hidden className="h-5 w-5" /></button>
+      {aberto && (
+        <div role="menu" aria-label="Ações da aula" className="absolute right-0 top-10 z-30 flex w-60 flex-col rounded-lg border bg-background p-1 shadow-lg">
+          {itens.map((it, i) => it.separador ? <div key={i} role="separator" className="my-1 border-t" />
+            : <button key={it.texto} role="menuitem" type="button" title={it.dica} onClick={() => { setAberto(false); it.onClick(); }} className="flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-sm hover:bg-accent">
+              <it.Icone aria-hidden className={cn("h-4 w-4 shrink-0", it.marcado ? "text-primary" : "text-muted-foreground")} strokeWidth={1.75} /><span className="min-w-0 flex-1">{it.texto}</span>{it.marcado && <Check aria-hidden className="h-4 w-4 text-primary" />}
+            </button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Visão de uma aula do acervo: abas (objetivos, habilidades, conteúdo, mindmap, atividades) e as anotações na margem. */
 export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, onRename, info, items, onTexto, onGramatica, tela }) { // tela: desenho do computador (nulo no celular e no modo foco)
   const [t, setT] = useState(textoInicial ?? null), [erro, setErro] = useState("");
@@ -338,14 +363,15 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
           {/* o caminho e as ações acompanham a rolagem; as ações descem para a linha de baixo quando não cabem ao lado */}
           {tela && <div className="sticky top-0 z-10 mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background py-2">
             <div className="min-w-0">{tela.caminho}</div>
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-              <button type="button" aria-label="Mostrar ou ocultar o painel lateral" title="Mostrar ou ocultar o painel lateral" aria-pressed={tela.painelAberto} onClick={tela.alternarPainel} className={cn(ICONE, tela.painelAberto && "text-primary")}><ListTree aria-hidden className="h-4 w-4" /></button>
-              <button type="button" aria-label={tela.rotuloNumeros} title={tela.rotuloNumeros} aria-pressed={numeros} onClick={tela.alternarNumeros} className={cn(ICONE, numeros && "text-primary")}><ListNumbers aria-hidden className="h-4 w-4" /></button>
-              <button type="button" onClick={() => setJogo(true)} className={BOTAO}>Gerar jogo</button>
-              <button type="button" title="Editar o Markdown da nota" onClick={async () => { await gravar(); tela.editar(); }} className={BOTAO}>Editar</button>
-              <button type="button" title="Projetar os slides desta aula" onClick={async () => { await gravar(); setProjetando(texto.current ?? t); }} className={cn(BOTAO, "gap-2")}><IconPresentation aria-hidden className="h-4 w-4" />Apresentar</button>
-              <button type="button" title="Marca como dada, na Semana, a próxima aula que cita esta nota" onClick={darAula} className={PRINCIPAL}>Dar aula</button>
-            </div>
+            <MenuAcoes itens={[
+              { Icone: Tocar, texto: "Dar aula", dica: "Marca como dada, na Semana, a próxima aula que cita esta nota", onClick: darAula },
+              { Icone: IconPresentation, texto: "Apresentar", dica: "Projetar os slides desta aula", onClick: async () => { await gravar(); setProjetando(texto.current ?? t); } },
+              { Icone: Pencil, texto: "Editar o Markdown", dica: "Editar o Markdown da nota", onClick: async () => { await gravar(); tela.editar(); } },
+              { Icone: Gamepad, texto: "Gerar jogo", onClick: () => setJogo(true) },
+              { separador: true },
+              { Icone: PainelLateral, texto: tela.painelAberto ? "Ocultar o painel lateral" : "Mostrar o painel lateral", onClick: tela.alternarPainel },
+              { Icone: ListNumbers, texto: tela.rotuloNumeros, marcado: numeros, onClick: tela.alternarNumeros },
+            ]} />
           </div>}
           {!tela && <div className="text-xs text-muted-foreground">Aula do acervo</div>}
           <TituloEditavel nome={item.name} onRename={onRename ? renomear : null} amplo={!!tela} />

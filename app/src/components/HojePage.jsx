@@ -6,7 +6,6 @@ import { ACAO, BLOCO, LINHA_CLICAVEL, LINHA_BLOCO } from "@/components/ui/estilo
 import { anosLetivos, anoPadrao, lerCiclos } from "@/lib/ciclos";
 import { lerSemanas, segundaDe, rotuloDe, situacaoAula, tituloSemana } from "@/lib/semana";
 import { listaCorrecoes, lerCorrecao, num } from "@/lib/correcao";
-import { lerRecentes, haQuanto, tipoDeRel } from "@/lib/recentes";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { corTurma } from "@/lib/cores";
 import { invoke } from "@/lib/api";
@@ -80,7 +79,6 @@ export function HojePage({ caminho, items, caixaTick, onCapturar, onFechamento, 
   const todas = semana?.turmas.flatMap((t) => t.aulas) ?? [];
   const dadas = todas.filter((a) => a.dada).length, porDar = todas.filter((a) => !a.situacao).length, adiadas = todas.filter((a) => a.situacao === "pulada").length;
 
-  const recentes = lerRecentes().map((r) => ({ ...r, it: items.find((i) => i.path === r.path) })).filter((r) => r.it).slice(0, 6);
   const titulo = semana ? tituloSemana(semana.rotulo || rotuloDe(seg)) : "Hoje";
   const resumo = semana && `${dadas} ${dadas === 1 ? "aula dada" : "aulas dadas"} · ${porDar} por dar${adiadas > 0 ? ` · ${adiadas} ${adiadas === 1 ? "adiada" : "adiadas"}` : ""}`;
   const hojeEscrito = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
@@ -177,20 +175,13 @@ export function HojePage({ caminho, items, caixaTick, onCapturar, onFechamento, 
         <div className="mt-10 flex flex-col gap-10">
           {proximas}
 
-          <EmAlerta items={items} onOpen={onOpen} onDiario={onDiario} />
-
-          <section>
-            <h2 className={H2}>Documentos recentes</h2>
-            {recentes.length === 0
-              ? <p className="text-sm text-muted-foreground">Os arquivos que você abrir aparecem aqui.</p>
-              : <div className={BLOCO}>{recentes.map((r) => <Recente key={r.path} r={r} onOpen={onOpen} />)}</div>}
-          </section>
+          <Caixa items={items} tick={caixaTick} onCapturar={onCapturar} onOpen={onOpen} />
         </div>
       </div>
 
       <ResizeHandle width={wAside} setWidth={setWAside} min={208} max={480} side="right" />
       <aside aria-label="Resumo" style={{ width: wAside, maxWidth: "40%" }} className="shrink-0 overflow-auto px-3 py-6">
-        <Caixa items={items} tick={caixaTick} onCapturar={onCapturar} onOpen={onOpen} />
+        <EmAlerta items={items} onOpen={onOpen} onDiario={onDiario} />
         {corrigir}
         <Reunioes items={items} onRefresh={onRefresh} />
         <Pendencias items={items} onDiario={onDiario} onSaude={onSaude} onFechamento={onFechamento} />
@@ -321,21 +312,25 @@ function EmAlerta({ items, onOpen, onDiario }) {
   useEffect(() => { let vivo = true; alunosEmAlerta(items).then((l) => vivo && setLista(l)).catch(() => {}); return () => { vivo = false; }; }, [items]);
   const nome = (id) => CATEGORIAS.find((c) => c.id === id)?.nome ?? id;
   return (
-    <section aria-label="Alunos em alerta">
-      <h2 className={H2}>Alunos em alerta <span className="ml-2 text-xs font-normal normal-case tracking-normal text-muted-foreground">3 ou mais ocorrências iguais em 4 semanas, sem ação planejada</span></h2>
-      {lista.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum aluno em alerta.</p> : <div className={BLOCO}>
-        {lista.map((a) => (
-          <button key={`${a.turma}|${a.aluno}`} onClick={() => (a.path ? onOpen(a.path) : onDiario?.())} className={LINHA_CLICAVEL}>
-            <IconeAviso />
-            <div className="min-w-0 flex-1 basis-40">
-              <div className="flex flex-wrap items-center gap-x-2 text-sm font-medium">{abreviar(a.aluno)}<span className="text-xs font-normal text-muted-foreground">turma {a.turma}</span></div>
-              <div className="truncate text-sm text-muted-foreground">{a.sinais.map((x) => `${nome(x.cat)} (${x.n})`).join(" · ")}</div>
-            </div>
-            <SeloAviso>{a.sinais.every((x) => x.motivo === "sem-melhora") ? "Ação sem melhora" : a.sinais.some((x) => x.motivo === "sem-melhora") ? "Sem ação / sem melhora" : "Sem ação"}</SeloAviso>
-          </button>
-        ))}
-      </div>}
-    </section>
+    <SecaoColuna titulo="Alunos em alerta">
+      {lista.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum aluno em alerta.</p> : <>
+        <p className="mb-1 text-xs text-muted-foreground">3 ou mais ocorrências iguais em 4 semanas, sem ação planejada</p>
+        <ul className="flex flex-col">
+          {lista.map((a) => (
+            <li key={`${a.turma}|${a.aluno}`}>
+              <button onClick={() => (a.path ? onOpen(a.path) : onDiario?.())} className="flex w-full items-start gap-2 rounded-lg px-1 py-1.5 text-left hover:bg-accent">
+                <span className="mt-0.5"><IconeAviso /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium">{abreviar(a.aluno)}<span className="text-xs font-normal text-muted-foreground">turma {a.turma}</span></span>
+                  <span className="block text-xs text-muted-foreground">{a.sinais.map((x) => `${nome(x.cat)} (${x.n})`).join(" · ")}</span>
+                  <span className="mt-0.5 block text-xs font-semibold text-warn">{a.sinais.every((x) => x.motivo === "sem-melhora") ? "Ação sem melhora" : a.sinais.some((x) => x.motivo === "sem-melhora") ? "Sem ação / sem melhora" : "Sem ação"}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>}
+    </SecaoColuna>
   );
 }
 
@@ -358,18 +353,5 @@ function Pendencias({ items, onDiario, onSaude, onFechamento }) {
       {!compacto && <Pendencia icone={avisos > 0 ? <IconeAviso /> : <Saude aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />} rotulo="Saúde do vault" texto={saude} quieto={avisos === 0} onClick={onSaude} />}
       {onFechamento && <Fechamento items={items} onClick={onFechamento} />}
     </SecaoColuna>
-  );
-}
-
-/** Documento recente em linha de lista: ícone do tipo, nome, tipo e quando abriu. */
-function Recente({ r, onOpen }) {
-  const tipo = tipoDeRel(r.it.rel);
-  return (
-    <button onClick={() => onOpen(r.path)} className={cn(LINHA_CLICAVEL, "flex-nowrap")}>
-      <IconeDoTipo tipo={r.it.rel} />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.it.name}</span>
-      <span className="hidden w-28 shrink-0 text-xs text-muted-foreground sm:block">{tipo.nome}</span>
-      <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{haQuanto(r.ts)}</span>
-    </button>
   );
 }

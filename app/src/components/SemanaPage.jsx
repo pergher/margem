@@ -158,7 +158,7 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
           </div>
         )}
 
-        <div className="mt-6 grid items-start gap-4 pb-2 [grid-template-columns:repeat(auto-fit,minmax(min(27.5rem,100%),1fr))]">
+        <div className="mt-6 flex flex-col gap-4 pb-2">
           {mostradas.map((t) => {
             const ciclo0 = t.cicloNome ?? cicloDaTurma(semanas, t.turma);
             const vazios = Math.max(0, cfg.aulas - t.aulas.length);
@@ -173,8 +173,8 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
                 </div>
                 <div className="flex flex-col divide-y">
                   {t.aulas.map((a) => (
-                    <div key={a.n} className="flex flex-col gap-3 px-4 py-3">
-                      <div className="min-w-0">
+                    <div key={a.n} className="group flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 focus-within:bg-accent/40 hover:bg-accent/40">
+                      <div className="min-w-0 flex-1 basis-72">
                         <div className="truncate text-xs text-muted-foreground">{a.cicloNome ? `${nomeCurto(a.cicloNome)} · aula ${a.cicloN ?? "?"}` : "aula escrita por você"}</div>
                         <div className={cn("text-sm leading-snug", (a.situacao === "dada" || a.situacao === "descartada") && "text-muted-foreground", a.situacao === "descartada" && "line-through")}>
                           {a.cicloNome && <span className="mr-2 inline-flex items-center gap-1.5 text-xs"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: fase[a.fase].cor }} />{fase[a.fase].nome}</span>}
@@ -184,9 +184,9 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
                           ? <button key={n} onClick={() => onOpen(existe(n).path)} className="inline-flex items-center gap-1.5 text-primary hover:underline"><IconeDoTipo tipo={existe(n).rel} />{n}</button>
                           : <span key={n} className="text-warn">{n} (a criar)</span>) : <span className="text-muted-foreground">{a.recurso}</span>}</div>}
                       </div>
-                      <div className="flex items-center gap-2">
+                      {a.situacao && !compacto && <span className="shrink-0 text-xs font-medium text-muted-foreground group-focus-within:hidden group-hover:hidden">{SITUACOES.find((x) => x.id === a.situacao)?.nome}</span>}
+                      <div className={cn("flex shrink-0 items-center gap-2", !compacto && "opacity-0 focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100", !compacto && a.situacao && "hidden group-focus-within:flex group-hover:flex")}>
                         <SituacaoAula compacto situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />
-                        <span className="flex-1" />
                         {!a.cicloNome && cicloDe(t.turma) && <button title={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} aria-label={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} onClick={() => mexer(() => promoverAvulsa(s.path, t.turma, a.n, cicloDe(t.turma)))} className={ICONE}><ArrowUpToLine className="h-4 w-4" /></button>}
                         {!a.dada && <button title="Esvaziar este espaço" aria-label="Esvaziar este espaço" onClick={() => mexer(() => removerAulaSemana(s.path, t.turma, a.n))} className={ICONE + " hover:text-err"}><X className="h-4 w-4" /></button>}
                       </div>

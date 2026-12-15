@@ -9,13 +9,13 @@ import { Estado } from "@/components/ui/estado";
 
 export const TABS = [["sumario", "Sumário", ListTree], ["props", "Propriedades", SlidersHorizontal], ["links", "Links", Link2], ["hist", "Histórico", History], ["ia", "IA", Sparkles]];
 
-export function Chips({ items, onChange }) {
+export function Chips({ items, onChange, dica }) { // dica(item): texto que aparece ao passar o mouse sobre o item
   const [v, setV] = useState("");
   const add = () => { const t = v.trim(); if (t && !items.includes(t)) onChange([...items, t]); setV(""); };
   return (
     <div className="flex flex-wrap gap-1">
       {items.map((it) => (
-        <span key={it} className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-xs">
+        <span key={it} title={dica?.(it) || undefined} className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-xs">
           {it}<button aria-label={`Remover ${it}`} onClick={() => onChange(items.filter((x) => x !== it))} className="text-muted-foreground hover:text-foreground"><X className="h-3 w-3" /></button>
         </span>
       ))}
