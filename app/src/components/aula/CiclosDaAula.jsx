@@ -10,7 +10,7 @@ const COR = Object.fromEntries(FASES.map((f) => [f.id, f.cor]));
 const nomesDe = (recurso) => [...(recurso ?? "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => norm(m[1]));
 const resumo = (t) => { const x = t.replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim(); return x.length > 70 ? x.slice(0, 70).trimEnd() + "…" : x; }; // a aula inteira fica no title; na coluna, uma linha
 
-/** Coluna da esquerda da Aula: os ciclos em que ela entra, cada um com a sequência de aulas (a atual em destaque; as sem recurso, esmaecidas). */
+/** Seção "Nos ciclos" da coluna da direita da Aula: os ciclos em que ela entra, cada um com a sequência de aulas (a atual em destaque; as sem recurso, esmaecidas). */
 export function CiclosDaAula({ item, items, onOpen }) {
   const [ciclos, setCiclos] = useState(null);
   const [abertos, setAbertos] = useState({}); // caminho do ciclo → aberto/recolhido; sem escolha, só o primeiro fica aberto
@@ -27,7 +27,7 @@ export function CiclosDaAula({ item, items, onOpen }) {
     if (alvo) { if (alvo.path !== item.path) onOpen(alvo.path); } else onOpen(c.path);
   };
   return (
-    <nav aria-label="Nos ciclos" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6 max-[899px]:hidden">
+    <section aria-label="Nos ciclos" className="flex flex-col gap-1">
       <h2 className={ROTULO}>Nos ciclos</h2>
       {ciclos === null && <p className="px-3 text-xs text-muted-foreground">Lendo…</p>}
       {ciclos?.length === 0 && <p className="px-3 text-xs text-muted-foreground">Esta aula ainda não está em nenhum ciclo. Cite-a como recurso de uma aula do ciclo.</p>}
@@ -57,6 +57,6 @@ export function CiclosDaAula({ item, items, onOpen }) {
           </div>
         );
       })}
-    </nav>
+    </section>
   );
 }

@@ -328,7 +328,6 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
   const textoAtual = texto.current ?? t;
   return (
     <div className="flex min-h-0 flex-1">
-    {tela && <CiclosDaAula item={item} items={items} onOpen={onOpen} />}
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* O sumário do celular entra no cabeçalho do app; a linha fina abaixo mostra quanto da aula já foi lido */}
       {slot && compacto && createPortal(<><div className="flex-1" /><button type="button" aria-label="Sumário da aula" onClick={() => setGaveta(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><List className="h-5 w-5" strokeWidth={1.7} /></button></>, slot)}
@@ -405,7 +404,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
         </div>
       )}
     </div>
-    {tela?.mostrarColuna && !gram && <SobreAula titulos={titulosDe(corpo.md)} atual={tituloAtual} onIr={irAoTitulo} info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} />}
+    {tela?.mostrarColuna && !gram && <SobreAula titulos={titulosDe(corpo.md)} atual={tituloAtual} onIr={irAoTitulo} info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} ciclos={<CiclosDaAula item={item} items={items} onOpen={onOpen} />} />}
     {projetando != null && <Apresentacao nome={item.name} texto={projetando} onSair={() => setProjetando(null)} onDarAula={darAula} />}
     {jogo && <JogoDialog items={items} aula={item.name} textoAula={textoAtual} onClose={() => setJogo(false)} />}
     {gram && <PainelGramatica item={gram.item} anchor={gram.anchor} gramaticas={gramaticas} onNavegar={(it, anchor) => setGram({ item: it, anchor })} onAbrir={onLink} onFechar={() => setGram(null)} />}

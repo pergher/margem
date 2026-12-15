@@ -27,11 +27,12 @@ function SumarioAula({ titulos, atual, onIr }) {
 }
 
 /** Avisos, menções, versões antigas e a IA. */
-export function SobreAula({ titulos = [], atual, onIr, info, onOpen, path, texto, onRestore, histTick, onIA }) {
+export function SobreAula({ titulos = [], atual, onIr, info, onOpen, path, texto, onRestore, histTick, onIA, ciclos }) {
   const avisos = info?.issues ?? [], mencoes = info?.backlinks ?? [];
   return (
-    <aside aria-label="Sobre esta aula" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6">
+    <aside aria-label="Sobre esta aula" className="flex w-[17rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6">
       <SumarioAula titulos={titulos} atual={atual} onIr={onIr} />
+      {ciclos && <div className="pt-5">{ciclos}</div>}
       <h2 className={ROTULO + " pt-5"}>Avisos{avisos.length > 0 && ` · ${avisos.length}`}</h2>
       {avisos.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum aviso.</p>}
       {avisos.map((a, i) => (

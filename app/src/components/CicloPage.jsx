@@ -135,40 +135,6 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
 
   return (
     <div className="flex min-h-0 flex-1">
-      <aside aria-label="Dados do ciclo" className="w-[14.5rem] shrink-0 overflow-auto border-r bg-primary/[0.06] px-3 py-6">
-        {c.objetivo && <>
-          <h2 className={ROTULO}>Objetivo</h2>
-          <p className="px-3 pb-5 text-sm">{c.objetivo}</p>
-        </>}
-        <h2 className={ROTULO}>Conteúdos</h2>
-        <div className="px-3 text-sm">
-          <Editavel multi livre rows={Math.max(4, c.conteudos.length + 2)} label="Conteúdos do ciclo" valor={c.conteudos.join("\n")} placeholder="Clique para escrever (um por linha)"
-            render={() => <ul className="list-disc pl-5">{c.conteudos.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-            onSave={(t) => aplicar((tx) => salvarConteudos(tx, t.split("\n").map((l) => l.replace(/^\s*[-*]\s*/, "").trim()).filter(Boolean)))} />
-        </div>
-
-        <h2 className={ROTULO + " pt-5"}>Habilidades</h2>
-        <div className="px-3">
-          <Editavel multi livre rows={Math.max(4, habs.length * 3)} label="Habilidades do ciclo" valor={habs.map((h) => `${h.codigo} ${h.texto}`.trim()).join("\n")}
-            placeholder="Clique para escrever os códigos da BNCC (a descrição vem do vault)" className="block text-sm"
-            render={() => habs.map((h) => (
-              <div key={h.codigo} className="mb-2">
-                <span className="rounded-lg bg-sel px-2 py-0.5 text-xs font-semibold text-primary">{h.codigo}</span>
-                <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{h.texto}</div>
-              </div>))}
-            onSave={async (t) => {
-              const { hs, faltam } = await interpretarHabilidades(t, items);
-              if (t.trim() && !hs.length) return setErro("Escreva os códigos das habilidades (ex.: EF69LP32, EF67LP01).");
-              await aplicar((tx) => salvarHabilidades(tx, hs));
-              if (faltam.length) setErro(`Sem descrição na BNCC do vault: ${faltam.join(", ")}.`);
-            }} />
-        </div>
-
-        {contagem.length > 0 && <>
-          <h2 className={ROTULO + " pt-5"}>Etapas</h2>
-          {contagem.map(({ f, n }) => <div key={f.id} className="flex min-h-8 items-center gap-2 px-3 text-sm"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: f.cor }} /><span className="min-w-0 flex-1 truncate">{f.nome}</span><span className="text-xs text-muted-foreground">{n}</span></div>)}
-        </>}
-      </aside>
 
       <section aria-label="Sequência do ciclo" className="min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12">
         <div className="coluna-larga">
@@ -224,8 +190,40 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
         </div>
       </section>
 
-      <aside aria-label="Sobre este ciclo" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6 max-[1199px]:hidden">
-        <h2 className={ROTULO}>Andamento</h2>
+      <aside aria-label="Sobre este ciclo" className="flex w-[20rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6 max-[999px]:hidden">
+        {c.objetivo && <>
+          <h2 className={ROTULO}>Objetivo</h2>
+          <p className="px-3 pb-5 text-sm">{c.objetivo}</p>
+        </>}
+        <h2 className={ROTULO}>Conteúdos</h2>
+        <div className="px-3 text-sm">
+          <Editavel multi livre rows={Math.max(4, c.conteudos.length + 2)} label="Conteúdos do ciclo" valor={c.conteudos.join("\n")} placeholder="Clique para escrever (um por linha)"
+            render={() => <ul className="list-disc pl-5">{c.conteudos.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+            onSave={(t) => aplicar((tx) => salvarConteudos(tx, t.split("\n").map((l) => l.replace(/^\s*[-*]\s*/, "").trim()).filter(Boolean)))} />
+        </div>
+
+        <h2 className={ROTULO + " pt-5"}>Habilidades</h2>
+        <div className="px-3">
+          <Editavel multi livre rows={Math.max(4, habs.length * 3)} label="Habilidades do ciclo" valor={habs.map((h) => `${h.codigo} ${h.texto}`.trim()).join("\n")}
+            placeholder="Clique para escrever os códigos da BNCC (a descrição vem do vault)" className="block text-sm"
+            render={() => habs.map((h) => (
+              <div key={h.codigo} className="mb-2">
+                <span className="rounded-lg bg-sel px-2 py-0.5 text-xs font-semibold text-primary">{h.codigo}</span>
+                <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{h.texto}</div>
+              </div>))}
+            onSave={async (t) => {
+              const { hs, faltam } = await interpretarHabilidades(t, items);
+              if (t.trim() && !hs.length) return setErro("Escreva os códigos das habilidades (ex.: EF69LP32, EF67LP01).");
+              await aplicar((tx) => salvarHabilidades(tx, hs));
+              if (faltam.length) setErro(`Sem descrição na BNCC do vault: ${faltam.join(", ")}.`);
+            }} />
+        </div>
+
+        {contagem.length > 0 && <>
+          <h2 className={ROTULO + " pt-5"}>Etapas</h2>
+          {contagem.map(({ f, n }) => <div key={f.id} className="flex min-h-8 items-center gap-2 px-3 text-sm"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: f.cor }} /><span className="min-w-0 flex-1 truncate">{f.nome}</span><span className="text-xs text-muted-foreground">{n}</span></div>)}
+        </>}
+        <h2 className={ROTULO + " pt-5"}>Andamento</h2>
         {andamento.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhuma turma começou este ciclo.</p>}
         {andamento.map((p) => (
           <div key={p.turma} className="px-3 py-1">

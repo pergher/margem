@@ -92,12 +92,6 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
 
   return (
     <div className="flex min-h-0 flex-1">
-      {!compacto && secoes.length > 0 && (
-        <nav aria-label="Sumário" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6 max-[899px]:hidden">
-          <h2 className={ROTULO}>Nesta gramática</h2>
-          {secoes.map((s, i) => <button key={s.id} type="button" aria-current={atual === i ? "true" : undefined} onClick={() => ir(i)} className={itemColuna(atual === i)}><span className="truncate">{s.nome}</span></button>)}
-        </nav>
-      )}
       <div ref={rolagem} onScroll={aoRolar} onClick={aoClicar(onLink)} className={cn("min-w-0 flex-1 overflow-auto", compacto ? "p-4" : "px-6 pb-24 pt-6 min-[1100px]:px-12")}>
         <div className="coluna-leitura">
         <Cabecalho caminho={caminho} titulo={nome}><BotaoEditar onEditar={onEditar} /></Cabecalho>
@@ -116,6 +110,12 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
         ))}
         </div>
       </div>
+      {!compacto && secoes.length > 0 && (
+        <nav aria-label="Sumário" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6 max-[899px]:hidden">
+          <h2 className={ROTULO}>Sumário</h2>
+          {secoes.map((s, i) => <button key={s.id} type="button" aria-current={atual === i ? "true" : undefined} onClick={() => ir(i)} className={itemColuna(atual === i)}><span className="truncate">{s.nome}</span></button>)}
+        </nav>
+      )}
     </div>
   );
 }
