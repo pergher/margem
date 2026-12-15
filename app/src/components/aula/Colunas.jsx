@@ -1,6 +1,7 @@
 // Tela da Aula no computador: o sumário à esquerda, o quadro de propriedades sob o título e "Sobre esta aula" à direita.
+import { IconeDoTipo } from "@/lib/tiposNota";
 import { useState } from "react";
-import { IconPlus, IconSparkles, IconChevronDown } from "@tabler/icons-react";
+import { IconPlus, IconSparkles, IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { Chips, Text, Historico } from "@/components/RightPanel";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
@@ -8,12 +9,12 @@ import { parseFm, codigosHabilidades } from "@/lib/frontmatter";
 import { cn } from "@/lib/utils";
 
 
-/** `titulos`: os cabeçalhos do texto; `atual`: índice do que está na tela. */
-export function SumarioAula({ titulos, atual, onIr }) {
+/** `titulos`: os cabeçalhos do texto; `atual`: índice do que está na tela. Seção da coluna da direita. */
+function SumarioAula({ titulos, atual, onIr }) {
   const min = titulos.length ? Math.min(...titulos.map((t) => t.level)) : 1;
   return (
-    <nav aria-label="Sumário" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6 max-[899px]:hidden">
-      <h2 className={ROTULO}>Nesta aula</h2>
+    <section aria-label="Sumário" className="flex flex-col gap-1">
+      <h2 className={ROTULO}>Sumário</h2>
       {titulos.length === 0 && <p className="px-3 text-xs text-muted-foreground">Sem títulos.</p>}
       {titulos.map((t, i) => (
         <button key={i} type="button" aria-current={atual === i ? "true" : undefined} onClick={() => onIr(i)} title={t.title}
@@ -21,16 +22,17 @@ export function SumarioAula({ titulos, atual, onIr }) {
           <span className="truncate">{t.title}</span>
         </button>
       ))}
-    </nav>
+    </section>
   );
 }
 
 /** Avisos, menções, versões antigas e a IA. */
-export function SobreAula({ info, onOpen, path, texto, onRestore, histTick, onIA }) {
+export function SobreAula({ titulos = [], atual, onIr, info, onOpen, path, texto, onRestore, histTick, onIA }) {
   const avisos = info?.issues ?? [], mencoes = info?.backlinks ?? [];
   return (
     <aside aria-label="Sobre esta aula" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-l px-3 py-6">
-      <h2 className={ROTULO}>Avisos{avisos.length > 0 && ` · ${avisos.length}`}</h2>
+      <SumarioAula titulos={titulos} atual={atual} onIr={onIr} />
+      <h2 className={ROTULO + " pt-5"}>Avisos{avisos.length > 0 && ` · ${avisos.length}`}</h2>
       {avisos.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum aviso.</p>}
       {avisos.map((a, i) => (
         <p key={i} title={`linha ${a.line}`} className="flex items-start gap-2 px-3 py-1 text-sm"><IconeAviso className="mt-0.5 h-4 w-4" /><span className="min-w-0 break-words">{a.msg}</span></p>
@@ -38,7 +40,7 @@ export function SobreAula({ info, onOpen, path, texto, onRestore, histTick, onIA
       <h2 className={ROTULO + " pt-5"}>Mencionada em</h2>
       {mencoes.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhum arquivo aponta para esta aula.</p>}
       {mencoes.map((m) => (
-        <button key={m.path} type="button" onClick={() => onOpen(m.path)} title={m.rel} className={itemColuna(false)}><span className="truncate">{m.name}</span></button>
+        <button key={m.path} type="button" onClick={() => onOpen(m.path)} title={m.rel} className={itemColuna(false)}><IconeDoTipo tipo={m.rel} /><span className="truncate">{m.name}</span></button>
       ))}
       <h2 className={ROTULO + " pt-5"}>Histórico</h2>
       <div className="flex shrink-0 flex-col"><Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /></div>

@@ -60,7 +60,7 @@ export function metaDe(texto) {
   const titulos = [...corpo.matchAll(/^##\s+(.*)$/gm)].map((m) => norm(m[1]));
   const trecho = corpo.split("\n").map(limpar).filter((l) => l.length > 24 && !/^[-|:]+$/.test(l)).slice(0, 4).join(" ");
   return {
-    anos: lista("ano"), situacao: (val("status")?.value || "pendente").trim(), assuntos: lista("assuntos"), tags: lista("tags"),
+    anos: lista("ano"), habilidades: lista("habilidades"), situacao: (val("status")?.value || "pendente").trim(), assuntos: lista("assuntos"), tags: lista("tags"),
     mindmap: titulos.some((t) => /mindmap|mapa mental|esquema/.test(t)) || /```mermaid/.test(corpo),
     atividades: titulos.some((t) => /atividade/.test(t)),
     palavras: corpo.split(/\s+/).filter(Boolean).length, trecho: trecho.slice(0, 260),

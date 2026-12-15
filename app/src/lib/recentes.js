@@ -1,6 +1,6 @@
 import { tipoDaNota } from "@/lib/tiposNota";
 // Arquivos abertos há pouco, para a tela Hoje. Guardados no navegador/app (não vão para o vault).
-const CHAVE = "recentes", MAX = 8;
+const CHAVE = "recentes", MAX = 30;
 export function lerRecentes() {
   try { const v = JSON.parse(localStorage.getItem(CHAVE)); return Array.isArray(v) ? v : []; } catch { return []; }
 }

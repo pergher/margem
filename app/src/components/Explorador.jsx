@@ -30,6 +30,12 @@ function NomeEditavel({ valor, onOk, onCancel }) {
   );
 }
 
+/** Bolinha de cor da opção de um filtro (ano, gênero, situação) ou o ícone do tipo. */
+function IconeDeOpcao({ o }) {
+  if (o.Icone) return <o.Icone aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.7} style={{ color: o.cor }} />;
+  return o.cor ? <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: o.cor }} /> : o.ponto ? <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", o.ponto)} /> : null;
+}
+
 /** Menu de contexto (botão direito). */
 function MenuContexto({ x, y, itens, onClose }) {
   useEffect(() => {
@@ -112,6 +118,8 @@ export function Explorador({
   raiz: raizDada = null, semPastas = false, onFiltros, pastasRel = [], filtros = [], alternadores = [], favoritos = false, ordens = [], previa, faixa, meta, icone = () => FileText, colunas = [], colunaPasta = true,
   onOpen, onRename, onMove, onDelete, onAtualizar, onNovaPasta, onImportar, botoes, filtroNav, menuExtra, vazio, vazioPasta,
   lateral = false, caminho, travados = [], descricao, raizNome = titulo, colunaTopo,
+  // Coluna só com vistas (Todos, Recentes, Favoritas, tipo, pendências, buscas salvas); os filtros finos vão para uma barra acima da lista.
+  vistas = null, // { coluna: [ids de filtro que ficam na coluna], barra: [ids que ficam sempre à vista na barra], recentes: [caminhos, do mais novo ao mais antigo], pendencias: [{ id, nome, teste }] }
 }) {
   const raiz = semPastas ? null : raizDada; // semPastas: só os arquivos, numa lista plana (sem pastas, trilha, "Nova pasta" nem mover)
   const [q, setQ] = useState("");
@@ -122,6 +130,10 @@ export function Explorador({
   useEffect(() => { if (filtroNav && filtroNav.n !== navVista.current) { navVista.current = filtroNav.n; setSels(filtroNav.sels); setPastaFiltro(null); } }, [filtroNav?.n]); // clique no submenu do menu lateral
   const [tgl, setTgl] = useState([]);          // alternadores ligados
   const [soFav, setSoFav] = useState(false);
+  const [soRec, setSoRec] = useState(false);   // só os abertos há pouco (vistas)
+  const [pend, setPend] = useState([]);        // pendências ligadas (vistas)
+  const [salvas, setSalvas] = useState(() => ler(`margem.${chave}.vistas`, []));
+  const [nomeVista, setNomeVista] = useState(null); // texto do campo "Salvar esta busca" enquanto aberto
   useEffect(() => { onFiltros?.(sels); }, [sels]);
   const [pastaFiltro, setPastaFiltro] = useState(null); // com filtro ligado a lista é plana; a coluna lateral recorta por pasta
   const [favs, setFavs] = useState(() => ler(`margem.${chave}.fav`, []));
@@ -152,20 +164,23 @@ export function Explorador({
   const todos = useMemo(() => itens.map((i) => ({ ...i, fav: temFav && !!i.rel && favs.includes(i.rel) })), [itens, favs, temFav]);
   const ordensTodas = [{ id: "nome", nome: "Nome", chave: (i) => i.nome }, ...ordens, ...(raiz && colunaPasta ? [{ id: "pasta", nome: "Pasta", chave: (i) => i.pasta || "\0" }] : [])];
   const compacto = useEhCompacto(); // celular: lista plana, sem pastas, um toque abre
-  const filtrando = !!(q.trim() || Object.values(sels).some((v) => v.length) || tgl.length || soFav || pastaFiltro !== null);
+  const filtrando = !!(q.trim() || Object.values(sels).some((v) => v.length) || tgl.length || soFav || soRec || pend.length || pastaFiltro !== null);
   // `travados`: filtros que vêm do menu (o tipo da tela); não contam como escolha de quem usa e "Limpar filtros" os mantém.
-  const escolheu = !!(q.trim() || Object.entries(sels).some(([id, v]) => v.length && !travados.includes(id)) || tgl.length || soFav || pastaFiltro !== null);
+  const escolheu = !!(q.trim() || Object.entries(sels).some(([id, v]) => v.length && !travados.includes(id)) || tgl.length || soFav || soRec || pend.length || pastaFiltro !== null);
   const naPasta = (i, rel) => i.pasta === rel || (i.pasta ?? "").startsWith(rel + "/");
   const passa = (i) => {
     if (q.trim() && !norm(`${i.nome} ${i.pasta ?? ""} ${i.busca ?? ""}`).includes(norm(q.trim()))) return false;
     for (const f of filtros) { const s = sels[f.id] ?? []; if (s.length && !f.de(i).some((x) => s.includes(x))) return false; }
     for (const a of alternadores) if (tgl.includes(a.id) && !a.teste(i)) return false;
     if (soFav && !i.fav) return false;
+    if (soRec && !(vistas?.recentes ?? []).includes(i.path)) return false;
+    for (const id of pend) { const x = vistas?.pendencias?.find((y) => y.id === id); if (x && !x.teste(i)) return false; }
     if (pastaFiltro !== null && !naPasta(i, pastaFiltro)) return false;
     return true;
   };
   const ordenar = (lista) => {
     const d = ordem.desc ? -1 : 1, o = ordensTodas.find((x) => x.id === ordem.por) ?? ordensTodas[0];
+    if (soRec) { const rec = vistas?.recentes ?? []; return [...lista].sort((a, b) => rec.indexOf(a.path) - rec.indexOf(b.path)); } // "Recentes": do aberto mais há pouco para trás
     return [...lista].sort((a, b) => d * (cmp(o.chave(a), o.chave(b)) || cmp(a.nome, b.nome)));
   };
 
@@ -178,16 +193,24 @@ export function Explorador({
     .sort((a, b) => (ordem.por === "nome" && ordem.desc ? -1 : 1) * cmp(a.nome, b.nome));
   const arquivos = ordenar(achatar ? todos.filter(passa) : todos.filter((a) => (a.pasta ?? "") === pasta)).map((a) => ({ ...a, tipo: "item", dirPai: a.pasta ?? "" }));
   const entradas = [...pastasAqui, ...arquivos];
-  useEffect(() => { setMarcados(new Set()); }, [pasta, q, sels, tgl, soFav, pastaFiltro]); // mudou a lista: a seleção em lote deixa de valer
-  const limpar = () => { setQ(""); setSels({}); setTgl([]); setSoFav(false); setPastaFiltro(null); };
-  const limparEscolhas = () => { setQ(""); setSels((s) => Object.fromEntries(Object.entries(s).filter(([id]) => travados.includes(id)))); setTgl([]); setSoFav(false); setPastaFiltro(null); };
+  useEffect(() => { setMarcados(new Set()); }, [pasta, q, sels, tgl, soFav, soRec, pend, pastaFiltro]); // mudou a lista: a seleção em lote deixa de valer
+  const limpar = () => { setQ(""); setSels({}); setTgl([]); setSoFav(false); setSoRec(false); setPend([]); setPastaFiltro(null); };
+  const limparEscolhas = () => { setQ(""); setSels((s) => Object.fromEntries(Object.entries(s).filter(([id]) => travados.includes(id)))); setTgl([]); setSoFav(false); setSoRec(false); setPend([]); setPastaFiltro(null); };
   const alt = (id, v) => setSels((s) => { const l = s[id] ?? []; return { ...s, [id]: l.includes(v) ? l.filter((x) => x !== v) : [...l, v] }; });
   const trilha = pasta ? pasta.split("/") : [];
   const cabecalhoOrdem = (id) => ordem.por === id ? (ordem.desc ? <ArrowDown aria-hidden className="h-3 w-3" /> : <ArrowUp aria-hidden className="h-3 w-3" />) : null;
   const ordenarPor = (id) => setOrdem((o) => o.por === id ? { por: id, desc: !o.desc } : { por: id, desc: false });
   const temFiltros = filtros.length > 0 || alternadores.length > 0 || temFav;
-  const filtrosLigados = Object.values(sels).reduce((n, v) => n + v.length, 0) + tgl.length + (soFav ? 1 : 0);
-  const limparFiltros = () => { setSels({}); setTgl([]); setSoFav(false); };
+  const filtrosLigados = Object.values(sels).reduce((n, v) => n + v.length, 0) + tgl.length + (soFav ? 1 : 0) + (soRec ? 1 : 0) + pend.length;
+  const limparFiltros = () => { setSels({}); setTgl([]); setSoFav(false); setSoRec(false); setPend([]); };
+  // Buscas salvas: um nome para um conjunto de filtros (e o texto da busca).
+  const gravarSalvas = (n) => { setSalvas(n); gravar(`margem.${chave}.vistas`, n); };
+  const salvarBusca = () => {
+    const nome = (nomeVista ?? "").trim(); if (!nome) return setNomeVista(null);
+    gravarSalvas([...salvas.filter((v) => v.nome !== nome), { id: String(Date.now()), nome, q: q.trim(), sels, tgl, soFav, soRec, pend }]); setNomeVista(null);
+  };
+  const aplicarSalva = (v) => { setQ(v.q ?? ""); setSels(v.sels ?? {}); setTgl(v.tgl ?? []); setSoFav(!!v.soFav); setSoRec(!!v.soRec); setPend(v.pend ?? []); setPastaFiltro(null); };
+  const mesmaSalva = (v) => (v.q ?? "") === q.trim() && JSON.stringify(v.sels ?? {}) === JSON.stringify(Object.fromEntries(Object.entries(sels).filter(([, x]) => x.length))) && JSON.stringify(v.tgl ?? []) === JSON.stringify(tgl) && !!v.soFav === soFav && !!v.soRec === soRec && JSON.stringify(v.pend ?? []) === JSON.stringify(pend);
 
   // ---------- ações ----------
   const falhou = (e) => setErro(String(e?.message ?? e).replace(/^Error:\s*/, ""));
@@ -390,6 +413,49 @@ export function Explorador({
     })).filter((g) => g.visiveis.length);
     const outros = [...(temFav ? [{ id: "_fav", nome: "Favoritas", n: quantos((i) => i.fav), ligado: soFav, alternar: () => setSoFav((v) => !v) }] : []),
       ...alternadores.map((a) => ({ id: a.id, nome: a.nome, n: quantos(a.teste), ligado: tgl.includes(a.id), alternar: () => setTgl((t) => (t.includes(a.id) ? t.filter((x) => x !== a.id) : [...t, a.id])) })).filter((o) => o.n > 0 || o.ligado)];
+    if (vistas) {
+      const doTipo = filtros.filter((f) => (vistas.coluna ?? []).includes(f.id)).map((f) => ({ ...f, visiveis: f.opcoes.map((o) => ({ ...o, n: quantos((i) => f.de(i).includes(o.id)) })).filter((o) => o.n > 0 || (sels[f.id] ?? []).includes(o.id)) })).filter((g) => g.visiveis.length);
+      const pendencias = (vistas.pendencias ?? []).map((x) => ({ ...x, n: quantos(x.teste), ligado: pend.includes(x.id) })).filter((x) => x.n > 0 || x.ligado);
+      const alternarPend = (id) => setPend((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+      const nenhum = !escolheu;
+      const recentes = (vistas.recentes ?? []).map((p) => todos.find((i) => i.path === p)).filter(Boolean).slice(0, 5); // os 5 últimos abertos
+      const favoritas = todos.filter((i) => i.fav);
+      const atalho = (i) => (
+        <button key={i.path} type="button" onClick={() => onOpen(i)} title={i.nome} className={itemColuna(false)}>
+          <Ico item={i} cls="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{i.nome}</span>
+        </button>
+      );
+      return (
+        <aside aria-label="Vistas" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6" {...parar}>
+          <h2 className={ROTULO}>Recentes</h2>
+          {recentes.length === 0 && <p className="px-3 pb-1 text-xs text-muted-foreground">Os que você abrir aparecem aqui.</p>}
+          {recentes.map(atalho)}
+          {temFav && <>
+            <h2 className={cn(ROTULO, "pt-4")}>Favoritas</h2>
+            {favoritas.length === 0 && <p className="px-3 pb-1 text-xs text-muted-foreground">Marque com a estrela.</p>}
+            {favoritas.map(atalho)}
+          </>}
+          {doTipo.map((g) => <Fragment key={g.id}>
+            <h2 className={cn(ROTULO, "pt-4")}>{g.nome}</h2>
+            {linha("_todos", nenhum, limparEscolhas, "Todos", base.length)}
+            {g.visiveis.map((o) => linha(o.id, (sels[g.id] ?? []).includes(o.id), () => alt(g.id, o.id), o.nome, o.n, {}, <IconeDeOpcao o={o} />))}
+          </Fragment>)}
+          {pendencias.length > 0 && <>
+            <h2 className={cn(ROTULO, "pt-4")}>Pendências</h2>
+            {pendencias.map((x) => linha(x.id, x.ligado, () => alternarPend(x.id), x.nome, x.n))}
+          </>}
+          {salvas.length > 0 && <>
+            <h2 className={cn(ROTULO, "pt-4")}>Buscas salvas</h2>
+            {salvas.map((v) => (
+              <div key={v.id} className="group/sv relative">
+                {linha(v.id, mesmaSalva(v), () => aplicarSalva(v), v.nome, "")}
+                <button type="button" aria-label={`Remover a busca salva ${v.nome}`} title="Remover" onClick={() => gravarSalvas(salvas.filter((x) => x.id !== v.id))}
+                  className="absolute right-1.5 top-1/2 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded bg-background text-muted-foreground hover:text-err group-hover/sv:flex"><X aria-hidden className="h-3.5 w-3.5" /></button>
+              </div>))}
+          </>}
+        </aside>
+      );
+    }
     return (
       <aside aria-label="Pastas e filtros" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6" {...parar}>
         {colunaTopo}
@@ -455,6 +521,10 @@ export function Explorador({
                 <button key={id} onClick={() => setVisao(id)} aria-pressed={visao === id} aria-label={nome} title={nome} className={cn("flex h-9 w-9 items-center justify-center rounded", visao === id ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="h-4 w-4" /></button>
               ))}
             </div>
+            {temFiltros && vistas && comColuna && <BotaoFiltros aberto={filtrosAbertos} setAberto={setFiltrosAbertos} ativos={filtrosLigados} onLimpar={limparFiltros} grupos={[
+              ...filtros.filter((f) => !(vistas.coluna ?? []).includes(f.id) && !(vistas.barra ?? []).includes(f.id)).map((f) => ({ id: f.id, nome: f.nome, chips: f.opcoes.map((o) => <Chip key={o.id} ativo={(sels[f.id] ?? []).includes(o.id)} onClick={() => alt(f.id, o.id)}><IconeDeOpcao o={o} />{o.nome}</Chip>) })),
+              ...(alternadores.length ? [{ id: "_outros", nome: "Outros", chips: alternadores.map((a) => <Chip key={a.id} ativo={tgl.includes(a.id)} onClick={() => setTgl((t) => t.includes(a.id) ? t.filter((x) => x !== a.id) : [...t, a.id])}>{a.nome}</Chip>) }] : []),
+            ]} />}
             {temFiltros && !comColuna && <BotaoFiltros aberto={filtrosAbertos} setAberto={setFiltrosAbertos} ativos={filtrosLigados} onLimpar={limparFiltros} grupos={[
               ...(temFav ? [{ id: "_fav", nome: "Favoritos", chips: <Chip ativo={soFav} onClick={() => setSoFav((v) => !v)}><Star aria-hidden className={cn("h-3.5 w-3.5", soFav && "fill-current")} />Favoritas</Chip> }] : []),
               ...filtros.map((f) => ({ id: f.id, nome: f.nome, chips: f.opcoes.map((o) => <Chip key={o.id} ativo={(sels[f.id] ?? []).includes(o.id)} onClick={() => alt(f.id, o.id)}>{o.cor && <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: o.cor }} />}{o.ponto && <span aria-hidden className={cn("h-2 w-2 rounded-full", o.ponto)} />}{o.nome}</Chip>) })),
@@ -462,6 +532,29 @@ export function Explorador({
             ]} />}
           </div>
 
+          {vistas && comColuna && (
+            <div role="group" aria-label="Filtros" className="flex flex-wrap items-center gap-x-5 gap-y-2" {...parar}>
+              {filtros.filter((f) => (vistas.barra ?? []).includes(f.id)).map((f) => {
+                const ops = f.opcoes.map((o) => ({ ...o, n: todos.filter((i) => f.de(i).includes(o.id)).length })).filter((o) => o.n > 0 || (sels[f.id] ?? []).includes(o.id));
+                return ops.length ? (
+                  <div key={f.id} role="group" aria-label={f.nome} className="flex flex-wrap items-center gap-1.5">
+                    <span aria-hidden className="mr-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">{f.nome}</span>
+                    {ops.map((o) => <Chip key={o.id} ativo={(sels[f.id] ?? []).includes(o.id)} onClick={() => alt(f.id, o.id)}><IconeDeOpcao o={o} />{o.nome}</Chip>)}
+                  </div>) : null;
+              })}
+              {escolheu && (nomeVista === null
+                ? <span className="ml-auto flex items-center gap-1">
+                    <button type="button" onClick={() => setNomeVista("")} className={ACAO}>Salvar esta busca</button>
+                    <button type="button" onClick={limparEscolhas} className={ACAO}><X aria-hidden className="h-3.5 w-3.5" />Limpar</button>
+                  </span>
+                : <span className="ml-auto flex items-center gap-1.5">
+                    <input autoFocus value={nomeVista} onChange={(e) => setNomeVista(e.target.value)} aria-label="Nome da busca" placeholder="Nome da busca"
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvarBusca(); } if (e.key === "Escape") setNomeVista(null); }}
+                      className="h-8 w-44 rounded-lg border bg-background px-2.5 text-sm outline-none focus:border-primary" />
+                    <button type="button" onClick={salvarBusca} className={ACAO}>Salvar</button>
+                    <button type="button" onClick={() => setNomeVista(null)} className={ACAO}>Cancelar</button>
+                  </span>)}
+            </div>)}
           {!compacto && (comColuna ? !filtrando && raiz && pasta : raiz || filtrando) && (
             <nav aria-label="Pastas" className="flex min-h-8 flex-wrap items-center gap-1 text-sm" {...parar}>
               {filtrando

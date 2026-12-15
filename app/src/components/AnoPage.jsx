@@ -1,5 +1,5 @@
 import { IconChevronLeft as Anterior, IconChevronRight as Proximo, IconCheck as Feito, IconFileText as Doc, IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Plus, IconTrash as Lixeira, IconChevronDown as Baixo, IconListDetails as Lista, IconSparkles as Faisca } from "@tabler/icons-react";
-import { IconStethoscope, IconBook, IconPresentation, IconListCheck, IconListNumbers, IconWriting, IconEyeCheck, IconClipboardCheck, IconChecklist, IconRefresh, IconFlag } from "@tabler/icons-react";
+import { ICONE_FASE, ICONE_FASE_PADRAO as IconFlag } from "@/components/ui/iconesFase";
 import { useEffect, useState } from "react";
 import { PlanejarCicloDialog } from "@/components/PlanejarCicloDialog";
 import { Editavel, Recurso, resumo as resumoAula, useSugestoes } from "@/components/CicloPage";
@@ -22,7 +22,6 @@ import { cn } from "@/lib/utils";
 
 const cor = Object.fromEntries(FASES.map((f) => [f.id, f.cor]));
 // Um ícone para cada fase da aula (na cor da fase), no lugar do círculo da linha do tempo.
-const ICONE_FASE = { diagnosticar: IconStethoscope, ler: IconBook, explicar: IconPresentation, sistematizar: IconListCheck, exercitar: IconListNumbers, escrever: IconWriting, revisar: IconEyeCheck, avaliar: IconClipboardCheck, corrigir: IconChecklist, recuperar: IconRefresh, fechar: IconFlag };
 
 // Progresso do ciclo em anel: vazio → cheio; verde e com ✓ quando concluído.
 function Rosca({ dadas, total, concluido }) {

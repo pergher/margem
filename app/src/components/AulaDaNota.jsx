@@ -1,3 +1,4 @@
+import { IconeDoTipo } from "@/lib/tiposNota";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EditorView } from "@codemirror/view";
@@ -10,7 +11,8 @@ import { desenharMermaid, partirMermaid } from "@/lib/mermaid";
 import { parseAula, secoesBrutas, trocarSecao, corpoBruto, trocarCorpo, acrescentarMemoria } from "@/lib/aula";
 import { DaUltimaVez, NotaDestaVez } from "@/components/MemoriaDaAula";
 import { JogoDialog } from "@/components/JogoDialog";
-import { SumarioAula, SobreAula, PropriedadesAula, DescricaoHabilidades } from "@/components/aula/Colunas";
+import { CiclosDaAula } from "@/components/aula/CiclosDaAula";
+import { SobreAula, PropriedadesAula, DescricaoHabilidades } from "@/components/aula/Colunas";
 import { headingsOf } from "@/components/Outline";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { parseFm, setProp } from "@/lib/frontmatter";
@@ -167,7 +169,7 @@ export function ConexoesComuns({ info, onOpen, path, texto, onRestore, histTick,
         {!info?.backlinks?.length ? <p className="text-sm text-muted-foreground">Nenhum arquivo aponta para {nome === "banco" ? "este banco" : "esta aula"}.</p>
           : info.backlinks.map((b) => (
             <button key={b.path} onClick={() => onOpen(b.path)} title={b.rel} className="-mx-2 flex w-[calc(100%+1rem)] flex-col rounded-md px-2 py-1.5 text-left hover:bg-accent">
-              <span className="truncate text-sm">{b.name}</span><span className="truncate text-xs text-muted-foreground">{b.rel.split("/").slice(0, -1).join(" / ")}</span>
+              <span className="flex min-w-0 items-center gap-2"><IconeDoTipo tipo={b.rel} /><span className="truncate text-sm">{b.name}</span></span><span className="truncate text-xs text-muted-foreground">{b.rel.split("/").slice(0, -1).join(" / ")}</span>
             </button>))}
       </section>
       <section><TituloPainel>Histórico</TituloPainel>
@@ -326,7 +328,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
   const textoAtual = texto.current ?? t;
   return (
     <div className="flex min-h-0 flex-1">
-    {tela && <SumarioAula titulos={titulosDe(corpo.md)} atual={tituloAtual} onIr={irAoTitulo} />}
+    {tela && <CiclosDaAula item={item} items={items} onOpen={onOpen} />}
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* O sumário do celular entra no cabeçalho do app; a linha fina abaixo mostra quanto da aula já foi lido */}
       {slot && compacto && createPortal(<><div className="flex-1" /><button type="button" aria-label="Sumário da aula" onClick={() => setGaveta(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><List className="h-5 w-5" strokeWidth={1.7} /></button></>, slot)}
@@ -403,7 +405,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
         </div>
       )}
     </div>
-    {tela?.mostrarColuna && !gram && <SobreAula info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} />}
+    {tela?.mostrarColuna && !gram && <SobreAula titulos={titulosDe(corpo.md)} atual={tituloAtual} onIr={irAoTitulo} info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} />}
     {projetando != null && <Apresentacao nome={item.name} texto={projetando} onSair={() => setProjetando(null)} onDarAula={darAula} />}
     {jogo && <JogoDialog items={items} aula={item.name} textoAula={textoAtual} onClose={() => setJogo(false)} />}
     {gram && <PainelGramatica item={gram.item} anchor={gram.anchor} gramaticas={gramaticas} onNavegar={(it, anchor) => setGram({ item: it, anchor })} onAbrir={onLink} onFechar={() => setGram(null)} />}

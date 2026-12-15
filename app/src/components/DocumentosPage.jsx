@@ -1,9 +1,10 @@
 import { raizBarra } from "@/lib/raiz";
 import { useEffect, useMemo, useState } from "react";
 import { IconBook as BookText, IconBookmarks as BookMarked, IconChevronDown as ChevronDown, IconClipboardList as ClipboardList, IconDeviceGamepad2 as Gamepad2, IconQuote as Quote, IconRepeat as Repeat2, IconFileText as FileText, IconListCheck as ListChecks, IconNetwork as Network, IconPlus as Plus } from "@tabler/icons-react";
-import { iconeComoComponente } from "@/lib/tiposNota";
+import { iconeComoComponente, IconeDoTipo } from "@/lib/tiposNota";
 import { ProvaPage } from "@/components/ProvaPage";
-import { Explorador, cmp } from "@/components/Explorador";
+import { lerRecentes } from "@/lib/recentes";
+import { Explorador, cmp, norm } from "@/components/Explorador";
 import { Anos } from "@/components/ui/Anos";
 import { SeloGenero, corGenero, nomeGenero } from "@/components/ui/Genero";
 import { ACAO, PRINCIPAL } from "@/components/ui/estilos";
@@ -80,7 +81,7 @@ async function lerMeta(a) {
   const texto = await invoke("read_note", { path: a.path }).catch(() => "");
   if (a.tipo_ === "ciclo") {
     const c = parseCiclo(a, texto), f = metaFicha(texto), habilidades = c.habilidades;
-    return { lido: true, ...f, etapas: c.aulas.map((x) => x.fase), habilidades, trecho: c.objetivo || c.conteudos.join(" · ") || f.trecho, busca: [c.objetivo, ...c.conteudos, ...habilidades, f.busca].join(" ") };
+    return { lido: true, ...f, etapas: c.aulas.map((x) => x.fase), habilidades, recursos: c.aulas.flatMap((x) => [...(x.recurso ?? "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => norm(m[1]))), trecho: c.objetivo || c.conteudos.join(" · ") || f.trecho, busca: [c.objetivo, ...c.conteudos, ...habilidades, f.busca].join(" ") };
   }
   const m = a.tipo_ === "aula" ? metaDe(texto) : a.tipo_ === "gramatica" ? metaGramatica(texto) : a.tipo_ === "prova" ? metaProva(texto) : metaFicha(texto);
   return { lido: true, ...m, busca: [...(m.assuntos ?? []), ...(m.tags ?? []), m.trecho, m.busca ?? ""].join(" ") };
@@ -112,6 +113,12 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
     ...items.filter((i) => ehDoAcervo(i.rel)).map((i) => ({ ...i, tipo_: tipoDe(i.rel), pasta: i.rel.split("/").slice(1, -1).join("/") })),
     ...items.filter((i) => ehProvaLegada(i.rel)).map((i) => ({ ...i, tipo_: "prova", pasta: "", fixo: true, letivo: i.rel.split("/")[1] })),
   ], [items]);
+  const [comAviso, setComAviso] = useState(null); // nomes de notas com aviso na Saúde do vault (sem os de nível "info")
+  useEffect(() => {
+    let vivo = true;
+    invoke("vault_health").then((l) => vivo && setComAviso(new Set(l.filter((x) => x.severity !== "info").map((x) => norm(x.note))))).catch(() => {});
+    return () => { vivo = false; };
+  }, [items]);
   const raizAbs = raizBarra(items) ? raizBarra(items) + RAIZ : "";
 
   const pastasRel = useMemo(() => {
@@ -146,6 +153,14 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
     return <ProvaPage items={items} onOpen={onOpen} onRefresh={onRefresh} textoInicial={textoInicial} onUsouTexto={onUsouTexto} bancoInicial={banco} onVoltar={() => setAba("")} />;
   }
   const montar = (p) => { setBanco(p ?? null); setAba("montar"); };
+  // Aulas que nenhum ciclo cita como recurso (só vale depois de ler os ciclos).
+  const nomesEmCiclos = new Set(lista.filter((i) => i.tipo_ === "ciclo").flatMap((i) => i.recursos ?? []));
+  const ciclosLidos = lista.filter((i) => i.tipo_ === "ciclo").every((i) => i.carregado);
+  const pendencias = [
+    { id: "semHab", nome: "Sem habilidade BNCC", teste: (i) => i.tipo_ === "aula" && i.carregado && !i.habilidades?.length },
+    { id: "semCiclo", nome: "Sem ciclo", teste: (i) => i.tipo_ === "aula" && ciclosLidos && !nomesEmCiclos.has(norm(i.name)) },
+    { id: "comAviso", nome: "Com aviso", teste: (i) => !!comAviso?.has(norm(i.name)) },
+  ];
   const n = (t) => todos.filter((i) => i.tipo_ === t).length;
   const generos = [...new Set(lista.map((i) => i.genero).filter(Boolean))].sort(cmp);
   const letivos = [...new Set(lista.filter((i) => i.letivo).map((i) => i.letivo))].sort().reverse();
@@ -167,12 +182,12 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
   return (
     <Explorador
       filtroNav={filtroNav && { n: filtroNav.n, sels: filtroNav.tipo ? { tipo: [filtroNav.tipo] } : {} }}
-      lateral caminho={caminho} semPastas onFiltros={(s) => setTipos(s.tipo ?? [])} raizNome="Documentos" descricao={(i) => i.trecho}
+      lateral caminho={caminho} semPastas vistas={{ coluna: ["tipo"], recentes: lerRecentes().map((r) => r.path), pendencias }} onFiltros={(s) => setTipos(s.tipo ?? [])} raizNome="Documentos"
       chave="documentos" titulo={tipoTela?.nome ?? "Documentos"} unidade={tipoTela ? [tipoTela.um.toLowerCase(), tipoTela.nome.toLowerCase()] : ["documento", "documentos"]} buscaDica={DA_TELA[tipoTela?.id]?.busca ?? "Buscar por título, assunto, autor ou trecho…"}
       subtitulo={tipoTela ? <>{doTipo} {(doTipo === 1 ? tipoTela.um : tipoTela.nome).toLowerCase()}</> : <>{todos.length} {todos.length === 1 ? "documento" : "documentos"}{resumo && <> · {resumo}</>}</>}
       itens={lista} pasta={pasta} setPasta={setPasta} raiz={{ rel: RAIZ, abs: raizAbs }} pastasRel={pastasRel} colunaPasta={false} favoritos
       filtros={[
-        { id: "tipo", nome: "Tipo", opcoes: tiposPresentes.map((t) => ({ id: t.id, nome: t.nome })), de: (i) => [i.tipo_] },
+        { id: "tipo", nome: "Tipo", opcoes: tiposPresentes.map((t) => ({ id: t.id, nome: t.nome, Icone: iconeComoComponente(t.id) })), de: (i) => [i.tipo_] },
         { id: "ano", nome: "Ano", opcoes: ANOS.map((a) => ({ id: a, nome: `${a}º ano`, cor: corAno(a) })), de: (i) => i.anos },
         { id: "sit", nome: "Situação", opcoes: SITUACOES.map((s) => ({ id: s.id, nome: s.nome, ponto: s.ponto })), de: (i) => (TEM_SITUACAO.includes(i.tipo_) ? [i.situacao || "pendente"] : []) },
         ...(generos.length ? [{ id: "genero", nome: "Gênero", opcoes: generos.map((g) => ({ id: g, nome: nomeGenero(g), cor: corGenero(g) })), de: (i) => (i.genero ? [i.genero] : []) }] : []),
@@ -214,7 +229,7 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
         { id: "habilidades", nome: "Habilidades", w: "w-28", render: (i) => <span className="block truncate text-xs text-muted-foreground" title={i.habilidades?.join(", ")}>{i.habilidades?.length ? i.habilidades.join(", ") : "—"}</span> },
         { id: "noAno", nome: "No planejamento", w: "w-36", render: (i) => <span className="text-xs text-muted-foreground">{noAno[i.path] ?? "Fora de um ano"}</span> },
       ] : [
-        !tipoTela && { id: "tipo", nome: "Tipo", w: "w-28", ordem: "tipo", render: (i) => <span className="text-xs text-muted-foreground">{i.tipo_ === "prova" && i.letivo ? `Prova · ${i.letivo}` : tipoNome(i.tipo_)}</span> },
+        !tipoTela && { id: "tipo", nome: "Tipo", w: "w-28", ordem: "tipo", render: (i) => <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><IconeDoTipo tipo={i.tipo_} className="h-3.5 w-3.5 shrink-0" />{i.tipo_ === "prova" && i.letivo ? `Prova · ${i.letivo}` : tipoNome(i.tipo_)}</span> },
         { id: "ano", nome: "Ano", w: "w-20", ordem: "ano", render: (i) => (i.anos.length ? <Anos anos={i.anos} /> : <span className="text-xs text-muted-foreground">—</span>) },
         tipoTela?.id === "gramatica" && { id: "exemplos", nome: "Exemplos", w: "w-20", render: (i) => <span className="text-xs text-muted-foreground">{i.exemplos ?? "—"}</span> },
         (!tipoTela || TEM_SITUACAO.includes(tipoTela.id)) && { id: "sit", nome: "Situação", w: "w-28", ordem: "situacao", render: (i) => (TEM_SITUACAO.includes(i.tipo_) ? <Situacao id={i.situacao || "pendente"} /> : <span className="text-xs text-muted-foreground">—</span>) },
