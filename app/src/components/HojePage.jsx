@@ -23,6 +23,7 @@ import { CATEGORIAS, abreviar, alunosEmAlerta, atualizarAcao, dataIso, diariosPa
 import { AvancarReuniao } from "@/components/AvancarReuniao";
 import { pendenciasDoFechamento, triSugerido } from "@/lib/fechamento";
 import { alternar, caminhoCaixa, gravarCaixa, lerCaixa, lerTarefas, limparFeitas } from "@/lib/caixa";
+import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
 
 // Botões das linhas de "Próximas aulas": mesma largura; só "Criar aula", a ação principal, é preenchido.
 const BOTAO_LINHA = "inline-flex min-h-9 min-w-28 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm";
@@ -161,6 +162,7 @@ export function HojePage({ caminho, items, caixaTick, onCapturar, onFechamento, 
 
   return (
     <div className="flex min-h-0 flex-1">
+      <ColunaDeAtalhos />
       <div className="min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12">
         <div className="mb-3">{caminho}</div>
         <header className="flex flex-wrap items-start gap-4">

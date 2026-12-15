@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { iconeComoComponente } from "@/lib/tiposNota";
 import { IconClipboardCheck as ClipboardCheck, IconChartBar as ChartColumn } from "@tabler/icons-react";
 import { Explorador } from "@/components/Explorador";
+import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
 import { corTurma } from "@/lib/cores";
 import { listaCorrecoes, lerCorrecao, estatisticas, num } from "@/lib/correcao";
 import { Carregando } from "@/components/ui/estado";
@@ -60,7 +61,7 @@ export function CorrecoesPage({ items, ano: anoDeFora, onAno, turmasAno = [], on
     {compacto && <div className="w-40 shrink-0 px-4 pt-3">{seletor}</div>}
     {nova && <NovaCorrecaoDialog items={items} ano={ano} turmas={turmasNova} turmaInicial={turmaGlobal} onClose={() => setNova(false)} onCriada={(p) => { setNova(false); onRefresh?.(); onCorrigir(p); }} />}
     <Explorador
-      lateral caminho={caminho} descricao={(x) => (x.aprovada ? null : <SeloAviso icone>Transcrição a aprovar</SeloAviso>)}
+      lateral vistas={{ componente: <ColunaDeAtalhos /> }} caminho={caminho} descricao={(x) => (x.aprovada ? null : <SeloAviso icone>Transcrição a aprovar</SeloAviso>)}
       colunaTopo={<><RotuloColuna>Ano letivo</RotuloColuna>{seletor}{onFiltrarTurma && <FiltroTurmas turmas={turmasNova} atual={turmaGlobal} onSelect={onFiltrarTurma} depois />}</>}
       botoes={<button onClick={() => setNova(true)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90"><Plus className="h-4 w-4" />Nova correção</button>}
       chave="correcoes" titulo="Produções" unidade={["lote", "lotes"]} buscaDica="Buscar por atividade, turma ou mês…"

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconArrowDown as ArrowDown, IconArrowUp as ArrowUp, IconCircleDot as CircleDot, IconChevronRight as ChevronRight, IconFileText as FileText, IconFilter as Filter, IconFolder as Folder, IconFolderSymlink as FolderInput, IconFolderOpen as FolderOpen, IconFolderPlus as FolderPlus, IconLayoutGrid as LayoutGrid, IconList as List, IconPencil as Pencil, IconSearch as Search, IconStar as Star, IconTag as Tag, IconTrash as Trash2, IconUpload as Upload, IconX as X } from "@tabler/icons-react";
 import { Vazio } from "@/components/ui/estado";
+import { ColunaAtalhos } from "@/components/ColunaAtalhos";
 import { cn } from "@/lib/utils";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { LoteDialog, editavel } from "@/components/LoteDialog";
@@ -67,7 +68,7 @@ function BotaoFiltros({ aberto, setAberto, ativos, grupos, onLimpar }) {
       {aberto && <>
         <div className="fixed inset-0 z-30" onClick={() => setAberto(false)} />
         <div role="dialog" aria-label="Filtros" className="absolute right-0 z-40 mt-1 flex max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 overflow-auto rounded-lg border bg-background p-3 shadow-xl">
-          {grupos.map((g) => (
+          {grupos.map((g) => g.coluna ? <div key={g.id} className="flex flex-col gap-1">{g.chips}</div> : (
             <div key={g.id} role="group" aria-label={g.nome} className="flex flex-col gap-1.5">
               <span aria-hidden className="text-xs font-medium text-muted-foreground">{g.nome}</span>
               <div className="flex flex-wrap gap-1.5">{g.chips}</div>
@@ -382,7 +383,7 @@ export function Explorador({
     ? <NomeEditavel valor={edit.valor} onOk={(v) => confirmarNome(e, v)} onCancel={() => setEdit(null)} />
     : <span className={cls}>{e.nome.replace(/^_/, "")}</span>;
   const estrela = (e, cls) => (temFav && e.rel ? (
-    <button onClick={(ev) => { ev.stopPropagation(); alternarFav(e.rel); }} onDoubleClick={(ev) => ev.stopPropagation()} aria-pressed={e.fav} aria-label={e.fav ? "Tirar dos favoritos" : "Marcar como favorita"} className={cls}><Star className={cn("h-4 w-4", e.fav && "fill-current text-warn")} /></button>
+    <button onClick={(ev) => { ev.stopPropagation(); alternarFav(e.rel); }} onDoubleClick={(ev) => ev.stopPropagation()} aria-pressed={e.fav} aria-label={e.fav ? "Tirar dos favoritos" : "Marcar como favorita"} className={cls}><Star className={cn("h-4 w-4", e.fav && "fill-current text-amber-500")} /></button>
   ) : null);
   const fundo = {
     onClick: () => { setSel(null); soltarMarcas(); },
@@ -413,33 +414,16 @@ export function Explorador({
     })).filter((g) => g.visiveis.length);
     const outros = [...(temFav ? [{ id: "_fav", nome: "Favoritas", n: quantos((i) => i.fav), ligado: soFav, alternar: () => setSoFav((v) => !v) }] : []),
       ...alternadores.map((a) => ({ id: a.id, nome: a.nome, n: quantos(a.teste), ligado: tgl.includes(a.id), alternar: () => setTgl((t) => (t.includes(a.id) ? t.filter((x) => x !== a.id) : [...t, a.id])) })).filter((o) => o.n > 0 || o.ligado)];
+    if (vistas?.componente) return vistas.componente; // a página traz a própria coluna (a de atalhos); os filtros ficam no botão Filtros
     if (vistas) {
-      const doTipo = filtros.filter((f) => (vistas.coluna ?? []).includes(f.id)).map((f) => ({ ...f, visiveis: f.opcoes.map((o) => ({ ...o, n: quantos((i) => f.de(i).includes(o.id)) })).filter((o) => o.n > 0 || (sels[f.id] ?? []).includes(o.id)) })).filter((g) => g.visiveis.length);
       const pendencias = (vistas.pendencias ?? []).map((x) => ({ ...x, n: quantos(x.teste), ligado: pend.includes(x.id) })).filter((x) => x.n > 0 || x.ligado);
       const alternarPend = (id) => setPend((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
-      const nenhum = !escolheu;
-      const recentes = (vistas.recentes ?? []).map((p) => todos.find((i) => i.path === p)).filter(Boolean).slice(0, 5); // os 5 últimos abertos
-      const favoritas = todos.filter((i) => i.fav);
-      const atalho = (i) => (
-        <button key={i.path} type="button" onClick={() => onOpen(i)} title={i.nome} className={itemColuna(false)}>
-          <Ico item={i} cls="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{i.nome}</span>
-        </button>
-      );
+      const naLista = (p) => todos.find((i) => i.path === p);
+      const comoAtalho = (i) => ({ chave: i.path, nome: i.nome, rel: i.rel ?? i.tipo_, abrir: () => onOpen(i) });
+      const recentes = (vistas.recentes ?? []).map(naLista).filter(Boolean).slice(0, 5).map(comoAtalho); // os 5 últimos abertos
+      const favoritas = todos.filter((i) => i.fav).map(comoAtalho);
       return (
-        <aside aria-label="Vistas" className="flex w-[14.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6" {...parar}>
-          <h2 className={ROTULO}>Recentes</h2>
-          {recentes.length === 0 && <p className="px-3 pb-1 text-xs text-muted-foreground">Os que você abrir aparecem aqui.</p>}
-          {recentes.map(atalho)}
-          {temFav && <>
-            <h2 className={cn(ROTULO, "pt-4")}>Favoritas</h2>
-            {favoritas.length === 0 && <p className="px-3 pb-1 text-xs text-muted-foreground">Marque com a estrela.</p>}
-            {favoritas.map(atalho)}
-          </>}
-          {doTipo.map((g) => <Fragment key={g.id}>
-            <h2 className={cn(ROTULO, "pt-4")}>{g.nome}</h2>
-            {linha("_todos", nenhum, limparEscolhas, "Todos", base.length)}
-            {g.visiveis.map((o) => linha(o.id, (sels[g.id] ?? []).includes(o.id), () => alt(g.id, o.id), o.nome, o.n, {}, <IconeDeOpcao o={o} />))}
-          </Fragment>)}
+        <ColunaAtalhos aria-label="Vistas" recentes={recentes} favoritas={temFav ? favoritas : null} secoes={vistas.atalhos ?? []} {...parar}>
           {pendencias.length > 0 && <>
             <h2 className={cn(ROTULO, "pt-4")}>Pendências</h2>
             {pendencias.map((x) => linha(x.id, x.ligado, () => alternarPend(x.id), x.nome, x.n))}
@@ -453,7 +437,7 @@ export function Explorador({
                   className="absolute right-1.5 top-1/2 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded bg-background text-muted-foreground hover:text-err group-hover/sv:flex"><X aria-hidden className="h-3.5 w-3.5" /></button>
               </div>))}
           </>}
-        </aside>
+        </ColunaAtalhos>
       );
     }
     return (
@@ -522,6 +506,7 @@ export function Explorador({
               ))}
             </div>
             {temFiltros && vistas && comColuna && <BotaoFiltros aberto={filtrosAbertos} setAberto={setFiltrosAbertos} ativos={filtrosLigados} onLimpar={limparFiltros} grupos={[
+              ...(colunaTopo ? [{ id: "_topo", coluna: true, chips: colunaTopo }] : []),
               ...filtros.filter((f) => !(vistas.coluna ?? []).includes(f.id) && !(vistas.barra ?? []).includes(f.id)).map((f) => ({ id: f.id, nome: f.nome, chips: f.opcoes.map((o) => <Chip key={o.id} ativo={(sels[f.id] ?? []).includes(o.id)} onClick={() => alt(f.id, o.id)}><IconeDeOpcao o={o} />{o.nome}</Chip>) })),
               ...(alternadores.length ? [{ id: "_outros", nome: "Outros", chips: alternadores.map((a) => <Chip key={a.id} ativo={tgl.includes(a.id)} onClick={() => setTgl((t) => t.includes(a.id) ? t.filter((x) => x !== a.id) : [...t, a.id])}>{a.nome}</Chip>) }] : []),
             ]} />}
@@ -532,7 +517,7 @@ export function Explorador({
             ]} />}
           </div>
 
-          {vistas && comColuna && (
+          {vistas && comColuna && !vistas.componente && (
             <div role="group" aria-label="Filtros" className="flex flex-wrap items-center gap-x-5 gap-y-2" {...parar}>
               {filtros.filter((f) => (vistas.barra ?? []).includes(f.id)).map((f) => {
                 const ops = f.opcoes.map((o) => ({ ...o, n: todos.filter((i) => f.de(i).includes(o.id)).length })).filter((o) => o.n > 0 || (sels[f.id] ?? []).includes(o.id));

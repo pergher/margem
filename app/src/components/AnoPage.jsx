@@ -15,6 +15,8 @@ import { corTurma } from "@/lib/cores";
 import { Carregando, Erro, Vazio } from "@/components/ui/estado";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { CabecalhoTela, RotuloColuna, FiltroTurmas, SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
+import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
+import { FiltrosDaPagina } from "@/components/ui/FiltrosDaPagina";
 import { ACAO, BOTAO, PRINCIPAL, BLOCO, LINHA_BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { IconeDoTipo } from "@/lib/tiposNota";
@@ -480,16 +482,18 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   return (
     <div className="flex min-h-0 flex-1">
       {dialogo}{dialogoIncluir}{dialogoCriar}
-      <aside aria-label="Filtros" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6 max-[1099px]:hidden">
+      <ColunaDeAtalhos className="max-[1099px]:hidden" />
+      <aside aria-label="Planejamento do ano" className="coluna-planejamento">
+        <div className="flex w-full flex-col">
+        <div className="mb-3 flex items-center justify-between gap-3 px-3"><div className="min-w-0">{caminho}</div>
+          <FiltrosDaPagina ativos={filtro ? 1 : 0} className="max-[1099px]:hidden">
         <FiltroTurmas turmas={turmas} atual={filtro} onSelect={filtrar} />
         <RotuloColuna depois>Pendências dos ciclos</RotuloColuna>
         {pendencia("Sem habilidade BNCC", semHabilidade, "Todos têm habilidade.", true)}
         {pendencia("Sem aulas", semAulas, "Nenhum ciclo")}
         {pendencia("Sem título", semTitulo, "Nenhum ciclo")}
-      </aside>
-      <aside aria-label="Planejamento do ano" className="coluna-planejamento">
-        <div className="flex w-full flex-col">
-        {caminho && <div className="mb-3 px-3">{caminho}</div>}
+          </FiltrosDaPagina>
+        </div>
         <div className="flex items-end gap-2 pl-3">
           <div className="min-w-0 flex-1">
             <div className="text-xs text-muted-foreground">Planejamento</div>

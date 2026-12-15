@@ -24,6 +24,7 @@ import { EntryDialog } from "@/components/EntryDialog";
 import { HojePage } from "@/components/HojePage";
 import { AnoAbas } from "@/components/AnoAbas";
 import { DocumentosPage } from "@/components/DocumentosPage";
+import { ProvedorDeAtalhos } from "@/components/ColunaAtalhos";
 import { subDaPasta } from "@/lib/documentos";
 import { ProvaDaNota } from "@/components/ProvaDaNota";
 import { ErrosComuns } from "@/components/ErrosComunsDialog";
@@ -441,7 +442,7 @@ export default function App() {
 
         {page === "config" && <SettingsPage caminho={(secao) => caminho([...crumbs, { t: secao }], "text-xs")} menu={{ nomes: showSide, setNomes: setShowSide, atalho: pretty(keys.toggleSide) }} tema={{ temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, dark, setDark, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, forma, setForma, destaques, setDestaques }} overrides={overrides} setOverrides={setOverrides} items={items} onRefresh={refresh} onOpen={open} modoCompacto={{ modo: modoTela, setModo: setModoTela }} atalhoGlobal={{ ligado: P.atalhoGlobal, setLigado: P.setAtalhoGlobal, erro: erroAtalhoGlobal, bandeja: P.bandeja, setBandeja: P.setBandeja, erroBandeja }} />}
         {!carregado && page !== "config" && page !== "editor" && !personalizada && <Carregando>Lendo o vault…</Carregando>}
-        {(carregado || page === "config" || (page === "editor" && !personalizada)) && <>
+        {(carregado || page === "config" || (page === "editor" && !personalizada)) && <ProvedorDeAtalhos items={items} onOpen={open} onCorrecao={(p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); irAno("prod"); }}>
         {page === "documentos" && <DocumentosPage caminho={caminho(crumbs, "text-xs")} filtroNav={documentosTipo} items={items} dirs={dirs} onOpen={open} onRefresh={refresh} onNovo={(id) => (id === "ciclo" ? novoCiclo(subDaPasta(documentosPasta, "Ciclos")) : id === "aula" ? novaAula(subDaPasta(documentosPasta, "Aulas")) : id === "gramatica" ? novaGramatica(subDaPasta(documentosPasta, "Gramática")) : novoRecurso(id))} onAtividade={(p) => { setTextoAtiv(p); irMontarProva(); }} aba={documentosAba} setAba={setDocumentosAba} pasta={documentosPasta} setPasta={setDocumentosPasta} onRename={renomearNota} onMove={moverEntrada} onDelete={excluirEntrada} onNovaPasta={criarPastaEm} textoInicial={textoAtiv} onUsouTexto={() => setTextoAtiv(null)} />}
         {page === "inicio" && <HojePage caminho={caminho(crumbs, "text-xs")} items={items} caixaTick={caixaTick} onCapturar={() => setCapturaOpen(true)} onFechamento={() => irAno("fechamento")} onOpen={open} onRefresh={refresh} onCorrecao={(p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); irAno("prod"); }} onSemana={() => irAno("semana")} onDiario={() => irAno("diario")} onSaude={() => setPage("saude")} />}
         {page === "ano" && <AnoAbas caminho={caminho(crumbs, "text-xs")} aba={anoAba} setAba={setAnoAba} items={items} onOpen={open} onRefresh={refresh} onMarkdown={abrirMarkdown} onRename={renomearNota} onDelete={excluirEntrada} onCiclo={(c) => { const rel = items.find((i) => i.path === c.path)?.rel; if (visaoDe(rel)?.id === "ciclo") open(c.path); else { setCiclo(c); setPage("ciclo"); } }}
@@ -469,7 +470,7 @@ export default function App() {
           } : null} />}
         {personalizada && visao.id === "banco" && <BancoDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} numeros={numeros} onRename={renomearNota} />}
         {personalizada && visao.id === "correcao" && <CorrecaoPage items={items} onOpen={open} focoPath={current} />}
-        </>}
+        </ProvedorDeAtalhos>}
         <ErrosComuns items={items} />
         {page === "editor" && current && <AvisoMudouFora aviso={obs.aviso} onCarregar={obs.carregarDoDisco} onManter={obs.manter} onDispensar={obs.dispensar} onDiferencas={verDiferencas} />}
         {page === "editor" && !personalizada && current && <div role="progressbar" aria-label="Progresso de leitura" aria-valuemin={0} aria-valuemax={100} className="h-0.5 shrink-0 bg-border"><div ref={progRef} className="h-full origin-left bg-primary" style={{ transform: "scaleX(0)" }} /></div>}

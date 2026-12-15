@@ -2,6 +2,8 @@ import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 // Telas com coluna lateral: o mesmo desenho em Semana, Planejamento, Produções, Diário e Fechamento.
 import { useState } from "react";
 import { ResizeHandle } from "@/components/ResizeHandle";
+import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
+import { FiltrosDaPagina } from "@/components/ui/FiltrosDaPagina";
 import { itemColuna, ROTULO } from "@/components/ui/estilos";
 import { anoPadrao } from "@/lib/ciclos";
 import { corTurma } from "@/lib/cores";
@@ -57,9 +59,9 @@ export function TelaComColuna({ rotulo, coluna, direita, rotuloDireita, larguraD
   const compacto = useEhCompacto();
   return (
     <div className="flex min-h-0 flex-1">
-      {!compacto && coluna && <aside aria-label={rotulo} className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6">{coluna}</aside>}
+      {!compacto && <ColunaDeAtalhos />}
       <div className={cn("min-w-0 flex-1 overflow-auto", compacto ? "p-4" : "px-6 pb-16 pt-6 min-[1100px]:px-12")}>
-        {!compacto && caminho && <div className="mb-3">{caminho}</div>}
+        {!compacto && (caminho || coluna) && <div className="mb-3 flex items-center justify-between gap-3"><div className="min-w-0">{caminho}</div>{coluna && <FiltrosDaPagina rotulo={rotulo === "Turmas e alunos" ? "Turmas" : "Filtros"}>{coluna}</FiltrosDaPagina>}</div>}
         {children}
       </div>
       {!compacto && direita && onLarguraDireita && <div className="flex max-[1099px]:hidden"><ResizeHandle side="right" width={larguraDireita} setWidth={onLarguraDireita} min={216} max={720} /></div>}

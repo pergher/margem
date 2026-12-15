@@ -4,6 +4,7 @@ import { IconBook as BookText, IconBookmarks as BookMarked, IconChevronDown as C
 import { iconeComoComponente, IconeDoTipo } from "@/lib/tiposNota";
 import { ProvaPage } from "@/components/ProvaPage";
 import { lerRecentes } from "@/lib/recentes";
+import { useAtalhosDaPagina } from "@/lib/atalhos";
 import { Explorador, cmp, norm } from "@/components/Explorador";
 import { Anos } from "@/components/ui/Anos";
 import { SeloGenero, corGenero, nomeGenero } from "@/components/ui/Genero";
@@ -149,6 +150,9 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
     return { ...a, anos: [], situacao: "", nq: null, ...(m ?? {}), carregado: !!m, id: a.path, nome: m?.titulo || a.name, nomeEdit: a.name, busca: m?.busca ?? "" };
   }), [todos, lidos, refazer]);
 
+  // Coluna 1: ciclos, recursos da semana e correções (lidos uma vez, no provedor); aqui só trocam o nome do arquivo pelo título lido.
+  const atalhos = (useAtalhosDaPagina()?.secoes ?? []).map((s) => ({ ...s, itens: s.itens.map((a) => ({ ...a, nome: lista.find((x) => x.path === a.chave)?.nome ?? a.nome })) }));
+
   if (aba === "montar") {
     return <ProvaPage items={items} onOpen={onOpen} onRefresh={onRefresh} textoInicial={textoInicial} onUsouTexto={onUsouTexto} bancoInicial={banco} onVoltar={() => setAba("")} />;
   }
@@ -182,7 +186,7 @@ export function DocumentosPage({ caminho, filtroNav, items, dirs, onOpen, onRefr
   return (
     <Explorador
       filtroNav={filtroNav && { n: filtroNav.n, sels: filtroNav.tipo ? { tipo: [filtroNav.tipo] } : {} }}
-      lateral caminho={caminho} semPastas vistas={{ coluna: ["tipo"], recentes: lerRecentes().map((r) => r.path), pendencias }} onFiltros={(s) => setTipos(s.tipo ?? [])} raizNome="Documentos"
+      lateral caminho={caminho} semPastas vistas={{ atalhos, recentes: lerRecentes().map((r) => r.path), pendencias }} onFiltros={(s) => setTipos(s.tipo ?? [])} raizNome="Documentos"
       chave="documentos" titulo={tipoTela?.nome ?? "Documentos"} unidade={tipoTela ? [tipoTela.um.toLowerCase(), tipoTela.nome.toLowerCase()] : ["documento", "documentos"]} buscaDica={DA_TELA[tipoTela?.id]?.busca ?? "Buscar por título, assunto, autor ou trecho…"}
       subtitulo={tipoTela ? <>{doTipo} {(doTipo === 1 ? tipoTela.um : tipoTela.nome).toLowerCase()}</> : <>{todos.length} {todos.length === 1 ? "documento" : "documentos"}{resumo && <> · {resumo}</>}</>}
       itens={lista} pasta={pasta} setPasta={setPasta} raiz={{ rel: RAIZ, abs: raizAbs }} pastasRel={pastasRel} colunaPasta={false} favoritos

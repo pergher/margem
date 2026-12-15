@@ -4,6 +4,8 @@ import { IconeDoTipo } from "@/lib/tiposNota";
 import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconPlus as Plus, IconX as X, IconArrowBarToUp as ArrowUpToLine } from "@tabler/icons-react";
 import { FASES, lerCiclos, anosLetivos, itensDoAno } from "@/lib/ciclos";
 import { SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
+import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
+import { FiltrosDaPagina } from "@/components/ui/FiltrosDaPagina";
 import { SITUACOES, situacaoAula, lerSemana, lerSemanas, semanaNova, importarLegado, cicloDaTurma, proximasDoCiclo, criarSemana, proximaSegunda, segundaDe, rotuloDe, nomeSemana, removerAulaSemana, adicionarAvulsa, promoverAvulsa, adicionarDoCiclo, tituloSemana } from "@/lib/semana";
 import { corTurma } from "@/lib/cores";
 import { lerTurmas, gravarTurmas } from "@/lib/turmas";
@@ -99,8 +101,11 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
 
   return (
     <div className="flex min-h-0 flex-1">
-      {!compacto && (
-        <aside aria-label="Turmas e semanas" className="flex w-[13.5rem] shrink-0 flex-col gap-1 overflow-auto border-r bg-primary/[0.06] px-3 py-6">
+      {!compacto && <ColunaDeAtalhos />}
+
+      <div className={compacto ? "min-w-0 flex-1 overflow-auto p-4" : "min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12"}>
+        {!compacto && <div className="mb-3 flex items-center justify-between gap-3"><div className="min-w-0">{caminho}</div>
+          <FiltrosDaPagina rotulo="Turmas e semanas" ativos={filtro ? 1 : 0}>
           {seletor && <><h2 className={ROTULO}>Ano letivo</h2>{seletor}</>}
           <h2 className={ROTULO + (seletor ? " pt-4" : "")}>Turmas</h2>
           {filtros.map((o) => (
@@ -115,11 +120,8 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
               <IconeDoTipo tipo="semana" /><span className="min-w-0 flex-1 truncate">{x.rotulo || x.name}</span>
             </button>
           ))}
-        </aside>
-      )}
-
-      <div className={compacto ? "min-w-0 flex-1 overflow-auto p-4" : "min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12"}>
-        {caminho && !compacto && <div className="mb-3">{caminho}</div>}
+          </FiltrosDaPagina>
+        </div>}
         <div className="flex flex-wrap items-start gap-4">
           <header className="min-w-0 flex-1 basis-80">
             <div className="text-xs text-muted-foreground">{rotuloTempo}</div>
