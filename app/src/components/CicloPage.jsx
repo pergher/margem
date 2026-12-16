@@ -2,18 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { IconPencil as Lapis, IconPlus as Mais, IconLayoutSidebarRight as PainelLateral, IconInfoCircle as Info, IconQuote as Citacao } from "@tabler/icons-react";
 import { itemColuna, ROTULO } from "@/components/ui/estilos";
 import { ICONE_FASE, ICONE_FASE_PADRAO } from "@/components/ui/iconesFase";
-import { CelulaMd } from "@/components/ciclo/CelulaMd";
 import { TabelaAulas, aulasNestaSemana } from "@/components/ciclo/TabelaAulas";
 import { MenuAcoes } from "@/components/AulaDaNota";
-import { ColunaEmAbas } from "@/components/aula/Colunas";
+import { ColunaEmAbas, QuadroPropriedades, Campo } from "@/components/aula/Colunas";
+import { Chips, Text } from "@/components/ui/campos";
+import { setProp } from "@/lib/frontmatter";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { corTurma } from "@/lib/cores";
 import { invoke } from "@/lib/api";
 import { FASES, salvarConteudos, salvarHabilidades, nomeComTitulo, reparse, progressoDoCiclo, anoPadrao, itensDoAno } from "@/lib/ciclos";
 import { salvarCicloEAjustarSemanas, lerSemanas } from "@/lib/semana";
-import { interpretarHabilidades } from "@/lib/bncc";
 import { useBncc, comDescricao } from "@/lib/useBncc";
 import { Estado } from "@/components/ui/estado";
+import { cn } from "@/lib/utils";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { ligarSugestoes } from "@/lib/sugestoesLink";
 
@@ -122,7 +123,13 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
       : <span key={n} className="px-3 py-1 text-sm text-warn">{n} (a criar)</span>; })}
   </>;
   const info = infoDaNota ?? infoLida;
-  const salvarItens = (i, v) => { const lista = [...c.conteudos]; if (i == null) { if (!v) return; lista.push(v); } else if (v) lista[i] = v; else lista.splice(i, 1); aplicar((tx) => salvarConteudos(tx, lista.map((l) => l.replace(/^\s*[-*]\s*/, "")))); };
+  const gravarConteudos = (lista) => aplicar((tx) => salvarConteudos(tx, lista.map((l) => l.replace(/^\s*[-*]\s*/, ""))));
+  const gravarHabilidades = (lista) => {
+    const invalido = lista.find((x) => !/EF\d\dLP\d\d/i.test(x));
+    if (invalido) return setErro(`“${invalido}” não é um código da BNCC (ex.: EF69LP47).`);
+    const codigos = lista.join(" ").match(/EF\d\dLP\d\d/gi) ?? [];
+    aplicar((tx) => salvarHabilidades(tx, codigos.map((codigo) => ({ codigo }))));
+  };
   const acoes = [
     { Icone: Mais, texto: "Nova aula", dica: "Acrescenta uma aula no fim do ciclo", onClick: () => setNovo({ pos: c.aulas.length + 1, texto: "" }) },
     ...(onEditar ? [{ Icone: Lapis, texto: "Editar o Markdown", dica: "Editar o Markdown da nota", onClick: onEditar }] : []),
@@ -130,13 +137,11 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   ];
   const abas = [
     { id: "geral", nome: "Visão geral", Icone: Info, conteudo: <>
-      <h2 className={ROTULO}>Objetivo</h2>
-      {c.objetivo ? <p className="px-3 text-sm">{c.objetivo}</p> : <p className="px-3 text-xs text-muted-foreground">Sem objetivo.</p>}
       {contagem.length > 0 && <>
-        <h2 className={ROTULO + " pt-5"}>Etapas</h2>
+        <h2 className={ROTULO}>Etapas</h2>
         {contagem.map(({ f, n }) => { const I = ICONE_FASE[f.id] ?? ICONE_FASE_PADRAO; return <div key={f.id} className="flex min-h-8 items-center gap-2 px-3 text-sm"><I aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.8} style={{ color: f.cor }} /><span className="min-w-0 flex-1 truncate">{f.nome}</span><span className="text-xs text-muted-foreground">{n}</span></div>; })}
       </>}
-      <h2 className={ROTULO + " pt-5"}>Andamento</h2>
+      <h2 className={cn(ROTULO, contagem.length > 0 && "pt-5")}>Andamento</h2>
       {andamento.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">Nenhuma turma começou este ciclo.</p>}
       {andamento.map((p) => (
         <div key={p.turma} className="px-3 py-1">
@@ -164,34 +169,12 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
         </header>
         {erro && <Estado tipo="err" className="mt-3 text-sm">{erro}</Estado>}
 
-        <div className="mt-8 grid gap-x-10 gap-y-6 min-[1300px]:grid-cols-2">
-          <section aria-label="Conteúdos">
-            <h2 className={ROTULO + " !px-0"}>Conteúdos</h2>
-            <ul className="flex flex-col gap-1 text-sm">
-              {c.conteudos.map((x, i) => (
-                <li key={i} className="flex gap-2"><span aria-hidden className="text-muted-foreground">•</span>
-                  <CelulaMd className="min-w-0 flex-1" label={`Conteúdo ${i + 1} do ciclo`} valor={x} items={items} onOpen={onOpen} onSave={(v) => salvarItens(i, v)} /></li>
-              ))}
-              <li className="flex gap-2"><span aria-hidden className="text-muted-foreground/50">•</span>
-                <CelulaMd limpar className="min-w-0 flex-1" label="Novo conteúdo do ciclo" valor="" placeholder="Acrescentar conteúdo" items={items} onOpen={onOpen} onSave={(v) => salvarItens(null, v)} /></li>
-            </ul>
-          </section>
-          <section aria-label="Habilidades">
-            <h2 className={ROTULO + " !px-0"}>Habilidades</h2>
-            <Editavel multi livre rows={Math.max(4, habs.length * 3)} label="Habilidades do ciclo" valor={habs.map((h) => `${h.codigo} ${h.texto}`.trim()).join("\n")}
-              placeholder="Clique para escrever os códigos da BNCC (a descrição vem do vault)" className="block text-sm"
-              render={() => habs.map((h) => (
-                <div key={h.codigo} className="mb-2">
-                  <span className="rounded-lg bg-sel px-2 py-0.5 text-xs font-semibold text-primary">{h.codigo}</span>
-                  <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{h.texto}</div>
-                </div>))}
-              onSave={async (t) => {
-                const { hs, faltam } = await interpretarHabilidades(t, items);
-                if (t.trim() && !hs.length) return setErro("Escreva os códigos das habilidades (ex.: EF69LP32, EF67LP01).");
-                await aplicar((tx) => salvarHabilidades(tx, hs));
-                if (faltam.length) setErro(`Sem descrição na BNCC do vault: ${faltam.join(", ")}.`);
-              }} />
-          </section>
+        <div className="pt-6">
+          <QuadroPropriedades>
+            <Campo nome="Objetivo"><Text value={c.objetivo} onCommit={(v) => aplicar((tx) => setProp(tx, "objetivo", v))} /></Campo>
+            <Campo nome="Conteúdos"><Chips items={c.conteudos} onChange={gravarConteudos} rotulo={(x) => <span><Recurso texto={x.replace(/\*\*/g, "")} items={items} onOpen={onOpen} /></span>} /></Campo>
+            <Campo nome="Habilidades (BNCC)"><Chips items={c.habTexto.map((h) => h.codigo)} onChange={gravarHabilidades} dica={(cod) => habs.find((h) => h.codigo === cod)?.texto} /></Campo>
+          </QuadroPropriedades>
         </div>
 
         {c.aulas.length > 0 && <div role="img" aria-label="Etapas das aulas, na ordem" className="mb-4 mt-8 flex h-2 gap-0.5">{c.aulas.map((a) => <span key={a.n} title={`Aula ${a.n}: ${fase[a.fase].nome}`} className="rounded-sm" style={{ flex: 1, background: fase[a.fase].cor }} />)}</div>}

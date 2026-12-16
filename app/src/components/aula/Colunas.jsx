@@ -167,28 +167,17 @@ const minimizadoGuardado = () => { try { return localStorage.getItem(CHAVE_MIN) 
 
 /** Propriedades (frontmatter) da aula: uma linha por propriedade (nome à esquerda, itens ao lado), editáveis ali mesmo. Dá para minimizar; a escolha é lembrada. `obrigatorias`: as que a validação cobra. */
 export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], palavras, bncc, tipo = "aula", extras }) { // extras: linhas a mais (<Campo>) que não vêm do frontmatter
-  const fm = parseFm(texto), [novo, setNovo] = useState(null), [min, setMin] = useState(minimizadoGuardado);
+  const fm = parseFm(texto), [novo, setNovo] = useState(null);
   const achar = (k) => fm.entries.find((e) => e.key === k);
   const chaves = [...new Set([...(FIXAS[tipo] ?? FIXAS.aula).filter((k) => !(k === "ano" && achar("anos"))), ...obrigatorias, ...fm.entries.map((e) => e.key)])].filter((k) => k !== "tipo");
-  const alternar = () => setMin((m) => { try { localStorage.setItem(CHAVE_MIN, m ? "0" : "1"); } catch { /* sem guardar */ } return !m; });
   const criar = () => {
     const k = novo.trim();
     if (!/^[\w-]+$/.test(k) || fm.entries.some((x) => x.key === k)) return;
     onSet(k, LISTAS.includes(k) ? [] : ""); setNovo(null);
   };
   const faltando = chaves.filter((k) => { const e = achar(k); return obrigatorias.includes(k) && !e?.value && !e?.items?.length; }).length;
-  const cab = (
-    <button type="button" aria-expanded={!min} onClick={alternar} title={min ? "Mostrar as propriedades" : "Minimizar as propriedades"}
-      className="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-accent/60 hover:text-foreground">
-      {min ? <IconChevronRight aria-hidden className="h-4 w-4" /> : <IconChevronDown aria-hidden className="h-4 w-4" />}Propriedades
-      {min && faltando > 0 && <span className="ml-1 rounded-full bg-warn px-1.5 text-[10px] font-normal normal-case leading-4 text-background">{faltando} pendente{faltando > 1 ? "s" : ""}</span>}
-    </button>
-  );
-  if (min) return <section aria-label="Propriedades" className="border-y py-1">{cab}</section>;
   return (
-    <section aria-label="Propriedades" className="border-y py-1">
-      {cab}
-      <div className="mt-1">
+    <QuadroPropriedades faltando={faltando}>
         {chaves.map((k) => {
           const e = achar(k), valor = e?.value ?? "", itens = e?.items ?? null;
           const vazio = !valor && !itens?.length, falta = vazio && obrigatorias.includes(k) ? (k === "ano" ? "escolher" : "obrigatório") : null;
@@ -210,6 +199,27 @@ export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], pala
                 onKeyDown={(e) => { if (e.key === "Enter") criar(); else if (e.key === "Escape") setNovo(null); }}
                 className="h-8 w-full rounded-lg border bg-background px-2 text-sm outline-none focus:border-primary" />}
         </Campo>
+    </QuadroPropriedades>
+  );
+}
+
+/** O quadro "Propriedades" sob o título de uma nota: cabeçalho que minimiza (a escolha é lembrada) e as linhas (<Campo>) dentro. */
+export function QuadroPropriedades({ faltando = 0, children }) {
+  const [min, setMin] = useState(minimizadoGuardado);
+  const alternar = () => setMin((m) => { try { localStorage.setItem(CHAVE_MIN, m ? "0" : "1"); } catch { /* sem guardar */ } return !m; });
+  const cab = (
+    <button type="button" aria-expanded={!min} onClick={alternar} title={min ? "Mostrar as propriedades" : "Minimizar as propriedades"}
+      className="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+      {min ? <IconChevronRight aria-hidden className="h-4 w-4" /> : <IconChevronDown aria-hidden className="h-4 w-4" />}Propriedades
+      {min && faltando > 0 && <span className="ml-1 rounded-full bg-warn px-1.5 text-[10px] font-normal normal-case leading-4 text-background">{faltando} pendente{faltando > 1 ? "s" : ""}</span>}
+    </button>
+  );
+  if (min) return <section aria-label="Propriedades" className="border-y py-1">{cab}</section>;
+  return (
+    <section aria-label="Propriedades" className="border-y py-1">
+      {cab}
+      <div className="mt-1">
+        {children}
       </div>
     </section>
   );

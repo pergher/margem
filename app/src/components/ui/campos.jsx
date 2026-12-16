@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import { IconX as X } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 
-export function Chips({ items, onChange, dica }) { // dica(item): texto que aparece ao passar o mouse sobre o item
+export function Chips({ items, onChange, dica, rotulo }) { // dica(item): texto que aparece ao passar o mouse sobre o item; rotulo(item): como o item aparece, se não for o próprio texto
   const [v, setV] = useState("");
   const add = () => { const t = v.trim(); if (t && !items.includes(t)) onChange([...items, t]); setV(""); };
   return (
     <div className="flex flex-wrap gap-1">
       {items.map((it) => (
         <span key={it} title={dica?.(it) || undefined} className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-xs">
-          {it}<button aria-label={`Remover ${it}`} onClick={() => onChange(items.filter((x) => x !== it))} className="text-muted-foreground hover:text-foreground"><X className="h-3 w-3" /></button>
+          {rotulo ? rotulo(it) : it}<button aria-label={`Remover ${it}`} onClick={() => onChange(items.filter((x) => x !== it))} className="text-muted-foreground hover:text-foreground"><X className="h-3 w-3" /></button>
         </span>
       ))}
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder="+" aria-label="Adicionar item"
