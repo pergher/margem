@@ -6,25 +6,17 @@ import { ICONE_FASE, ICONE_FASE_PADRAO } from "@/components/ui/iconesFase";
 import { CelulaMd } from "@/components/ciclo/CelulaMd";
 import { useSugestoes, resumo } from "@/components/CicloPage";
 import { FASES, inserirAula, removerAula, moverAula, editarCelula } from "@/lib/ciclos";
-import { segundaDe } from "@/lib/semana";
 import { cn } from "@/lib/utils";
 
 const fase = Object.fromEntries(FASES.map((f) => [f.id, f]));
 const COLUNAS = { gridTemplateColumns: "3.25rem minmax(0,1.2fr) minmax(0,1fr) 4.25rem" };
 const ICONE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent";
 
-/** Números das aulas do ciclo que estão na semana atual (ou, sem nota dela, na última semana). */
-export function aulasNestaSemana(c, semanas) {
-  const seg = segundaDe(), chave = `${seg.getFullYear()}-${String(seg.getMonth() + 1).padStart(2, "0")}-${String(seg.getDate()).padStart(2, "0")}`;
-  const daSemana = semanas.find((s) => (s.name ?? "").includes(chave)) ?? semanas[semanas.length - 1];
-  return new Set((daSemana?.turmas ?? []).flatMap((t) => t.aulas).filter((a) => a.cicloNome?.toLowerCase() === c.name.toLowerCase() && a.cicloN && a.situacao !== "descartada").map((a) => a.cicloN));
-}
-
 /**
  * `feitas`: quantas aulas já foram dadas (ganham ✓; a seguinte fica marcada como agendada).
  * `aplicar(acao, ajuste)`: grava a mudança na nota do ciclo. `novo`/`setNovo`: a linha de aula nova, `{ pos, texto }` ou null.
  */
-export function TabelaAulas({ c, feitas = 0, nestaSemana, items, onOpen, aplicar, novo, setNovo, semCabecalho = false, className }) {
+export function TabelaAulas({ c, feitas = 0, items, onOpen, aplicar, novo, setNovo, semCabecalho = false, className }) {
   const sugestoes = useSugestoes();
   const [arrasto, setArrasto] = useState(null); // { de, alvo }: aula arrastada e posição de inserção (1..N+1)
   const n = c.aulas.length;
@@ -76,7 +68,6 @@ export function TabelaAulas({ c, feitas = 0, nestaSemana, items, onOpen, aplicar
               </span>
               <div className="min-w-0">
                 <CelulaMd className={agendada ? "font-semibold" : undefined} label={`Conteúdo da aula ${a.n}`} valor={a.texto} items={items} onOpen={onOpen} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
-                {nestaSemana?.has(a.n) && <span className="mt-1 inline-block whitespace-nowrap rounded-lg bg-accent px-2 py-0.5 text-xs">nesta semana</span>}
               </div>
               <CelulaMd icones className="min-w-0 self-stretch content-center text-xs" label={`Recurso da aula ${a.n}`} valor={a.recurso} items={items} onOpen={onOpen} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} />
               <span className="flex justify-end gap-1">

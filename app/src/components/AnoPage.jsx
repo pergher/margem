@@ -1,5 +1,5 @@
 import { IconChevronLeft as Anterior, IconChevronRight as Proximo, IconGripVertical as Pega, IconPlus as Plus, IconTrash as Lixeira, IconChevronDown as Baixo, IconListDetails as Lista, IconSparkles as Faisca, IconRepeat as Ciclos, IconArrowUpRight as Abrir } from "@tabler/icons-react";
-import { TabelaAulas, aulasNestaSemana } from "@/components/ciclo/TabelaAulas";
+import { TabelaAulas } from "@/components/ciclo/TabelaAulas";
 import { useEffect, useState } from "react";
 import { PlanejarCicloDialog } from "@/components/PlanejarCicloDialog";
 import { invoke } from "@/lib/api";
@@ -34,11 +34,11 @@ function Rosca({ dadas, total, concluido }) {
 const CAMPO = "h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary";
 
 // Corpo do accordion: o ciclo aberto na lista, com a mesma tabela de aulas da página do Ciclo, sem cabeçalho nem moldura.
-function PainelCiclo({ c, feitas, nestaSemana, items, onOpen, aplicar }) {
+function PainelCiclo({ c, feitas, items, onOpen, aplicar }) {
   const [novo, setNovo] = useState(null); // linha de aula nova na tabela
   return (
     <>
-      <TabelaAulas semCabecalho className="!rounded-none !border-0" c={c} feitas={feitas} nestaSemana={nestaSemana} items={items} onOpen={onOpen} aplicar={aplicar} novo={novo} setNovo={setNovo} />
+      <TabelaAulas semCabecalho className="!rounded-none !border-0 !bg-transparent" c={c} feitas={feitas} items={items} onOpen={onOpen} aplicar={aplicar} novo={novo} setNovo={setNovo} />
       {!novo && <button type="button" onClick={() => setNovo({ pos: c.aulas.length + 1, texto: "" })} className="flex min-h-11 w-full items-center gap-2 px-4 text-xs text-muted-foreground hover:bg-accent/40 hover:text-foreground"><Plus aria-hidden className="h-3.5 w-3.5" />Adicionar aula</button>}
     </>
   );
@@ -242,7 +242,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
   const alternar = (c) => setSel(sel === c.path ? null : c.path);
   const VAZIO = "rounded-lg border border-dashed p-4 text-sm text-muted-foreground";
 
-  const itemCiclo = (c, i) => {
+  const itemCiclo = (c) => {
     const feitas = feitasDe(c), total = c.aulas.length, aberto = !compacto && sel === c.path;
     return (
       <div key={c.path} className={cn(arrasto?.path === c.path && "opacity-40", alvo === c.path && "shadow-[inset_0_2px_0_0_hsl(var(--primary))]")}
@@ -250,7 +250,7 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
         <div className="group/cic flex items-center focus-within:bg-accent/40 hover:bg-accent/40">
           <button type="button" aria-expanded={compacto ? undefined : aberto} onClick={() => (compacto ? onCiclo(c) : alternar(c))} title={c.name}
             className="grid min-h-[4.5rem] min-w-0 flex-1 grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 px-4 py-3 text-left">
-            <span className="text-center text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+            <Proximo aria-hidden className={cn("mx-auto h-4 w-4 text-muted-foreground transition-transform motion-reduce:transition-none", aberto && "rotate-90")} />
             <span className="min-w-0">
               <span className="block text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{c.titulo}</span>
               <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -270,8 +270,8 @@ export function AnoPage({ items, ano: anoDeFora, onAno, onOpen, onCiclo, onRefre
           )}
         </div>
         {aberto && (
-          <div className="border-t">
-            <PainelCiclo key={c.path} c={c} feitas={feitas} nestaSemana={aulasNestaSemana(c, dados.semanas ?? [])} items={items} onOpen={onOpen} aplicar={aplicarAula(c)} />
+          <div className="border-t bg-muted/60">
+            <PainelCiclo key={c.path} c={c} feitas={feitas} items={items} onOpen={onOpen} aplicar={aplicarAula(c)} />
           </div>
         )}
       </div>

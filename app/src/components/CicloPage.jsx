@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconPencil as Lapis, IconPlus as Mais, IconLayoutSidebarRight as PainelLateral, IconInfoCircle as Info, IconQuote as Citacao } from "@tabler/icons-react";
 import { itemColuna, ROTULO } from "@/components/ui/estilos";
 import { ICONE_FASE, ICONE_FASE_PADRAO } from "@/components/ui/iconesFase";
-import { TabelaAulas, aulasNestaSemana } from "@/components/ciclo/TabelaAulas";
+import { TabelaAulas } from "@/components/ciclo/TabelaAulas";
 import { MenuAcoes } from "@/components/AulaDaNota";
 import { ColunaEmAbas, QuadroPropriedades, Campo } from "@/components/aula/Colunas";
 import { Chips, Text } from "@/components/ui/campos";
@@ -112,7 +112,6 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   );
   // Situação nas semanas: o andamento de cada turma e as aulas que caem na semana atual.
   const andamento = progressoDoCiclo(c, semanas);
-  const nestaSemana = aulasNestaSemana(c, semanas);
   const feitas = Math.max(0, ...andamento.map((p) => Math.min(p.dadas, c.aulas.length))); // a turma mais adiantada, como no Planejamento
   const onde = c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre · ciclo ${c.ciclo}` : "Fora de um ano (não está no Planejamento)";
   const textos = (titulo, nomes = []) => <>
@@ -157,9 +156,9 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   return (
     <div className="flex min-h-0 flex-1">
 
-      <section aria-label="Sequência do ciclo" className="min-w-0 flex-1 overflow-auto px-6 pb-16 pt-4 min-[1100px]:px-12">
+      <section aria-label="Sequência do ciclo" className="min-w-0 flex-1 overflow-auto px-6 pb-16 min-[1100px]:px-12">
         <div className="coluna-larga">
-        <div className="sticky top-0 z-10 mb-2 flex items-center justify-between gap-4 bg-background py-2">
+        <div className="sticky top-0 z-10 mb-2 flex items-center justify-between gap-4 bg-background pb-2 pt-6">
           <div className="min-w-0">{caminho}</div>
           <MenuAcoes rotulo="Ações do ciclo" itens={acoes} />
         </div>
@@ -179,7 +178,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
 
         {c.aulas.length > 0 && <div role="img" aria-label="Etapas das aulas, na ordem" className="mb-4 mt-8 flex h-2 gap-0.5">{c.aulas.map((a) => <span key={a.n} title={`Aula ${a.n}: ${fase[a.fase].nome}`} className="rounded-sm" style={{ flex: 1, background: fase[a.fase].cor }} />)}</div>}
 
-        <TabelaAulas className="mt-4" c={c} feitas={feitas} nestaSemana={nestaSemana} items={items} onOpen={onOpen} aplicar={aplicar} novo={novo} setNovo={setNovo} />
+        <TabelaAulas className="mt-4" c={c} feitas={feitas} items={items} onOpen={onOpen} aplicar={aplicar} novo={novo} setNovo={setNovo} />
         {c.aulas.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Clique no texto para editar; arraste pela alça para mudar a ordem.</p>}
         </div>
       </section>
