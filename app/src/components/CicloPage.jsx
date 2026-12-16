@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { IconGripVertical as Pega, IconPencil as Lapis, IconPlus as Mais, IconTrash as Lixeira, IconLayoutSidebarRight as PainelLateral, IconInfoCircle as Info, IconQuote as Citacao } from "@tabler/icons-react";
-import { ACAO, PRINCIPAL, BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
+import { IconPencil as Lapis, IconPlus as Mais, IconLayoutSidebarRight as PainelLateral, IconInfoCircle as Info, IconQuote as Citacao } from "@tabler/icons-react";
+import { itemColuna, ROTULO } from "@/components/ui/estilos";
 import { ICONE_FASE, ICONE_FASE_PADRAO } from "@/components/ui/iconesFase";
 import { CelulaMd } from "@/components/ciclo/CelulaMd";
+import { TabelaAulas, aulasNestaSemana } from "@/components/ciclo/TabelaAulas";
 import { MenuAcoes } from "@/components/AulaDaNota";
 import { ColunaEmAbas } from "@/components/aula/Colunas";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { corTurma } from "@/lib/cores";
-import { cn } from "@/lib/utils";
 import { invoke } from "@/lib/api";
-import { FASES, inserirAula, removerAula, moverAula, salvarAulas, editarCelula, salvarConteudos, salvarHabilidades, nomeComTitulo, reparse, progressoDoCiclo, anoPadrao, itensDoAno } from "@/lib/ciclos";
-import { salvarCicloEAjustarSemanas, lerSemanas, segundaDe } from "@/lib/semana";
+import { FASES, salvarConteudos, salvarHabilidades, nomeComTitulo, reparse, progressoDoCiclo, anoPadrao, itensDoAno } from "@/lib/ciclos";
+import { salvarCicloEAjustarSemanas, lerSemanas } from "@/lib/semana";
 import { interpretarHabilidades } from "@/lib/bncc";
 import { useBncc, comDescricao } from "@/lib/useBncc";
 import { Estado } from "@/components/ui/estado";
@@ -74,32 +74,11 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   useEffect(() => { let vivo = true; lerSemanas(itensDoAno(items, anoPadrao(items))).then((s) => vivo && setSemanas(s)).catch(() => {}); return () => { vivo = false; }; }, [items, c]);
   const [novo, setNovo] = useState(null); // { pos, texto }
   const [erro, setErro] = useState("");
-  const sugestoesNovaAula = useSugestoes();
-  const [arrasto, setArrasto] = useState(null); // { de, alvo }: aula arrastada e posição de inserção (1..N+1)
   const aplicar = (acao, ajuste) => salvarCicloEAjustarSemanas(items, c, acao, ajuste).then(async () => { const x = reparse(c, { path: c.path, name: c.name }, await invoke("read_note", { path: c.path })); setErro(""); setNovo(null); onChange(x); }).catch((e) => setErro(String(e.message ?? e)));
   const renomear = async (titulo) => {
     if (!titulo) return setErro("O título não pode ficar vazio.");
     try { const novo = await onRename(c.path, nomeComTitulo(c, titulo)); const nome = novo.split("/").pop().replace(/\.md$/, ""); onChange(reparse(c, { path: novo, name: nome }, await invoke("read_note", { path: novo }))); setErro(""); } catch (e) { setErro(String(e.message ?? e)); }
   };
-  const inserir = () => { if (novo?.texto?.trim()) aplicar((t) => inserirAula(t, novo.pos, novo.texto.trim()), { inserirEm: novo.pos }); };
-  const linhaNova = (
-    <div className="flex flex-wrap items-center gap-2 border-b bg-sel px-4 py-3">
-      <span className="text-xs text-muted-foreground">Aula {novo?.pos}</span>
-      <input ref={sugestoesNovaAula} autoFocus value={novo?.texto ?? ""} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} placeholder="Conteúdo da nova aula (ex.: **Exercícios**. Livro p. 210)" aria-label="Conteúdo da nova aula"
-        onKeyDown={(e) => { if (e.key === "Enter") inserir(); if (e.key === "Escape") setNovo(null); }}
-        className="h-9 min-w-0 flex-1 basis-60 rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary" />
-      <button disabled={!novo?.texto?.trim()} onClick={inserir} className={PRINCIPAL}>Inserir</button>
-      <button onClick={() => setNovo(null)} className={ACAO}>Cancelar</button>
-    </div>
-  );
-  const soltar = () => {
-    if (!arrasto || arrasto.alvo == null) return setArrasto(null);
-    const { de, alvo } = arrasto, para = alvo > de ? alvo - 1 : alvo;
-    setArrasto(null);
-    if (para !== de) aplicar((t) => moverAula(t, de, para), { movida: { de, para } });
-  };
-  const sobre = (e, n) => { if (!arrasto) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); const alvo = e.clientY < r.top + r.height / 2 ? n : n + 1; if (alvo !== arrasto.alvo) setArrasto({ ...arrasto, alvo }); };
-  const linhaDrop = <div aria-hidden className="h-0.5 bg-primary" />;
   const contagem = FASES.map((f) => ({ f, n: c.aulas.filter((a) => a.fase === f.id).length })).filter((x) => x.n);
   if (compacto) return (
     <div className="min-h-0 flex-1 overflow-auto p-4">
@@ -132,9 +111,8 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
   );
   // Situação nas semanas: o andamento de cada turma e as aulas que caem na semana atual.
   const andamento = progressoDoCiclo(c, semanas);
-  const seg = segundaDe(), chave = `${seg.getFullYear()}-${String(seg.getMonth() + 1).padStart(2, "0")}-${String(seg.getDate()).padStart(2, "0")}`;
-  const daSemana = semanas.find((s) => (s.name ?? "").includes(chave)) ?? semanas[semanas.length - 1];
-  const nestaSemana = new Set((daSemana?.turmas ?? []).flatMap((t) => t.aulas).filter((a) => a.cicloNome?.toLowerCase() === c.name.toLowerCase() && a.cicloN && a.situacao !== "descartada").map((a) => a.cicloN));
+  const nestaSemana = aulasNestaSemana(c, semanas);
+  const feitas = Math.max(0, ...andamento.map((p) => Math.min(p.dadas, c.aulas.length))); // a turma mais adiantada, como no Planejamento
   const onde = c.incluido ? `${c.ano}º ano · ${c.tri}º trimestre · ciclo ${c.ciclo}` : "Fora de um ano (não está no Planejamento)";
   const textos = (titulo, nomes = []) => <>
     <h2 className={ROTULO + " pt-5"}>{titulo}</h2>
@@ -143,7 +121,6 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
       ? <button key={n} type="button" onClick={() => onOpen(it.path)} className={itemColuna(false)}><IconeDoTipo tipo={it.rel} /><span className="truncate">{n}</span></button>
       : <span key={n} className="px-3 py-1 text-sm text-warn">{n} (a criar)</span>; })}
   </>;
-  const COLUNAS = { gridTemplateColumns: "1.75rem 1.5rem minmax(0,1.2fr) minmax(0,1fr) 4.25rem" };
   const info = infoDaNota ?? infoLida;
   const salvarItens = (i, v) => { const lista = [...c.conteudos]; if (i == null) { if (!v) return; lista.push(v); } else if (v) lista[i] = v; else lista.splice(i, 1); aplicar((tx) => salvarConteudos(tx, lista.map((l) => l.replace(/^\s*[-*]\s*/, "")))); };
   const acoes = [
@@ -219,40 +196,7 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
 
         {c.aulas.length > 0 && <div role="img" aria-label="Etapas das aulas, na ordem" className="mb-4 mt-8 flex h-2 gap-0.5">{c.aulas.map((a) => <span key={a.n} title={`Aula ${a.n}: ${fase[a.fase].nome}`} className="rounded-sm" style={{ flex: 1, background: fase[a.fase].cor }} />)}</div>}
 
-        <div className={cn(BLOCO, "mt-4")}>
-          <div className="grid gap-x-3 border-b bg-muted px-3 py-2 text-xs text-muted-foreground" style={COLUNAS}>
-            <span>#</span><span><span className="sr-only">Etapa</span></span><span>Conteúdo</span><span>Recurso</span><span />
-          </div>
-          {c.aulas.map((a) => {
-            const I = ICONE_FASE[a.fase] ?? ICONE_FASE_PADRAO;
-            return (
-            <div key={a.n} onDragOver={(e) => sobre(e, a.n)} onDrop={(e) => { e.preventDefault(); soltar(); }} className={arrasto?.de === a.n ? "opacity-40" : undefined}>
-              {arrasto?.alvo === a.n && linhaDrop}
-              {novo?.pos === a.n && linhaNova}
-              <div className="linha-aula grid min-h-14 items-center gap-x-3 border-b px-3 py-2 text-sm" style={COLUNAS}>
-                <span className="text-xs text-muted-foreground">{a.n}</span>
-                <span role="img" aria-label={fase[a.fase].nome} title={fase[a.fase].nome} className="flex justify-center"><I aria-hidden className="h-5 w-5" strokeWidth={1.8} style={{ color: fase[a.fase].cor }} /></span>
-                <div className="min-w-0">
-                  <CelulaMd label={`Conteúdo da aula ${a.n}`} valor={a.texto} items={items} onOpen={onOpen} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 2, t))} />
-                  {nestaSemana.has(a.n) && <span className="mt-1 inline-block whitespace-nowrap rounded-lg bg-accent px-2 py-0.5 text-xs">nesta semana</span>}
-                </div>
-                <CelulaMd icones className="min-w-0 self-stretch content-center text-xs" label={`Recurso da aula ${a.n}`} valor={a.recurso} items={items} onOpen={onOpen} onSave={(t) => aplicar((tx) => editarCelula(tx, a.n, 3, t))} />
-                <span className="flex justify-end gap-1">
-                  <span draggable role="button" title="Arraste para mudar a ordem da aula" aria-label={`Arrastar a aula ${a.n}`}
-                    onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(a.n)); const l = e.currentTarget.closest(".linha-aula"); if (l) e.dataTransfer.setDragImage(l, 12, 12); setArrasto({ de: a.n, alvo: null }); }}
-                    onDragEnd={() => setArrasto(null)} className={ICONE + " cursor-grab active:cursor-grabbing"}><Pega aria-hidden className="h-4 w-4" /></span>
-                  <button title={`Remover a aula ${a.n} (as seguintes sobem)`} aria-label={`Remover a aula ${a.n}`} onClick={() => { if (window.confirm(`Remover a aula ${a.n}?\n\n${resumo(a.texto)}`)) aplicar((t) => removerAula(t, a.n), { removida: a.n }); }} className={ICONE + " hover:text-err"}><Lixeira aria-hidden className="h-4 w-4" /></button>
-                </span>
-              </div>
-            </div>
-          ); })}
-          <div onDragOver={(e) => { if (arrasto) { e.preventDefault(); if (arrasto.alvo !== c.aulas.length + 1) setArrasto({ ...arrasto, alvo: c.aulas.length + 1 }); } }} onDrop={(e) => { e.preventDefault(); soltar(); }}>
-            {arrasto?.alvo === c.aulas.length + 1 && linhaDrop}
-            {novo?.pos === c.aulas.length + 1 && linhaNova}
-            {arrasto && <div className="h-8" />}
-          </div>
-          {!c.aulas.length && <div className="p-4 text-sm text-muted-foreground">Este plano ainda não tem a tabela “## Aulas”.</div>}
-        </div>
+        <TabelaAulas className="mt-4" c={c} feitas={feitas} nestaSemana={nestaSemana} items={items} onOpen={onOpen} aplicar={aplicar} novo={novo} setNovo={setNovo} />
         {c.aulas.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Clique no texto para editar; arraste pela alça para mudar a ordem.</p>}
         </div>
       </section>
@@ -261,5 +205,3 @@ export function CicloPage({ ciclo: c, items, onOpen, onAno, onChange, onRename, 
     </div>
   );
 }
-
-const ICONE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent";

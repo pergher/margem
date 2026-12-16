@@ -406,7 +406,6 @@
 .cm-prop-largo { grid-column: 1 / -1; }
 
 /* Planejamento: coluna dos ciclos (accordion) com fundo azulado e sombra para o lado da aula aberta. */
-.coluna-planejamento { display: flex; min-width: 0; flex: 1; flex-direction: column; overflow: auto; padding: 1.5rem 2rem 3rem; }
 
 /* Célula de Markdown editável no lugar (tabela do Ciclo): a sintaxe só aparece com a célula em edição. */
 .celula-md { min-height: 1.25rem; outline: none; border-radius: .25rem; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }

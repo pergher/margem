@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
-import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconPlus as Plus, IconX as X, IconArrowBarToUp as ArrowUpToLine } from "@tabler/icons-react";
+import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconPlus as Plus, IconX as X, IconArrowBarToUp as ArrowUpToLine, IconPencil as Lapis } from "@tabler/icons-react";
 import { FASES, lerCiclos, anosLetivos, itensDoAno } from "@/lib/ciclos";
 import { SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
 import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
 import { CalendarioSemana } from "@/components/semana/CalendarioSemana";
 import { FiltrosDaPagina } from "@/components/ui/FiltrosDaPagina";
-import { situacaoAula, lerSemana, lerSemanas, semanaNova, importarLegado, cicloDaTurma, proximasDoCiclo, criarSemana, proximaSegunda, segundaDe, rotuloDe, nomeSemana, removerAulaSemana, adicionarAvulsa, promoverAvulsa, adicionarDoCiclo, tituloSemana } from "@/lib/semana";
+import { situacaoAula, lerSemana, lerSemanas, semanaNova, importarLegado, cicloDaTurma, proximasDoCiclo, avulsasPendentes, editarAulaSemana, criarSemana, proximaSegunda, segundaDe, rotuloDe, nomeSemana, removerAulaSemana, adicionarAvulsa, promoverAvulsa, adicionarDoCiclo, tituloSemana } from "@/lib/semana";
 import { corTurma } from "@/lib/cores";
 import { lerTurmas, gravarTurmas } from "@/lib/turmas";
 import { DefinirTurmas } from "@/components/DefinirTurmas";
@@ -33,6 +33,7 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
   const [dados, setDados] = useState(lembrada?.dados); // { semanas, legado, ciclos, ano, cfg }
   const [idx, setIdx] = useState(lembrada?.idx ?? -1);
   const [erro, setErro] = useState("");
+  const [editando, setEditando] = useState(null); // aula avulsa em edição: "caminho:turma:n"
   const [filtroLocal, setFiltro] = useState(""); // "" = todas as turmas
   const filtro = turmaGlobal ?? filtroLocal, filtrar = onTurma ?? setFiltro;
   // Só as semanas do ano escolhido: num ano novo os ciclos recomeçam.
@@ -137,13 +138,13 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
           ))}
           </FiltrosDaPagina>
             )}
-            {emCurso && ehUltima && !faltaAtual && <button onClick={() => nova()} className={PRINCIPAL}><Plus className="h-4 w-4" />Semana seguinte</button>}
+            {emCurso && ehUltima && !faltaAtual && <button onClick={() => nova()} className={PRINCIPAL}><Plus className="h-4 w-4" />Nova</button>}
           </div>
         </div>
         {compacto && seletor && <div className="mt-3 w-40">{seletor}</div>}
         {faltaAtual && (
           <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border bg-muted px-4 py-3 text-sm">
-            <span className="min-w-0 flex-1 basis-64">A semana de <b>{rotuloDe(segAtual)}</b> ainda não existe. Ela nasce com as aulas não dadas da semana anterior e espaços vazios para o resto.</span>
+            <span className="min-w-0 flex-1 basis-64">A semana de <b>{rotuloDe(segAtual)}</b> ainda não existe. Ela nasce em branco; o que ficou por dar aparece como sugestão.</span>
             <button onClick={() => nova(segAtual)} className={PRINCIPAL}><Plus className="h-4 w-4" />Criar esta semana</button>
           </div>
         )}
@@ -163,18 +164,23 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
           {mostradas.map((t) => {
             const ciclo0 = t.cicloNome ?? cicloDaTurma(semanas, t.turma);
             const vazios = Math.max(0, cfg.aulas - t.aulas.length);
-            const sugestoes = proximasDoCiclo({ ciclos, semanas, turma: t.turma, nomeCiclo: ciclo0, qtd: vazios });
+            const atual = semanas.indexOf(s);
+            const sugestoes = [...avulsasPendentes(semanas, atual, t.turma), ...proximasDoCiclo({ ciclos, semanas, turma: t.turma, nomeCiclo: ciclo0, qtd: vazios, atual })].slice(0, vazios);
+            const adicionar = (a) => (a.cicloNome ? adicionarDoCiclo(s.path, t.turma, a) : adicionarAvulsa(s.path, t.turma, a.texto, a.recurso));
             return (
               <section key={t.turma} aria-label={`Turma ${t.turma}`} className="overflow-hidden rounded-xl border">
                 <div className="flex min-h-14 flex-wrap items-center gap-2 border-b bg-muted py-2 pl-4 pr-3">
                   <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: corTurma(t.turma) }} />
                   <h2 className="text-base font-semibold">Turma {t.turma}</h2>
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">{ciclo0 ? <><IconeDoTipo tipo="ciclo" /><span className="truncate">{nomeCurto(ciclo0)}</span></> : "sem ciclo"}</span>
-                  {vazios > 0 && sugestoes.length > 0 && <button title={`Preencher os espaços vazios com as próximas aulas de ${ciclo0}`} onClick={() => mexer(async () => { for (const a of sugestoes) await adicionarDoCiclo(s.path, t.turma, a); })} className={ACAO}>Preencher</button>}
+                  {vazios > 0 && sugestoes.length > 0 && <button title={`Preencher os espaços vazios com as próximas aulas de ${ciclo0}`} onClick={() => mexer(async () => { for (const a of sugestoes) await adicionar(a); })} className={ACAO}>Preencher</button>}
                 </div>
                 <div className="flex flex-col divide-y">
                   {t.aulas.map((a) => {
                     const links = a.recurso ? nomes(a.recurso) : [];
+                    const chaveEd = `${s.path}:${t.turma}:${a.n}`;
+                    if (editando === chaveEd) return <EditarAula key={a.n} n={a.n} inicial={a.texto} onCancelar={() => setEditando(null)}
+                      onSalvar={(texto) => { setEditando(null); if (texto !== a.texto) mexer(() => editarAulaSemana(s.path, t.turma, a.n, texto)); }} />;
                     return (
                     <div key={a.n} className={cn(LINHA, "group relative min-h-[4.5rem] items-center gap-y-2 py-3 focus-within:bg-accent/40 hover:bg-accent/40")}>
                       <span className={NUM}>{a.n}</span>
@@ -194,14 +200,15 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
                         {compacto
                           ? <SituacaoAula compacto situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />
                           : <Situacao situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />}
+                        {!a.cicloNome && <button title="Editar a aula" aria-label="Editar a aula" onClick={() => setEditando(chaveEd)} className={ICONE}><Lapis className="h-4 w-4" /></button>}
                         {!a.cicloNome && cicloDe(t.turma) && <button title={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} aria-label={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} onClick={() => mexer(() => promoverAvulsa(s.path, t.turma, a.n, cicloDe(t.turma)))} className={ICONE}><ArrowUpToLine className="h-4 w-4" /></button>}
                         {!a.dada && <button title="Tirar da semana" aria-label="Tirar da semana" onClick={() => mexer(() => removerAulaSemana(s.path, t.turma, a.n))} className={ICONE + " hover:text-err"}><X className="h-4 w-4" /></button>}
                       </div>
                     </div>
                   ); })}
                   {Array.from({ length: vazios }, (_, k) => (
-                    <Espaco key={`${s.path}:${t.aulas.length}:${k}`} n={t.aulas.length + k + 1} turma={t.turma} ciclos={ciclos} semanas={semanas} cicloInicial={ciclo0} sugestao={sugestoes[k]}
-                      onCiclo={(a) => mexer(() => adicionarDoCiclo(s.path, t.turma, a))} onTexto={(texto) => mexer(() => adicionarAvulsa(s.path, t.turma, texto))} />
+                    <Espaco key={`${s.path}:${t.aulas.length}:${k}`} n={t.aulas.length + k + 1} turma={t.turma} ciclos={ciclos} semanas={semanas} atual={atual} cicloInicial={ciclo0} sugestao={sugestoes[k]}
+                      onCiclo={(a) => mexer(() => adicionar(a))} onTexto={(texto) => mexer(() => adicionarAvulsa(s.path, t.turma, texto))} />
                   ))}
                 </div>
               </section>
@@ -209,7 +216,7 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
           })}
         </div>
       </div>
-      {!compacto && <CalendarioSemana semanas={semanas} atual={semanas.indexOf(s)} onSemana={setIdx} />}
+      {!compacto && <CalendarioSemana items={items} semanas={semanas} atual={semanas.indexOf(s)} onSemana={setIdx} onRefresh={onRefresh} />}
     </div>
   );
 }
@@ -249,24 +256,40 @@ const PRINCIPAL = "inline-flex min-h-9 items-center justify-center gap-2 rounded
 /** Nome do ciclo sem o número de ordem e a sigla do fim ("012 - Crônica - PR" → "Crônica"). */
 const nomeCurto = (nome) => nome.replace(/^\d{3}\s*-\s*/, "").replace(/\s*-\s*(PR|PT|TG)$/, "");
 
+/** Uma aula avulsa em edição, no lugar da linha dela. Enter grava, Esc cancela. */
+function EditarAula({ n, inicial, onSalvar, onCancelar }) {
+  const [texto, setTexto] = useState(inicial);
+  const salvar = () => { if (texto.trim()) onSalvar(texto.trim()); };
+  return (
+    <div className={cn(LINHA, "min-h-[4.5rem] items-center py-3")}>
+      <span className={NUM}>{n}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <input autoFocus value={texto} aria-label="O que será a aula" onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") salvar(); if (e.key === "Escape") onCancelar(); }} className="h-9 min-w-0 flex-1 basis-48 rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary" />
+        <button type="button" onClick={salvar} disabled={!texto.trim()} className={ACAO}>Salvar</button>
+        <button type="button" onClick={onCancelar} className={ACAO}>Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
 /** Pacote da aula: o que ela é, os recursos, o contexto do ciclo (aulas vizinhas, conteúdos, habilidades) e as aulas já dadas da turma. */
 
 /** Espaço vazio da semana: a próxima aula do ciclo já aparece e entra com um clique; "Aula avulsa" abre o campo para escrever ou escolher outra. */
-function Espaco({ n, turma, ciclos, semanas, cicloInicial, sugestao, onCiclo, onTexto }) {
+function Espaco({ n, turma, ciclos, semanas, atual, cicloInicial, sugestao, onCiclo, onTexto }) {
   const [aberto, setAberto] = useState(false), [texto, setTexto] = useState(""), [ciclo, setCiclo] = useState(cicloInicial ?? "");
   const [indo, setIndo] = useState(false); // um clique só: enquanto a nota grava, a sugestão não entra de novo
   if (!aberto) return (
     <div className={cn(LINHA, "min-h-12 items-center py-2")}>
       <span className={NUM}>{n}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {sugestao && <button type="button" disabled={indo} title={`Adicionar: aula ${sugestao.cicloN} · ${limpa(sugestao.texto)}`} onClick={() => { setIndo(true); Promise.resolve(onCiclo(sugestao)).finally(() => setIndo(false)); }} className={ACAO + " min-w-0 max-w-full !justify-start"}>
+        {sugestao && <button type="button" disabled={indo} title={`Adicionar: ${sugestao.cicloNome ? `aula ${sugestao.cicloN}` : "avulsa da semana anterior"} · ${limpa(sugestao.texto)}`} onClick={() => { setIndo(true); Promise.resolve(onCiclo(sugestao)).finally(() => setIndo(false)); }} className={ACAO + " min-w-0 max-w-full !justify-start"}>
           <Plus aria-hidden className="h-4 w-4 shrink-0" /><span className="truncate">{limpa(sugestao.texto).replace(/\[\[([^\]|]+)[^\]]*\]\]/g, "$1")}</span>
         </button>}
         <button type="button" onClick={() => setAberto(true)} className={ACAO + " !border-transparent !text-muted-foreground hover:!text-foreground"}><Plus aria-hidden className="h-4 w-4" />Aula avulsa</button>
       </div>
     </div>
   );
-  const sugestoes = proximasDoCiclo({ ciclos, semanas, turma, nomeCiclo: ciclo, qtd: 5 });
+  const sugestoes = proximasDoCiclo({ ciclos, semanas, turma, nomeCiclo: ciclo, qtd: 5, atual });
   const fechar = () => { setAberto(false); setTexto(""); };
   const escrever = () => { if (texto.trim()) { onTexto(texto.trim()); fechar(); } };
   return (

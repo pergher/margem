@@ -148,13 +148,24 @@ export function cicloDaTurma(semanas, turma) {
   return null;
 }
 
-/** As próximas aulas (ainda sem linha em nenhuma semana) do ciclo `nomeCiclo`, até `qtd`. */
-export function proximasDoCiclo({ ciclos, semanas, turma, nomeCiclo, qtd, excluir = [] }) {
+/**
+ * As próximas aulas do ciclo `nomeCiclo` para sugerir, até `qtd`. Sem `atual`, só as que não têm linha em nenhuma semana.
+ * Com `atual` (índice da semana na tela), voltam também as que ficaram sem dar em semanas anteriores.
+ */
+export function proximasDoCiclo({ ciclos, semanas, turma, nomeCiclo, qtd, excluir = [], atual = null }) {
   const ciclo = nomeCiclo ? ciclos.find((c) => c.name.toLowerCase() === nomeCiclo.toLowerCase()) : null;
   if (!ciclo) return [];
-  const todas = semanas.flatMap((s) => s.turmas.filter((t) => t.turma === turma).flatMap((t) => t.aulas));
-  return ciclo.aulas.filter((a) => !todas.some((x) => mesmaChave(x, nomeCiclo, a.n)) && !excluir.some((x) => mesmaChave(x, nomeCiclo, a.n))).slice(0, Math.max(0, qtd))
+  const todas = semanas.flatMap((s, i) => s.turmas.filter((t) => t.turma === turma).flatMap((t) => t.aulas.map((a) => ({ ...a, semana: i }))));
+  const ocupa = (x) => atual == null || x.semana >= atual || x.situacao === "dada" || x.situacao === "descartada";
+  return ciclo.aulas.filter((a) => !todas.some((x) => mesmaChave(x, nomeCiclo, a.n) && ocupa(x)) && !excluir.some((x) => mesmaChave(x, nomeCiclo, a.n))).slice(0, Math.max(0, qtd))
     .map((a) => ({ texto: a.texto.replace(/\s*✓\s*$/, ""), recurso: a.recurso ?? "", cicloNome: nomeCiclo, cicloN: a.n, dada: false, situacao: null, fase: a.fase }));
+}
+
+/** Aulas avulsas da semana anterior a `atual` que ficaram sem dar e ainda não estão na semana `atual`: entram como sugestão. */
+export function avulsasPendentes(semanas, atual, turma) {
+  const de = (i) => semanas[i]?.turmas.find((t) => t.turma === turma)?.aulas ?? [];
+  return de(atual - 1).filter((a) => !a.cicloNome && !a.dada && a.situacao !== "descartada" && !de(atual).some((x) => x.texto === a.texto))
+    .map((a) => ({ texto: a.texto, recurso: a.recurso ?? "", cicloNome: null, cicloN: null }));
 }
 
 /** Segunda-feira da semana seguinte à última nota datada ("Semana AAAA-MM-DD"); sem nota datada, a desta semana. */
@@ -166,16 +177,9 @@ export function proximaSegunda(semanas, hoje = new Date()) {
   return ult > atual ? ult : atual;
 }
 
-/**
- * Semana nova: uma tabela por turma de `turmas`, com o ciclo atual e só as aulas não dadas da semana anterior
- * (marcadas como trazidas). Os demais espaços ficam vazios para o professor preencher na tela.
- */
+/** Semana nova: uma tabela vazia por turma de `turmas`, com o ciclo atual. O que ficou por dar aparece na tela como sugestão. */
 export function semanaNova({ semanas, turmas }) {
-  const ultima = semanas[semanas.length - 1];
-  return turmas.map((turma) => ({
-    turma, cicloNome: cicloDaTurma(semanas, turma),
-    aulas: (ultima?.turmas.find((t) => t.turma === turma)?.aulas ?? []).filter((a) => !a.dada && a.situacao !== "descartada").map((a) => ({ ...a, dada: false, situacao: null, trazida: true })),
-  }));
+  return turmas.map((turma) => ({ turma, cicloNome: cicloDaTurma(semanas, turma), aulas: [] }));
 }
 
 /**
@@ -257,6 +261,13 @@ export const adicionarAvulsa = (path, turma, texto, recurso = "") => editar(path
   let x = s.turmas.find((z) => z.turma === turma);
   if (!x) s.turmas.push((x = { turma, aulas: [] }));
   x.aulas.push({ texto, recurso, dada: false, cicloNome: null, cicloN: null });
+}));
+
+/** Troca o texto da aula `n` da turma (usado para editar uma aula avulsa). */
+export const editarAulaSemana = (path, turma, n, texto) => editar(path, (t) => reescrever(t, (s) => {
+  const a = s.turmas.find((z) => z.turma === turma)?.aulas.find((z) => z.n === n);
+  if (!a) throw new Error("aula não encontrada");
+  a.texto = texto;
 }));
 
 /** Acrescenta à semana uma aula do ciclo (como sugerida por `proximasDoCiclo`), ligada ao ciclo. */
