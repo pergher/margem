@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({
     throw new Error("comando inesperado: " + cmd);
   },
 }));
-const { Historico } = await import("../RightPanel");
+const { Historico } = await import("../Historico");
 
 beforeEach(() => {
   chamadas.length = 0;

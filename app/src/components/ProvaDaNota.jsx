@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { IconCheck as Check, IconX as X } from "@tabler/icons-react";
+import { IconCheck as Check, IconX as X, IconPencil as Pencil, IconMarkdown as Markdown, IconDownload as Baixar, IconPrinter as Imprimir, IconKey as Chave, IconListCheck as ListaOk, IconLayoutSidebarRight as PainelLateral } from "@tabler/icons-react";
+import { TituloEditavel, MenuAcoes } from "@/components/AulaDaNota";
+import { ColunaEmAbas, PropriedadesAula } from "@/components/aula/Colunas";
+import { ROTULO } from "@/components/ui/estilos";
 import { invoke } from "@/lib/api";
 import { parseFm, setProp } from "@/lib/frontmatter";
 import { lerBanco, verificar, paragrafos, gabarito, docxBlob, imprimir, fonteDoTexto, definirLimite, LIMITE_PADRAO } from "@/lib/prova";
 import { useConfigProva } from "@/lib/useConfigProva";
-import { useWidth } from "@/lib/useWidth";
-import { ResizeHandle } from "@/components/ResizeHandle";
 import { ProvaPage } from "@/components/ProvaPage";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 import { Estado, Carregando, Erro } from "@/components/ui/estado";
 
 /** Visão de uma nota `tipo: prova` (Acervo/Provas): a prova montada a partir do banco citado, com exportação e edição de turma/data/valor. */
-export function ProvaDaNota({ item, items, onOpen, onRefresh, onTexto, tick }) {
+export function ProvaDaNota({ item, items, onOpen, onRefresh, onTexto, tick, info, onRename, tela }) { // tela: desenho do computador (nulo no celular e no modo foco)
   const compacto = useEhCompacto(); // celular: só a prévia (sem exportar nem editar dados)
-  const [wDados, setWDados] = useWidth("provanota.dados", 300);
   const [texto, setTexto] = useState(null);
   const [b, setB] = useState(null);
   const [erro, setErro] = useState("");
@@ -73,23 +73,44 @@ export function ProvaDaNota({ item, items, onOpen, onRefresh, onTexto, tick }) {
   const editarQuestoes = async () => { await descarregar(); setEditando(true); };
   if (editando && !compacto) return <ProvaPage items={items} onOpen={onOpen} onRefresh={onRefresh} onVoltar={() => setEditando(false)}
     editar={{ path: item.path, nome: item.name, texto, banco: bancoItem.path }} onSalva={(t) => { setTexto(t); onTexto?.(t); setEditando(false); }} />;
-  const campo = "mt-0.5 w-full rounded border bg-background px-2 py-1";
+  const renomear = async (nome) => { await descarregar(); await onRename(item.path, nome); };
+  const verificacao = (
+    <div className="flex flex-col gap-1">
+      <h2 className={ROTULO}>Verificação · {sel.size} {sel.size === 1 ? "questão" : "questões"}</h2>
+      <ul className="px-3 text-xs">
+        {v.itens.map((i) => (
+          <li key={i.rotulo} className="flex items-baseline gap-2.5 border-b py-2.5 last:border-b-0">
+            {i.ok ? <Check className="h-3.5 w-3.5 shrink-0 translate-y-0.5 text-ok" /> : <X className="h-3.5 w-3.5 shrink-0 translate-y-0.5 text-warn" />}
+            <span className="flex-1">{i.rotulo}</span><span className="text-muted-foreground">{i.info}</span>
+          </li>
+        ))}
+      </ul>
+      <label className="mt-3 flex items-center gap-2 px-3 text-xs"><input type="checkbox" checked={fonte} onChange={(e) => setFonte(e.target.checked)} />incluir a fonte dos textos</label>
+      <p className="mt-3 px-3 text-xs text-muted-foreground">As questões vêm do banco citado. Para trocá-las, use “Editar questões”, no menu ⋮.</p>
+    </div>
+  );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-xs">
-        <span className="font-medium">Prova {dados.turma} · {dados.data}</span>
-        <span className="text-muted-foreground">banco: <button onClick={() => onOpen(bancoItem.path)} className="text-primary hover:underline">{bancoItem.name}</button></span>
-        <div className="flex-1" />
-        {!compacto && <>
-        <button onClick={editarQuestoes} className="rounded-md border border-primary px-3 py-1 text-primary hover:bg-accent">Editar questões</button>
-        <button onClick={async () => baixar(arq("Prova"), await docxBlob(ps, opc))} className="rounded-md border px-3 py-1 hover:bg-accent">DOCX</button>
-        <button onClick={() => imprimir(ps, "Prova", opc)} className="rounded-md border px-3 py-1 hover:bg-accent">PDF / imprimir</button>
-        <button onClick={async () => baixar(arq("Gabarito"), await docxBlob(gabarito(b, sel)))} className="rounded-md border px-3 py-1 hover:bg-accent">Gabarito</button>
-        </>}
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <section aria-label="Prévia da prova" className={compacto ? "flex min-w-0 flex-1 justify-center overflow-auto bg-muted p-3" : "flex min-w-0 flex-1 justify-center overflow-auto bg-muted p-6"}>
+    <div className="flex min-h-0 flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto">
+        <div className={cn("pb-24 pt-4", tela ? "px-6 min-[1100px]:px-12" : "px-3")}>
+        <div className="coluna-leitura">
+          {tela && <div className="sticky top-0 z-20 mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background py-2">
+            <div className="min-w-0">{tela.caminho}</div>
+            <MenuAcoes rotulo="Ações da prova" itens={[
+              { Icone: Pencil, texto: "Editar questões", onClick: editarQuestoes },
+              { Icone: Baixar, texto: "Baixar DOCX", onClick: async () => baixar(arq("Prova"), await docxBlob(ps, opc)) },
+              { Icone: Imprimir, texto: "PDF / imprimir", onClick: () => imprimir(ps, "Prova", opc) },
+              { Icone: Chave, texto: "Baixar o gabarito", onClick: async () => baixar(arq("Gabarito"), await docxBlob(gabarito(b, sel))) },
+              { Icone: Markdown, texto: "Editar o Markdown", onClick: async () => { await descarregar(); tela.editar(); } },
+              { separador: true },
+              { Icone: PainelLateral, texto: tela.painelAberto ? "Ocultar o painel lateral" : "Mostrar o painel lateral", onClick: tela.alternarPainel },
+            ]} />
+          </div>}
+          <TituloEditavel nome={item.name} rotulo="arquivo" amplo={!!tela} onRename={tela && onRename ? renomear : null} />
+          <p className="mt-2 text-xs text-muted-foreground">Banco: <button onClick={() => onOpen(bancoItem.path)} className="text-primary hover:underline">{bancoItem.name}</button></p>
+          {!compacto && <div className="pt-6"><PropriedadesAula tipo="prova" texto={texto} onSet={(k, valor) => mudar(k, valor)} obrigatorias={info?.required ?? []} /></div>}
+        <section aria-label="Prévia da prova" className={cn("mt-10 flex justify-center overflow-x-auto rounded-xl bg-muted", compacto ? "p-3" : "p-6")}>
           <div className={cn(compacto ? "w-full max-w-[560px] self-start bg-white p-5" : "w-[560px] shrink-0 self-start bg-white p-9", "font-serif text-xs leading-snug text-[#1F1D1A] shadow")} style={{ minHeight: compacto ? 0 : 792 }}>
             {cfg?.logo && <img src={cfg.logo} alt="" className="mx-auto mb-1 h-12" />}
             {cfg?.escola && <div className="text-center font-semibold">{cfg.escola}</div>}
@@ -100,26 +121,10 @@ export function ProvaDaNota({ item, items, onOpen, onRefresh, onTexto, tick }) {
             </div>
           </div>
         </section>
-        {!compacto && <ResizeHandle width={wDados} setWidth={setWDados} min={220} max={520} side="right" />}
-        {!compacto && <aside aria-label="Dados e verificação" style={{ width: wDados }} className="flex shrink-0 flex-col overflow-auto border-l">
-          <div className="grid grid-cols-2 gap-2 px-5 py-4 text-xs">
-            <label>Turma<input value={dados.turma} onChange={(e) => mudar("turma", e.target.value)} className={campo} /></label>
-            <label>Data<input type="date" value={dados.data} onChange={(e) => mudar("data", e.target.value)} className={campo} /></label>
-            <label>Valor<input type="number" value={dados.valor} onChange={(e) => mudar("valor", e.target.value)} className={campo} /></label>
-          </div>
-          <ul className="border-t px-5 py-2 text-xs">
-            {v.itens.map((i) => (
-              <li key={i.rotulo} className="flex items-baseline gap-2.5 border-b py-2.5">
-                {i.ok ? <Check className="h-3.5 w-3.5 shrink-0 translate-y-0.5 text-ok" /> : <X className="h-3.5 w-3.5 shrink-0 translate-y-0.5 text-warn" />}
-                <span className="flex-1">{i.rotulo}</span><span className="text-muted-foreground">{i.info}</span>
-              </li>
-            ))}
-          </ul>
-          <label className="mx-5 mt-3 flex items-center gap-2 text-xs"><input type="checkbox" checked={fonte} onChange={(e) => setFonte(e.target.checked)} />incluir a fonte dos textos</label>
-          <p className="mx-5 mt-3 text-xs text-muted-foreground">As questões vêm da lista <code>questoes</code> do frontmatter, lidas no banco citado. Para trocá-las, use “Editar questões”.</p>
-          <div className="mt-auto border-t px-5 py-3.5 text-xs text-muted-foreground">{sel.size} {sel.size === 1 ? "questão" : "questões"}</div>
-        </aside>}
+        </div>
+        </div>
       </div>
+      {tela?.mostrarColuna && <ColunaEmAbas tipo="prova" chave="margem.prova.aba" abas={[{ id: "verificacao", nome: "Verificação", Icone: ListaOk, conteudo: verificacao }]} info={info} onOpen={onOpen} path={item.path} texto={texto} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} />}
     </div>
   );
 }

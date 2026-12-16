@@ -1,7 +1,7 @@
 import { definirProvedorDeLinks } from "@/lib/wikilinks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@/lib/api";
-import { IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconListNumbers as ListOrdered, IconListTree as ListTree, IconSearch as Search, IconPlus as Plus, IconSettings as Engrenagem } from "@tabler/icons-react";
+import { IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconListNumbers as ListOrdered, IconLayoutSidebarRight as PainelLateral, IconEye as Olho, IconPencil as Lapis, IconSearch as Search, IconPlus as Plus, IconSettings as Engrenagem } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { definirRaiz, raizDe } from "@/lib/raiz";
 import { Carregando } from "@/components/ui/estado";
@@ -12,11 +12,9 @@ import { BarraInferior } from "@/components/BarraInferior";
 import { useCompacto, CompactoContext } from "@/lib/useCompacto";
 import { definirTabelasEditaveis } from "@/lib/livePreview";
 import { Editor } from "@/components/Editor";
-import { ResizeHandle } from "@/components/ResizeHandle";
-import { Outline, headingsOf } from "@/components/Outline";
-import { definirAssunto, assuntoDe } from "@/lib/bancoEdit";
-import { RightPanel } from "@/components/RightPanel";
-import { setProp, lineStart } from "@/lib/frontmatter";
+import { headingsOf } from "@/components/Outline";
+import { SobreAula } from "@/components/aula/Colunas";
+import { lineStart } from "@/lib/frontmatter";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SearchModal } from "@/components/SearchModal";
 import { CapturaDialog } from "@/components/CapturaDialog";
@@ -28,7 +26,7 @@ import { ColunaDeAtalhos, ProvedorDeAtalhos } from "@/components/ColunaAtalhos";
 import { subDaPasta } from "@/lib/documentos";
 import { ProvaDaNota } from "@/components/ProvaDaNota";
 import { ErrosComuns } from "@/components/ErrosComunsDialog";
-import { AulaDaNota } from "@/components/AulaDaNota";
+import { AulaDaNota, MenuAcoes } from "@/components/AulaDaNota";
 import { BancoDaNota } from "@/components/BancoDaNota";
 import { CorrecaoPage } from "@/components/CorrecaoPage";
 import { SemanaPage } from "@/components/SemanaPage";
@@ -106,7 +104,7 @@ export default function App() {
   const P = usePreferencias(() => ed.current?.remeasure());
   const { compacto, modo: modoTela, setModo: setModoTela } = useCompacto();
   definirTabelasEditaveis(!compacto); // antes dos editores montarem // celular: sem menu lateral nem painel direito, com barra inferior
-  const { dark, setDark, temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, destaques, setDestaques, numeros, setNumeros, forma, setForma, zoom, setZoom, outlineW, setOutlineW, showSide, setShowSide, showOutline, setShowOutline, panelTab, setPanelTab } = P;
+  const { dark, setDark, temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, destaques, setDestaques, numeros, setNumeros, forma, setForma, zoom, setZoom, showSide, setShowSide, showOutline, setShowOutline, panelTab, setPanelTab } = P;
   const { page, setPage, ciclo, setCiclo, anoAba, setAnoAba, documentosPasta, setDocumentosPasta, correcaoFoco, setCorrecaoFoco, correcaoVista, setCorrecaoVista, documentosAba, setDocumentosAba, textoAtiv, setTextoAtiv, documentosTipo, irAno, irMontarProva, irDocumentos, irSecao } = useNavegacao();
   const { info, propsText, setPropsText, current, setCurrent, words, headings, activeHeading, setActiveHeading, histTick, cur, dirty, save, onChange, load, restoreText, sincronizarTexto, refreshInfo, aplicarDoDisco, manterMinha } = useNotaAberta({ ed, setStatus, setPage, setItems });
 
@@ -154,7 +152,10 @@ export default function App() {
       },
     });
   }, [refresh]);
-  const obs = useObservador({ cur, dirty, refresh, aplicarDoDisco, manterMinha, vaultRoot });
+  const [verTick, setVerTick] = useState(0);
+  // Mudou por fora (Obsidian, Drive, Claude): a tela da nota tem o próprio texto e precisa reler.
+  const aplicarDeFora = (t) => { const mudou = t !== ed.current?.getText(); aplicarDoDisco(t); if (mudou) setVerTick((n) => n + 1); };
+  const obs = useObservador({ cur, dirty, refresh, aplicarDoDisco: aplicarDeFora, manterMinha, vaultRoot });
   const props = usePropostas({ ed, cur, refresh, setStatus, vaultRoot });
   const iaNoPainel = showOutline && panelTab === "ia";
   const trechoIA = useTrechoIA(iaNoPainel, current);
@@ -302,8 +303,9 @@ export default function App() {
   const rel = items.find((i) => i.path === current)?.rel;
   const visao = visaoDe(rel);
   const [prefVisao, setPrefVisao] = useState(() => store.get("visaoPorTipo", {}));
-  const [verTick, setVerTick] = useState(0), [gramAberta, setGramAberta] = useState(false);
-  const personalizada = !!visao && page === "editor" && prefVisao[visao.id] !== "markdown";
+  const [gramAberta, setGramAberta] = useState(false);
+  // No celular, oficina e nota comum não têm tela própria: abrem no editor.
+  const personalizada = !!visao && page === "editor" && prefVisao[visao.id] !== "markdown" && !(compacto && (visao.id === "oficina" || visao.id === "nota"));
   // Revisão de uma proposta da IA dentro da própria nota (lib/revisao.js). Nota nova não tem texto antigo: segue no diálogo.
   const [revisao, setRevisao] = useState(null);
   const revisaoId = useRef(null);
@@ -356,19 +358,9 @@ export default function App() {
     if (pos != null && headings.length) { let k = -1; headings.forEach((h, i) => { if (h.pos <= pos) k = i; }); if (k !== activeHeading) setActiveHeading(k); }
   };
   const goHeading = (pos, i) => { setActiveHeading(i); ed.current.goTo(pos); };
-  // Aula, gramática e texto têm a mesma tela; no celular, gramática e texto são só leitura.
-  const comoAula = personalizada && (visao.id === "aula" || (!compacto && (visao.id === "gramatica" || visao.id === "texto")));
-  const notaPropria = comoAula || (personalizada && visao.id === "banco"); // gravam a nota por conta própria
-  const setProperty = async (key, value) => {
-    if (notaPropria) { // a tela tem o próprio texto: grava no disco e manda ela reler
-      let t = setProp(propsText, key, value);
-      if (visao.id === "banco" && key === "ano") t = definirAssunto(t, assuntoDe(t), value);
-      try { await invoke("save_note", { path: current, text: t }); } catch (e) { setStatus("Erro ao salvar: " + e); return; }
-      sincronizarTexto(t); setVerTick((n) => n + 1); return;
-    }
-    const t = setProp(ed.current.getText(), key, value);
-    ed.current.replaceDoc(t); setPropsText(t);
-  };
+  // Aula, gramática, texto, oficina e nota comum têm a mesma tela; no celular, gramática e texto são só leitura.
+  const comoAula = personalizada && (visao.id === "aula" || (!compacto && ["gramatica", "texto", "oficina", "nota"].includes(visao.id)));
+  const notaPropria = comoAula || (personalizada && ["banco", "prova"].includes(visao.id)); // gravam a nota por conta própria
   const restaurarNota = (t) => { restoreText(t); if (notaPropria || visao?.id === "ciclo") setVerTick((n) => n + 1); };
   const goLine = (line) => { ed.current.goTo(lineStart(ed.current.getText(), line)); };
   const temPainel = page === "editor" && !!current; // o painel lateral só existe com uma nota aberta no editor
@@ -381,9 +373,15 @@ export default function App() {
     const t = setTimeout(() => setStatus(""), 6000);
     return () => clearTimeout(t);
   }, [status, notaAberta]);
-  const aulaNova = comoAula && !compacto && !foco; // têm as próprias colunas e ações
+  const aulaNova = notaPropria && !compacto && !foco; // têm as próprias colunas e ações
   const leitura = personalizada && compacto && (visao.id === "gramatica" || visao.id === "texto");
-  const telaPropria = leitura || (personalizada && visao.id === "ciclo"); // mostram caminho e ações; o painel lateral só abre para IA e ligações
+  const telaPropria = leitura || (personalizada && visao.id === "ciclo"); // mostram caminho e ações por conta própria
+  const tela = aulaNova ? {
+    caminho: null, palavras: words, editar: () => escolherVisao("markdown"),
+    painelAberto: showOutline, alternarPainel: () => setShowOutline(!showOutline), mostrarColuna: showOutline && panelTab !== "ia",
+    alternarNumeros: () => setNumeros(!numeros), rotuloNumeros: `${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`,
+    histTick, restaurar: restaurarNota, abrirIA: isTauri ? () => abrirIA() : null,
+  } : null;
   const caminhoNaPagina = aulaNova || page === "saude" || page === "config" || (!compacto && !foco && (telaPropria || page === "ciclo")) || page === "inicio" || page === "ano" || page === "documentos"; // telas já no desenho novo mostram o caminho acima do próprio título
   // Visualização de um documento: a coluna de atalhos fica à esquerda (Semana e Diário já a trazem na própria tela).
   const colunaDeAtalhos = page === "editor" && !foco && !compacto && !(personalizada && ["semana", "diario", "aluno"].includes(visao.id));
@@ -402,6 +400,8 @@ export default function App() {
       })}
     </nav>
   );
+
+  if (tela) tela.caminho = caminho(crumbs, "text-xs");
 
   if (vaultRoot === undefined) return <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Abrindo…</div>;
   if (vaultRoot === null) return <EscolherVault onDone={setVaultRoot} />;
@@ -435,14 +435,14 @@ export default function App() {
           <div className="flex-1" />
           {temPainel && <div className="flex shrink-0 items-center gap-1">
             <div id="slot-ferramentas" className="flex items-center gap-1" />
-            {visao && page === "editor" && !compacto && (
-              <div role="group" aria-label="Modo de exibição" className="flex overflow-hidden rounded-md border text-xs">
-                <button onClick={() => escolherVisao("markdown")} className={cn("px-3 py-1", !personalizada ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent")}>Editar</button>
-                <button onClick={() => escolherVisao("personalizado")} className={cn("border-l px-3 py-1", personalizada ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent")}>Ver</button>
-              </div>
-            )}
-            {temPainel && !compacto && <RailButton size="sm" label={`${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`} active={numeros} onClick={() => setNumeros(!numeros)}><ListOrdered className="h-4 w-4" /></RailButton>}
-            {temPainel && !compacto && <RailButton size="sm" label="Painel lateral" active={outlineVisible} onClick={() => setShowOutline(!showOutline)}><ListTree className="h-4 w-4" /></RailButton>}
+            <MenuAcoes rotulo="Ações do arquivo" itens={[
+              ...(visao ? [personalizada
+                ? { Icone: Lapis, texto: "Editar o Markdown", onClick: () => escolherVisao("markdown") }
+                : { Icone: Olho, texto: "Sair do Markdown", dica: "Voltar à visualização", onClick: () => escolherVisao("personalizado") },
+              { separador: true }] : []),
+              ...(!personalizada ? [{ Icone: PainelLateral, texto: showOutline ? "Ocultar o painel lateral" : "Mostrar o painel lateral", onClick: () => setShowOutline(!showOutline) }] : []),
+              { Icone: ListOrdered, texto: `${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`, marcado: numeros, onClick: () => setNumeros(!numeros) },
+            ]} />
           </div>}
         </div>}
 
@@ -466,16 +466,11 @@ export default function App() {
             : <LeituraTexto key={current} {...comum} />;
         })()}
         {personalizada && visao.id === "semana" && <SemanaPage items={items} onOpen={open} onRefresh={refresh} focoPath={current} />}
-        {personalizada && visao.id === "prova" && <ProvaDaNota key={current} item={items.find((i) => i.path === current)} items={items} onOpen={open} onRefresh={refresh} onTexto={sincronizarTexto} tick={verTick} />}
+        {personalizada && visao.id === "prova" && <ProvaDaNota key={current} item={items.find((i) => i.path === current)} items={items} onOpen={open} onRefresh={refresh} onTexto={sincronizarTexto} tick={verTick} info={info} onRename={renomearNota} tela={tela} />}
         {personalizada && (visao.id === "diario" || visao.id === "aluno") && <DiarioPage items={items} onOpen={open} onMarkdown={abrirMarkdown} onRefresh={refresh} focoPath={current} />}
         {comoAula && <AulaDaNota key={current} tipo={visao.id} onAtividade={visao.id === "texto" ? () => { setTextoAtiv(current); irMontarProva(); } : null} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} onGramatica={setGramAberta} textoInicial={ed.current?.getText()} numeros={numeros} onRename={renomearNota}
-          tela={aulaNova ? {
-            caminho: caminho(crumbs, "text-xs"), palavras: words, editar: () => escolherVisao("markdown"),
-            painelAberto: showOutline, alternarPainel: () => setShowOutline(!showOutline), mostrarColuna: showOutline && panelTab !== "ia",
-            alternarNumeros: () => setNumeros(!numeros), rotuloNumeros: `${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`,
-            histTick, restaurar: restaurarNota, abrirIA: isTauri ? () => abrirIA() : null,
-          } : null} />}
-        {personalizada && visao.id === "banco" && <BancoDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} numeros={numeros} onRename={renomearNota} />}
+          tela={tela} />}
+        {personalizada && visao.id === "banco" && <BancoDaNota key={current} item={items.find((i) => i.path === current)} items={items} info={info} tick={verTick} onLink={link} onOpen={open} onTexto={sincronizarTexto} numeros={numeros} onRename={renomearNota} tela={tela} />}
         {personalizada && visao.id === "correcao" && <CorrecaoPage items={items} onOpen={open} focoPath={current} />}
         </>}
         <ErrosComuns items={items} />
@@ -493,15 +488,9 @@ export default function App() {
             <PainelIA ia={ia} texto={propsText} trecho={trechoIA.trecho} onTirarTrecho={() => trechoIA.guardar("")} getContexto={getContextoIA} onFechar={fecharIA} onAbrirConfig={() => setPage("config")} onVerProposta={async (id) => { await props.recarregar(); await revisarProposta(id); }} />
           </aside>
         )}
-        {outlineVisible && panelTab !== "ia" && !(comoAula && gramAberta) && !aulaNova && !(telaPropria && panelTab !== "links") && (
-          <>
-            <ResizeHandle width={outlineW} setWidth={setOutlineW} min={160} max={480} side="right" />
-            <div style={{ width: outlineW }} className="shrink-0">
-              <RightPanel tab={panelTab} setTab={(t) => (t === "ia" ? abrirIA() : setPanelTab(t))} info={info} text={propsText} onSet={setProperty} onOpen={open} onGoLine={goLine} path={current} histTick={histTick} onRestore={restaurarNota}>
-                <Outline headings={headings} active={activeHeading} onGo={(pos) => goHeading(pos, headings.findIndex((h) => h.pos === pos))} />
-              </RightPanel>
-            </div>
-          </>
+        {outlineVisible && panelTab !== "ia" && !personalizada && (
+          <SobreAula tipo={visao?.id ?? "nota"} semCiclos titulos={headings} atual={activeHeading} onIr={(i) => goHeading(headings[i].pos, i)}
+            info={info} onOpen={open} path={current} texto={propsText} onRestore={restaurarNota} histTick={histTick} onIA={isTauri ? () => abrirIA() : null} />
         )}
         </div>
 
@@ -512,7 +501,7 @@ export default function App() {
         {!foco && !compacto && temRodape && <footer className="flex h-[1.875rem] shrink-0 items-center gap-5 border-t px-6 text-xs text-muted-foreground">
           <span className={/^Erro/.test(status) ? "font-medium text-err" : undefined}>{status}</span>
           <span className="flex-1" />
-          {notaAberta && info?.issues.length > 0 && <button onClick={() => { setShowOutline(true); setPanelTab("links"); }} className="text-warn hover:underline">{info.issues.length} aviso{info.issues.length > 1 ? "s" : ""}</button>}
+          {notaAberta && info?.issues.length > 0 && <button onClick={() => { setShowOutline(true); setPanelTab("sumario"); }} className="text-warn hover:underline">{info.issues.length} aviso{info.issues.length > 1 ? "s" : ""}</button>}
           {import.meta.env.DEV && notaAberta && <button onClick={() => invoke("propor_teste", { path: current }).then(() => props.recarregar()).catch((e) => setStatus("Erro: " + e))} className="hover:text-foreground">Propor (teste)</button>}
           {isTauri && notaAberta && <button onClick={() => abrirIA()} title={`Perguntar à IA (${pretty(keys.ia)})`} className="hover:text-foreground">IA</button>}
           {props.lista.length > 0 && <button onClick={() => revisarProposta(props.lista[0].id)} className="font-medium text-primary hover:underline">{props.lista.length} proposta{props.lista.length > 1 ? "s" : ""}</button>}

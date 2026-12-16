@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IconChevronDown as ChevronDown, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2, IconPencil as Pencil, IconLayoutSidebarRight as PainelLateral, IconListNumbers as ListNumbers } from "@tabler/icons-react";
 import { invoke } from "@/lib/api";
 import { parseBanco } from "@/lib/prova";
 import { parseFm, setProp } from "@/lib/frontmatter";
 import { estrutura, corpoDe, novaQuestao, removerQuestao, novoTexto, definirExcluidos, assuntoDe, definirAssunto, trocarGabarito } from "@/lib/bancoEdit";
 import { listaProvas } from "@/lib/documentos";
-import { TituloEditavel, EditorSecao, STATUS } from "@/components/AulaDaNota";
-import { Text } from "@/components/RightPanel";
+import { TituloEditavel, EditorSecao, MenuAcoes, STATUS } from "@/components/AulaDaNota";
+import { SobreAula, PropriedadesAula, Campo } from "@/components/aula/Colunas";
+import { Text } from "@/components/ui/campos";
 import { Carregando, Erro } from "@/components/ui/estado";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ function Trecho({ tipo, idx, ler, aplicar, refazer, onLink, numeros, apagar, abe
 }
 
 /** Visão de um banco de questões (Acervo/Questoes), no estilo da Aula: abas por texto-base, questões editáveis e os dados do banco na margem. */
-export function BancoDaNota({ item, items, tick, onRename, onLink, onOpen, numeros, info, onTexto }) {
+export function BancoDaNota({ item, items, tick, onRename, onLink, onOpen, numeros, info, onTexto, tela }) { // tela: desenho do computador (nulo no celular e no modo foco)
   const [t, setT] = useState(null), [erro, setErro] = useState(""), [aba, setAba] = useState(null), [provas, setProvas] = useState(null);
   const [versao, setVersao] = useState(0), [abrir, setAbrir] = useState(null);
   const [vista, setVista] = useState(null), [prog, setProg] = useState(0), [slot, setSlot] = useState(null);
@@ -117,18 +118,15 @@ export function BancoDaNota({ item, items, tick, onRename, onLink, onOpen, numer
   };
   const ir = (x) => { setVista(x.id); rolagem.current?.querySelector(`[data-sec="${x.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const atual = abas.find((x) => x.id === vista) ?? abas[0];
-  const aoLado = b.textos.some((x) => x.aviso); // sem avisos, o conteúdo fica sozinho e centralizado (44rem, como na Aula)
-  const largura = aoLado ? "60.5rem" : "44rem";
   const secao = (x, corpo, margem) => (
-    <section key={x.id} data-sec={x.id} aria-label={x.nome} className={cn("scroll-mt-4 pb-10 first:pt-8 last:pb-4", aoLado && "grid items-start gap-x-10")} style={aoLado ? { gridTemplateColumns: "minmax(0, 44rem) 14rem" } : undefined}>
-      <div className="min-w-0 space-y-4">{corpo}</div>
-      {margem}
+    <section key={x.id} data-sec={x.id} aria-label={x.nome} className="scroll-mt-16 pb-10 last:pb-4">
+      <div className="min-w-0 space-y-4">{margem}{corpo}</div>
     </section>
   );
   const conteudo = (x) => {
     if (x.texto) {
       const tx = x.texto, ti = est.textos.findIndex((e) => e.n === tx.n);
-      const aviso = tx.aviso ? <aside aria-label={`Na margem: Texto ${tx.n}`} className="min-w-0 pt-10"><div className="border-l-2 border-err pl-3 text-sm text-muted-foreground">{tx.aviso}</div></aside> : null;
+      const aviso = tx.aviso ? <aside aria-label={`Na margem: Texto ${tx.n}`} className="min-w-0"><div className="border-l-2 border-err pl-3 text-sm text-muted-foreground">{tx.aviso}</div></aside> : null;
       return secao(x, <>
         <Trecho key={`${versao}:t${tx.n}`} tipo="texto" idx={ti} ler={ler} aplicar={aplicar} refazer={refazer} onLink={onLink} numeros={numeros} />
         {tx.questoes.map(cartao)}
@@ -151,46 +149,44 @@ export function BancoDaNota({ item, items, tick, onRename, onLink, onOpen, numer
         <EditorSecao key={`${versao}:gab`} md={corpoDe(est, { ini: est.gab.ini - 1, fim: est.gab.fim })} onChange={(md) => aplicar(trocarGabarito(ler(), estrutura(ler()), md))} onSave={() => {}} onLink={onLink} numeros={numeros} linhaInicial={est.gab.ini} />
       </div>));
   };
+  const textoAtual = texto.current ?? t;
+  const meta = [ano > 0 && `${ano}º ano`, `${nQ} questões`, `${nTextos} ${nTextos === 1 ? "texto-base" : "textos-base"}`].filter(Boolean);
+  const campos = <>
+    <Campo nome="Assunto"><Text value={assuntoDe(t)} onCommit={(v) => aplicar(definirAssunto(ler(), v, ano))} /></Campo>
+    <Campo nome="Não entram"><Text value={b.excluidos.join("; ")} onCommit={(v) => aplicar(definirExcluidos(ler(), v))} /></Campo>
+  </>;
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* O botão "+ Texto" entra na barra de ferramentas da nota; a linha fina abaixo mostra quanto do banco já foi lido */}
-        {slot && createPortal(
-          <>
-            <button onClick={adicionarTexto} title="Novo texto-base" className="flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"><Plus className="h-3.5 w-3.5" />Texto</button>
-          </>, slot)}
-        <div role="progressbar" aria-label="Progresso de leitura" aria-valuenow={Math.round(prog * 100)} aria-valuemin={0} aria-valuemax={100} className="h-0.5 shrink-0 bg-border"><div className="h-full bg-primary transition-[width] duration-100" style={{ width: `${prog * 100}%` }} /></div>
+        {slot && !tela && createPortal(
+          <button onClick={adicionarTexto} title="Novo texto-base" className="flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"><Plus className="h-3.5 w-3.5" />Texto</button>, slot)}
+        <div role="progressbar" aria-label="Progresso de leitura" aria-valuenow={Math.round(prog * 100)} aria-valuemin={0} aria-valuemax={100} className={cn("h-0.5 shrink-0", !tela && "bg-border")}><div className="h-full bg-primary transition-[width] duration-100" style={{ width: `${prog * 100}%` }} /></div>
         <div ref={rolagem} onScroll={aoRolar} className="min-h-0 min-w-0 flex-1 overflow-auto">
-          <div className="px-8 pt-8">
-            <div className="mx-auto" style={{ maxWidth: largura }}>
-              <div className="text-xs text-muted-foreground">Banco de questões</div>
-              <TituloEditavel nome={item.name} onRename={onRename ? (n) => onRename(item.path, n) : null} rotulo="banco" />
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent py-0.5 pl-2.5 pr-2 text-xs font-medium text-foreground hover:bg-accent/70 focus-within:ring-2 focus-within:ring-ring" title="Clique para mudar o status">
-                  <span className={cn("h-1.5 w-1.5 rounded-full", statusAtual === "finalizado" ? "bg-ok" : statusAtual ? "bg-warn" : "bg-muted-foreground")} />
-                  {statusAtual || "sem status"}<ChevronDown className="h-3 w-3 text-muted-foreground" />
-                  <select aria-label="Status do banco" value={statusAtual} onChange={(e) => mudarProp("status", e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
-                    {!statusLista.includes(statusAtual) && <option value={statusAtual}>{statusAtual || "sem status"}</option>}
-                    {statusLista.map((x) => <option key={x} value={x}>{x}</option>)}
-                  </select>
-                </label>
-                {ano > 0 && <span>{ano}º ano</span>}
-                <span>{nQ} questões</span>
-                <span>{nTextos} {nTextos === 1 ? "texto-base" : "textos-base"}</span>
-                {provas != null && !provas.length && <span className="text-warn">nenhuma prova usa este banco</span>}
-              </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs text-muted-foreground">Assunto<Text value={assuntoDe(t)} onCommit={(v) => aplicar(definirAssunto(ler(), v, ano))} /></label>
-                <label className="block text-xs text-muted-foreground">Conteúdos excluídos (separe com “;”)<Text value={b.excluidos.join("; ")} onCommit={(v) => aplicar(definirExcluidos(ler(), v))} /></label>
-              </div>
+          <div className={cn("pb-24 pt-4", tela ? "px-6 min-[1100px]:px-12" : "px-4")}>
+          <div className="coluna-leitura">
+            {tela && <div className="sticky top-0 z-20 mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background py-2">
+              <div className="min-w-0">{tela.caminho}</div>
+              <MenuAcoes rotulo="Ações do banco" itens={[
+                { Icone: Plus, texto: "Novo texto-base", onClick: adicionarTexto },
+                { Icone: Pencil, texto: "Editar o Markdown", onClick: async () => { await gravar(); tela.editar(); } },
+                { separador: true },
+                { Icone: PainelLateral, texto: tela.painelAberto ? "Ocultar o painel lateral" : "Mostrar o painel lateral", onClick: tela.alternarPainel },
+                { Icone: ListNumbers, texto: tela.rotuloNumeros, marcado: numeros, onClick: tela.alternarNumeros },
+              ]} />
+            </div>}
+            {!tela && <div className="text-xs text-muted-foreground">Banco de questões · {meta.join(" · ")}</div>}
+            <TituloEditavel nome={item.name} onRename={onRename ? async (n) => { await gravar(); await onRename(item.path, n); } : null} rotulo="banco" amplo={!!tela} />
+            {provas != null && !provas.length && <p className="mt-2 text-xs text-warn">Nenhuma prova usa este banco.</p>}
+            <div className="pt-6"><PropriedadesAula tipo="banco" texto={textoAtual} onSet={mudarProp} status={statusLista} obrigatorias={info?.required ?? []} palavras={tela?.palavras} extras={campos} /></div>
+            <div className="pt-12">
+            {abas.map(conteudo)}
+            {!b.textos.length && <p className="text-sm text-muted-foreground">Este banco ainda não tem textos-base. {tela ? "Use “Novo texto-base”, no menu ⋮, para começar." : "Use “+ Texto” para começar."}</p>}
             </div>
           </div>
-          <div className="mx-auto px-8 pb-8 pt-4" style={{ maxWidth: `calc(${largura} + 4rem)` }}>
-            {abas.map(conteudo)}
-            {!b.textos.length && <p className="text-sm text-muted-foreground">Este banco ainda não tem textos-base. Use “+ Texto” para começar.</p>}
           </div>
         </div>
       </div>
+      {tela?.mostrarColuna && <SobreAula tipo="banco" semCiclos titulos={abas.map((x) => ({ level: 2, title: x.nome }))} atual={abas.indexOf(atual)} onIr={(i) => ir(abas[i])} info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} />}
     </div>
   );
 }

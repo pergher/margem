@@ -29,7 +29,6 @@ export function usePreferencias(aoMudarZoom) {
   useEffect(() => { aplicarEstiloCallout(estiloCallout); store.set("estiloCallout", estiloCallout); }, [estiloCallout]);
   const [forma, setForma] = usePref("forma", "padrao", aplicarForma);
   const [numeros, setNumeros] = usePref("numeros", false);
-  const [outlineW, setOutlineW] = usePref("outlineW", 240);
   const [showOutline, setShowOutline] = usePref("outline", true);
   const [panelTab, setPanelTab] = usePref("painel", "sumario");
   const [showSide, setShowSide] = usePref("side", true);
@@ -51,6 +50,6 @@ export function usePreferencias(aoMudarZoom) {
   return {
     dark, setDark, temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, fonte, setFonte, tamanhoTexto, setTamanhoTexto,
     estiloCallout, setEstiloCallout, forma, setForma, numeros, setNumeros, destaques, setDestaques,
-    zoom, setZoom, outlineW, setOutlineW, showOutline, setShowOutline, panelTab, setPanelTab, showSide, setShowSide, atalhoGlobal, setAtalhoGlobal, bandeja, setBandeja,
+    zoom, setZoom, showOutline, setShowOutline, panelTab, setPanelTab, showSide, setShowSide, atalhoGlobal, setAtalhoGlobal, bandeja, setBandeja,
   };
 }

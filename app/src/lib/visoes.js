@@ -10,5 +10,7 @@ export const VISOES = [
   { id: "banco", nome: "Banco", casa: (rel) => /^Acervo\/Questoes\/.+\.md$/.test(rel) },
   { id: "gramatica", nome: "Gramática", casa: (rel) => /^Acervo\/Gram[aá]tica\/.+\.md$/.test(rel) },
   { id: "texto", nome: "Texto", casa: (rel) => /^Acervo\/Textos\/.+\.md$/.test(rel) },
+  { id: "oficina", nome: "Oficina", casa: (rel) => /^Acervo\/Oficinas\/.+\.md$/.test(rel) },
+  { id: "nota", nome: "Nota", casa: (rel) => /\.md$/i.test(rel) }, // qualquer outra nota: por último
 ];
 export const visaoDe = (rel) => (rel ? VISOES.find((v) => v.casa(rel)) ?? null : null);

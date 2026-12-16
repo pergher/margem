@@ -2,7 +2,8 @@
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { useState } from "react";
 import { IconPlus, IconSparkles, IconChevronDown, IconChevronRight, IconListTree, IconHistory, IconRepeat, IconAlertTriangle, IconLink } from "@tabler/icons-react";
-import { Chips, Text, Historico } from "@/components/RightPanel";
+import { Historico } from "@/components/Historico";
+import { Chips, Text } from "@/components/ui/campos";
 import { IconeAviso } from "@/components/ui/Aviso";
 import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { parseFm } from "@/lib/frontmatter";
@@ -42,6 +43,10 @@ const TIPOS = {
   gramatica: { esta: "esta gramática", mencionada: "Mencionada", ia: "ajustar a regra, sugerir exemplos, revisar a linguagem" },
   texto: { esta: "este texto", mencionada: "Mencionado", ia: "conferir o texto, sugerir questões, comentar o vocabulário" },
   ciclo: { esta: "este ciclo", mencionada: "Mencionado", ia: "ajustar a sequência, sugerir aulas, revisar os conteúdos" },
+  banco: { esta: "este banco", mencionada: "Mencionado", ia: "criar questões, revisar enunciados, conferir o gabarito" },
+  prova: { esta: "esta prova", mencionada: "Mencionada", ia: "revisar os enunciados, conferir o equilíbrio das questões" },
+  oficina: { esta: "esta oficina", mencionada: "Mencionada", ia: "ajustar a dinâmica, sugerir variações, revisar a linguagem" },
+  nota: { esta: "esta nota", mencionada: "Mencionada", ia: "resumir, reorganizar, revisar a linguagem" },
 };
 const ABA_HISTORICO = ABAS_SOBRE[1], [ABA_AVISOS, ABA_MENCOES, ABA_IA] = ABAS_SOBRE.slice(3);
 
@@ -95,21 +100,25 @@ export function ColunaEmAbas({ tipo = "aula", abas, chave = CHAVE_ABA, meio = []
 }
 
 /** Coluna da direita de aula, gramática e texto: sumário, histórico, ciclos, avisos, menções e IA. */
-export function SobreAula({ titulos = [], atual, onIr, ciclos, ...resto }) {
+export function SobreAula({ titulos = [], atual, onIr, ciclos, semCiclos = false, ...resto }) {
   const [sumario, , emCiclos] = ABAS_SOBRE;
   return <ColunaEmAbas {...resto}
     abas={[{ ...sumario, conteudo: <SumarioAula titulos={titulos} atual={atual} onIr={onIr} /> }]}
-    meio={[{ ...emCiclos, conteudo: ciclos ?? <p className="px-3 text-xs text-muted-foreground">Sem ciclos.</p> }]} />;
+    meio={semCiclos ? [] : [{ ...emCiclos, conteudo: ciclos ?? <p className="px-3 text-xs text-muted-foreground">Sem ciclos.</p> }]} />;
 }
 
-const NOMES = { status: "Status", ano: "Ano", assuntos: "Assuntos", tags: "Tags", habilidades: "Habilidades (BNCC)", trimestre: "Trimestre", turmas: "Turmas", objetivo: "Objetivo", topico: "Tópico", titulo: "Título", autor: "Autor", genero: "Gênero", dominio_publico: "Domínio público", foco: "Foco", conteudos: "Conteúdos", alertas: "Alertas", fonte: "Fonte", anos: "Ano" };
+const NOMES = { status: "Status", ano: "Ano", assuntos: "Assuntos", tags: "Tags", habilidades: "Habilidades (BNCC)", trimestre: "Trimestre", turmas: "Turmas", objetivo: "Objetivo", topico: "Tópico", titulo: "Título", autor: "Autor", genero: "Gênero", dominio_publico: "Domínio público", foco: "Foco", conteudos: "Conteúdos", alertas: "Alertas", fonte: "Fonte", anos: "Ano", turma: "Turma", data: "Data", valor: "Valor", jogo: "Jogo", aula: "Aula", questoes: "Questões", textos: "Textos", conteudos_excluidos: "Conteúdos excluídos" };
 // sempre no quadro, preenchidas ou não
 const FIXAS = {
   aula: ["status", "ano", "assuntos", "habilidades", "tags", "objetivo"],
   gramatica: ["status", "ano", "assuntos", "tags"],
   texto: ["autor", "genero", "ano", "tags"],
+  banco: ["status", "ano", "conteudos", "tags"],
+  prova: ["turma", "data", "valor"],
+  oficina: ["jogo", "aula", "anos", "tags"],
+  nota: [],
 };
-const LISTAS = ["assuntos", "tags", "turmas", "habilidades", "foco", "conteudos", "alertas"];
+const LISTAS = ["assuntos", "tags", "turmas", "habilidades", "foco", "conteudos", "conteudos_excluidos", "textos", "questoes", "alertas"];
 
 /** Código e descrição (da BNCC do vault) de cada habilidade da aula. */
 export function DescricaoHabilidades({ codigos, bncc }) {
@@ -120,7 +129,7 @@ export function DescricaoHabilidades({ codigos, bncc }) {
   );
 }
 
-function Campo({ nome, falta, children }) {
+export function Campo({ nome, falta, children }) {
   return (
     <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-x-4 py-0.5">
       <span className="text-xs text-muted-foreground">{nome}{falta && <span className="text-warn"> · {falta}</span>}</span>
@@ -157,7 +166,7 @@ const CHAVE_MIN = "margem.aula.props.min";
 const minimizadoGuardado = () => { try { return localStorage.getItem(CHAVE_MIN) === "1"; } catch { return false; } };
 
 /** Propriedades (frontmatter) da aula: uma linha por propriedade (nome à esquerda, itens ao lado), editáveis ali mesmo. Dá para minimizar; a escolha é lembrada. `obrigatorias`: as que a validação cobra. */
-export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], palavras, bncc, tipo = "aula" }) {
+export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], palavras, bncc, tipo = "aula", extras }) { // extras: linhas a mais (<Campo>) que não vêm do frontmatter
   const fm = parseFm(texto), [novo, setNovo] = useState(null), [min, setMin] = useState(minimizadoGuardado);
   const achar = (k) => fm.entries.find((e) => e.key === k);
   const chaves = [...new Set([...(FIXAS[tipo] ?? FIXAS.aula).filter((k) => !(k === "ano" && achar("anos"))), ...obrigatorias, ...fm.entries.map((e) => e.key)])].filter((k) => k !== "tipo");
@@ -192,6 +201,7 @@ export function PropriedadesAula({ texto, onSet, status, obrigatorias = [], pala
             </Campo>
           );
         })}
+        {extras}
         {palavras != null && <Campo nome="Extensão"><span>{palavras.toLocaleString("pt-BR")} palavras</span></Campo>}
         <Campo nome="Outra">
           {novo === null

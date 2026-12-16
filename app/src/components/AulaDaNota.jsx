@@ -20,7 +20,6 @@ import { IconChevronDown as ChevronDown, IconPlus as Plus, IconNote as StickyNot
 import { lerSemanas, situacaoAula } from "@/lib/semana";
 import { useEhCompacto } from "@/lib/useCompacto";
 import { useBncc } from "@/lib/useBncc";
-import { Historico } from "@/components/RightPanel";
 import { Editor } from "@/components/Editor";
 import { Carregando, Erro, useToast } from "@/components/ui/estado";
 import { cn } from "@/lib/utils";
@@ -140,45 +139,6 @@ export function Dado({ nome, children, aviso }) {
   return <div className="flex items-baseline justify-between gap-3 text-sm"><span className="text-muted-foreground">{nome}</span><span className={cn("text-right font-medium", aviso && "text-warn")}>{children}</span></div>;
 }
 
-/** Casca do painel lateral das visões personalizadas: abas Ficha e Conexões (com selo de avisos) e a área rolável. */
-export function PainelShell({ rotulo, aba, setAba, avisos = 0, ficha, conexoes }) {
-  return (
-    <aside aria-label={rotulo} className="flex h-full w-80 shrink-0 flex-col border-l bg-muted/50">
-      <div role="tablist" className="flex shrink-0 gap-1 border-b px-3 pt-2">
-        {[["ficha", "Ficha"], ["conexoes", "Conexões"]].map(([id, nome]) => (
-          <button key={id} role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
-            className={cn("-mb-px h-9 border-b-2 px-3 text-sm", aba === id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-            {nome}{id === "conexoes" && avisos > 0 && <span className="ml-1.5 rounded-full bg-warn px-1.5 text-[10px] leading-4 text-background">{avisos}</span>}
-          </button>
-        ))}
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto px-4 py-4"><div className="space-y-6">{aba === "ficha" ? ficha : conexoes}</div></div>
-    </aside>
-  );
-}
-
-export const TituloPainel = ({ children }) => <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{children}</h3>;
-
-/** Avisos, menções (backlinks) e histórico: a parte "Conexões" comum a todas as visões. */
-export function ConexoesComuns({ info, onOpen, path, texto, onRestore, histTick, nome }) {
-  return (
-    <>
-      {info?.issues?.length > 0 && <section><TituloPainel>Avisos ({info.issues.length})</TituloPainel>
-        <ul className="space-y-1 text-xs">{info.issues.map((i, k) => <li key={k}><span className="text-muted-foreground">linha {i.line} · </span>{i.msg}</li>)}</ul></section>}
-      <section><TituloPainel>Mencionad{nome === "banco" ? "o" : "a"} em ({info?.backlinks?.length ?? 0})</TituloPainel>
-        {!info?.backlinks?.length ? <p className="text-sm text-muted-foreground">Nenhum arquivo aponta para {nome === "banco" ? "este banco" : "esta aula"}.</p>
-          : info.backlinks.map((b) => (
-            <button key={b.path} onClick={() => onOpen(b.path)} title={b.rel} className="-mx-2 flex w-[calc(100%+1rem)] flex-col rounded-md px-2 py-1.5 text-left hover:bg-accent">
-              <span className="flex min-w-0 items-center gap-2"><IconeDoTipo tipo={b.rel} /><span className="truncate text-sm">{b.name}</span></span><span className="truncate text-xs text-muted-foreground">{b.rel.split("/").slice(0, -1).join(" / ")}</span>
-            </button>))}
-      </section>
-      <section><TituloPainel>Histórico</TituloPainel>
-        <div className="-mx-2 flex flex-col"><Historico path={path} text={texto} onRestore={onRestore} tick={histTick} /></div>
-      </section>
-    </>
-  );
-}
-
 /** Botão "⋮" com as ações da nota num menu (ícone e texto). Fecha ao clicar fora, em Esc ou ao escolher. */
 export function MenuAcoes({ itens, rotulo = "Ações da aula" }) {
   const [aberto, setAberto] = useState(false), ref = useRef(null);
@@ -204,8 +164,8 @@ export function MenuAcoes({ itens, rotulo = "Ações da aula" }) {
   );
 }
 
-const ROTULOS = { aula: "Aula do acervo", gramatica: "Gramática", texto: "Texto do acervo" };
-const ACOES_DE = { aula: "Ações da aula", gramatica: "Ações da gramática", texto: "Ações do texto" };
+const ROTULOS = { aula: "Aula do acervo", gramatica: "Gramática", texto: "Texto do acervo", oficina: "Oficina", nota: "Nota" };
+const ACOES_DE = { aula: "Ações da aula", gramatica: "Ações da gramática", texto: "Ações do texto", oficina: "Ações da oficina", nota: "Ações da nota" };
 
 /** Visão de uma aula do acervo (e, com `tipo`, de uma gramática ou de um texto): abas (objetivos, habilidades, conteúdo, mindmap, atividades) e as anotações na margem. */
 export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, onRename, info, items, onTexto, onGramatica, tela, tipo = "aula", onAtividade }) {
@@ -384,7 +344,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
             ]} />
           </div>}
           {!tela && <div className="text-xs text-muted-foreground">{ROTULOS[tipo]}</div>}
-          <TituloEditavel nome={item.name} rotulo={{ aula: "aula", gramatica: "arquivo", texto: "texto" }[tipo]} onRename={onRename ? renomear : null} amplo={!!tela} />
+          <TituloEditavel nome={item.name} rotulo={{ aula: "aula", texto: "texto" }[tipo] ?? "arquivo"} onRename={onRename ? renomear : null} amplo={!!tela} />
           {tela
             ? <div className="pt-6"><PropriedadesAula tipo={tipo} texto={textoAtual} onSet={mudarProp} status={statusLista} obrigatorias={info?.required ?? []} palavras={tela.palavras} bncc={bncc} /></div>
             : <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -440,7 +400,7 @@ export function AulaDaNota({ item, tick, onLink, onOpen, textoInicial, numeros, 
         </div>
       )}
     </div>
-    {tela?.mostrarColuna && !gram && <SobreAula tipo={tipo} titulos={titulosDe(corpo.md)} atual={tituloAtual} onIr={irAoTitulo} info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} ciclos={<CiclosDaAula item={item} items={items} onOpen={onOpen} />} />}
+    {tela?.mostrarColuna && !gram && <SobreAula tipo={tipo} semCiclos={tipo === "oficina" || tipo === "nota"} titulos={titulosDe(corpo.md)} atual={tituloAtual} onIr={irAoTitulo} info={info} onOpen={onOpen} path={item.path} texto={textoAtual} onRestore={tela.restaurar} histTick={tela.histTick} onIA={tela.abrirIA} ciclos={<CiclosDaAula item={item} items={items} onOpen={onOpen} />} />}
     {projetando != null && <Apresentacao nome={item.name} texto={projetando} onSair={() => setProjetando(null)} onDarAula={darAula} />}
     {jogo && <JogoDialog items={items} aula={item.name} textoAula={textoAtual} onClose={() => setJogo(false)} />}
     {gram && <PainelGramatica item={gram.item} anchor={gram.anchor} gramaticas={gramaticas} onNavegar={(it, anchor) => setGram({ item: it, anchor })} onAbrir={onLink} onFechar={() => setGram(null)} />}
