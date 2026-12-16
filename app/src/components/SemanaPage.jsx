@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ACAO, BLOCO, itemColuna, ROTULO } from "@/components/ui/estilos";
+import { ACAO, itemColuna, ROTULO } from "@/components/ui/estilos";
 import { IconeDoTipo } from "@/lib/tiposNota";
 import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconPlus as Plus, IconX as X, IconArrowBarToUp as ArrowUpToLine } from "@tabler/icons-react";
 import { FASES, lerCiclos, anosLetivos, itensDoAno } from "@/lib/ciclos";
 import { SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
 import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
+import { CalendarioSemana } from "@/components/semana/CalendarioSemana";
 import { FiltrosDaPagina } from "@/components/ui/FiltrosDaPagina";
 import { SITUACOES, situacaoAula, lerSemana, lerSemanas, semanaNova, importarLegado, cicloDaTurma, proximasDoCiclo, criarSemana, proximaSegunda, segundaDe, rotuloDe, nomeSemana, removerAulaSemana, adicionarAvulsa, promoverAvulsa, adicionarDoCiclo, tituloSemana } from "@/lib/semana";
 import { corTurma } from "@/lib/cores";
@@ -104,8 +105,22 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
       {!compacto && <ColunaDeAtalhos />}
 
       <div className={compacto ? "min-w-0 flex-1 overflow-auto p-4" : "min-w-0 flex-1 overflow-auto px-6 pb-16 pt-6 min-[1100px]:px-12"}>
-        {!compacto && <div className="mb-3 flex items-center justify-between gap-3"><div className="min-w-0">{caminho}</div>
-          <FiltrosDaPagina rotulo="Turmas e semanas" ativos={filtro ? 1 : 0}>
+        {!compacto && caminho && <div className="mb-3">{caminho}</div>}
+        <div className="flex flex-wrap items-start gap-4">
+          <header className="min-w-0 flex-1 basis-80">
+            <div className="text-xs text-muted-foreground">{rotuloTempo}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h1 className={compacto ? "text-2xl font-semibold leading-tight" : "text-[2rem] font-semibold leading-tight"}>{tituloSemana(s.rotulo || s.name)}</h1>
+              <div className="flex items-center">
+                <button disabled={idx <= 0} onClick={() => setIdx(idx - 1)} className={SETA} aria-label="Semana anterior"><ChevronLeft className="h-5 w-5" /></button>
+                <button disabled={ehUltima} onClick={() => setIdx(idx + 1)} className={SETA} aria-label="Próxima semana"><ChevronRight className="h-5 w-5" /></button>
+              </div>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{dadas} {dadas === 1 ? "aula dada" : "aulas dadas"} · {porDar} por dar{adiadas > 0 && ` · ${adiadas} ${adiadas === 1 ? "adiada" : "adiadas"}`}</p>
+          </header>
+          <div className="flex flex-wrap items-center gap-2">
+            {!compacto && (
+          <FiltrosDaPagina soIcone rotulo="Turmas e semanas" ativos={filtro ? 1 : 0}>
           {seletor && <><h2 className={ROTULO}>Ano letivo</h2>{seletor}</>}
           <h2 className={ROTULO + (seletor ? " pt-4" : "")}>Turmas</h2>
           {filtros.map((o) => (
@@ -121,27 +136,13 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
             </button>
           ))}
           </FiltrosDaPagina>
-        </div>}
-        <div className="flex flex-wrap items-start gap-4">
-          <header className="min-w-0 flex-1 basis-80">
-            <div className="text-xs text-muted-foreground">{rotuloTempo}</div>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h1 className={compacto ? "text-2xl font-semibold leading-tight" : "text-[2rem] font-semibold leading-tight"}>{tituloSemana(s.rotulo || s.name)}</h1>
-              <div className="flex items-center">
-                <button disabled={idx <= 0} onClick={() => setIdx(idx - 1)} className={SETA} aria-label="Semana anterior"><ChevronLeft className="h-5 w-5" /></button>
-                <button disabled={ehUltima} onClick={() => setIdx(idx + 1)} className={SETA} aria-label="Próxima semana"><ChevronRight className="h-5 w-5" /></button>
-              </div>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">{dadas} {dadas === 1 ? "aula dada" : "aulas dadas"} · {porDar} por dar{adiadas > 0 && ` · ${adiadas} ${adiadas === 1 ? "adiada" : "adiadas"}`}</p>
-          </header>
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => onOpen(s.path)} className={BOTAO}>Abrir nota</button>
+            )}
             {emCurso && ehUltima && !faltaAtual && <button onClick={() => nova()} className={PRINCIPAL}><Plus className="h-4 w-4" />Semana seguinte</button>}
           </div>
         </div>
         {compacto && seletor && <div className="mt-3 w-40">{seletor}</div>}
         {faltaAtual && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted px-4 py-3 text-sm">
+          <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border bg-muted px-4 py-3 text-sm">
             <span className="min-w-0 flex-1 basis-64">A semana de <b>{rotuloDe(segAtual)}</b> ainda não existe. Ela nasce com as aulas não dadas da semana anterior e espaços vazios para o resto.</span>
             <button onClick={() => nova(segAtual)} className={PRINCIPAL}><Plus className="h-4 w-4" />Criar esta semana</button>
           </div>
@@ -158,13 +159,13 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
           </div>
         )}
 
-        <div className="mt-6 flex flex-col gap-4 pb-2">
+        <div className={cn(faltaAtual ? "mt-4" : "mt-6", "flex flex-col gap-4")}>
           {mostradas.map((t) => {
             const ciclo0 = t.cicloNome ?? cicloDaTurma(semanas, t.turma);
             const vazios = Math.max(0, cfg.aulas - t.aulas.length);
             const sugestoes = proximasDoCiclo({ ciclos, semanas, turma: t.turma, nomeCiclo: ciclo0, qtd: vazios });
             return (
-              <section key={t.turma} aria-label={`Turma ${t.turma}`} className={BLOCO}>
+              <section key={t.turma} aria-label={`Turma ${t.turma}`} className="overflow-hidden rounded-xl border">
                 <div className="flex min-h-14 flex-wrap items-center gap-2 border-b bg-muted py-2 pl-4 pr-3">
                   <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: corTurma(t.turma) }} />
                   <h2 className="text-base font-semibold">Turma {t.turma}</h2>
@@ -172,28 +173,34 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
                   {vazios > 0 && sugestoes.length > 0 && <button title={`Preencher os espaços vazios com as próximas aulas de ${ciclo0}`} onClick={() => mexer(async () => { for (const a of sugestoes) await adicionarDoCiclo(s.path, t.turma, a); })} className={ACAO}>Preencher</button>}
                 </div>
                 <div className="flex flex-col divide-y">
-                  {t.aulas.map((a) => (
-                    <div key={a.n} className="group flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 focus-within:bg-accent/40 hover:bg-accent/40">
-                      <div className="min-w-0 flex-1 basis-72">
-                        <div className="truncate text-xs text-muted-foreground">{a.cicloNome ? `${nomeCurto(a.cicloNome)} · aula ${a.cicloN ?? "?"}` : "aula escrita por você"}</div>
-                        <div className={cn("text-sm leading-snug", (a.situacao === "dada" || a.situacao === "descartada") && "text-muted-foreground", a.situacao === "descartada" && "line-through")}>
-                          {a.cicloNome && <span className="mr-2 inline-flex items-center gap-1.5 text-xs"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: fase[a.fase].cor }} />{fase[a.fase].nome}</span>}
-                          <strong className="font-semibold"><Inline texto={a.texto} /></strong>
+                  {t.aulas.map((a) => {
+                    const links = a.recurso ? nomes(a.recurso) : [];
+                    return (
+                    <div key={a.n} className={cn(LINHA, "min-h-[4.5rem] items-center gap-y-2 py-3", !compacto && "min-[1280px]:grid-cols-[1.5rem_minmax(0,1fr)_auto]")}>
+                      <span className={NUM}>{a.n}</span>
+                      <div className="min-w-0">
+                        <div className={cn("text-sm font-semibold leading-snug", (a.situacao === "dada" || a.situacao === "descartada") && "font-medium text-muted-foreground", a.situacao === "descartada" && "line-through")}><Inline texto={a.texto} /></div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          {a.cicloNome && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: fase[a.fase].cor }} />{fase[a.fase].nome}</span>}
+                          <span>{a.cicloNome ? `${nomeCurto(a.cicloNome)} · aula ${a.cicloN ?? "?"}` : "Aula avulsa"}</span>
+                          {links.map((n) => existe(n)
+                            ? <button key={n} type="button" onClick={() => onOpen(existe(n).path)} className="inline-flex min-w-0 items-center gap-1.5 text-left text-primary hover:underline"><IconeDoTipo tipo={existe(n).rel} />{n}</button>
+                            : <span key={n} className="text-warn">{n} (a criar)</span>)}
+                          {a.recurso && !links.length && <span>{a.recurso}</span>}
                         </div>
-                        {a.recurso && <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs">{nomes(a.recurso).length ? nomes(a.recurso).map((n) => existe(n)
-                          ? <button key={n} onClick={() => onOpen(existe(n).path)} className="inline-flex items-center gap-1.5 text-primary hover:underline"><IconeDoTipo tipo={existe(n).rel} />{n}</button>
-                          : <span key={n} className="text-warn">{n} (a criar)</span>) : <span className="text-muted-foreground">{a.recurso}</span>}</div>}
                       </div>
-                      {a.situacao && !compacto && <span className="shrink-0 text-xs font-medium text-muted-foreground group-focus-within:hidden group-hover:hidden">{SITUACOES.find((x) => x.id === a.situacao)?.nome}</span>}
-                      <div className={cn("flex shrink-0 items-center gap-2", !compacto && "opacity-0 focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100", !compacto && a.situacao && "hidden group-focus-within:flex group-hover:flex")}>
-                        <SituacaoAula compacto situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />
+                      <div className={cn("col-start-2 flex items-center gap-2", !compacto && "min-[1280px]:col-start-3")}>
+                        {compacto
+                          ? <SituacaoAula compacto situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />
+                          : <Situacao situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />}
                         {!a.cicloNome && cicloDe(t.turma) && <button title={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} aria-label={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} onClick={() => mexer(() => promoverAvulsa(s.path, t.turma, a.n, cicloDe(t.turma)))} className={ICONE}><ArrowUpToLine className="h-4 w-4" /></button>}
-                        {!a.dada && <button title="Esvaziar este espaço" aria-label="Esvaziar este espaço" onClick={() => mexer(() => removerAulaSemana(s.path, t.turma, a.n))} className={ICONE + " hover:text-err"}><X className="h-4 w-4" /></button>}
+                        {!a.dada ? <button title="Tirar da semana" aria-label="Tirar da semana" onClick={() => mexer(() => removerAulaSemana(s.path, t.turma, a.n))} className={ICONE + " hover:text-err"}><X className="h-4 w-4" /></button>
+                          : !compacto && <span aria-hidden className="w-8" />}
                       </div>
                     </div>
-                  ))}
+                  ); })}
                   {Array.from({ length: vazios }, (_, k) => (
-                    <Espaco key={k} n={t.aulas.length + k + 1} turma={t.turma} ciclos={ciclos} semanas={semanas} cicloInicial={ciclo0}
+                    <Espaco key={`${s.path}:${t.aulas.length}:${k}`} n={t.aulas.length + k + 1} turma={t.turma} ciclos={ciclos} semanas={semanas} cicloInicial={ciclo0} sugestao={sugestoes[k]}
                       onCiclo={(a) => mexer(() => adicionarDoCiclo(s.path, t.turma, a))} onTexto={(texto) => mexer(() => adicionarAvulsa(s.path, t.turma, texto))} />
                   ))}
                 </div>
@@ -202,23 +209,52 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
           })}
         </div>
       </div>
+      {!compacto && <CalendarioSemana semanas={semanas} atual={semanas.indexOf(s)} onSemana={setIdx} />}
     </div>
   );
 }
 
 const SETA = "flex h-11 w-11 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-30 md:h-9 md:w-9";
 const ICONE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent";
-const BOTAO = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium hover:bg-accent";
+/** Situação da aula no computador: um controle só, com as três opções. `id` é o que fica gravado na nota. */
+const OPCOES_SITUACAO = [
+  { id: "dada", nome: "Dada", dica: "Dei a aula", marcada: "bg-ok/[.14] text-ok" },
+  { id: "pulada", nome: "Adiar", dica: "Não dei; darei depois", marcada: "bg-sel text-primary" },
+  { id: "descartada", nome: "Pular", dica: "Não darei mais (sai do ciclo)", marcada: "bg-sel text-primary" },
+];
+function Situacao({ situacao, onChange }) {
+  return (
+    <div role="group" aria-label="Situação da aula" className="flex gap-0.5 rounded-lg border bg-background p-0.5">
+      {OPCOES_SITUACAO.map((o) => (
+        <button key={o.id} type="button" aria-pressed={situacao === o.id} title={situacao === o.id ? "Clique para desfazer" : o.dica} onClick={() => onChange(situacao === o.id ? null : o.id)}
+          className={cn("h-7 whitespace-nowrap rounded-md px-2.5 text-xs", situacao === o.id ? cn("font-semibold", o.marcada) : "font-medium text-muted-foreground hover:bg-accent hover:text-foreground")}>{o.nome}</button>
+      ))}
+    </div>
+  );
+}
+const LINHA = "grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 px-4";
+const NUM = "text-center text-xs tabular-nums text-muted-foreground";
 const PRINCIPAL = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90";
 /** Nome do ciclo sem o número de ordem e a sigla do fim ("012 - Crônica - PR" → "Crônica"). */
 const nomeCurto = (nome) => nome.replace(/^\d{3}\s*-\s*/, "").replace(/\s*-\s*(PR|PT|TG)$/, "");
 
 /** Pacote da aula: o que ela é, os recursos, o contexto do ciclo (aulas vizinhas, conteúdos, habilidades) e as aulas já dadas da turma. */
 
-/** Espaço vazio da semana: um clique abre as sugestões do ciclo (e um campo para escrever qualquer coisa). */
-function Espaco({ n, turma, ciclos, semanas, cicloInicial, onCiclo, onTexto }) {
+/** Espaço vazio da semana: a próxima aula do ciclo já aparece e entra com um clique; "Aula avulsa" abre o campo para escrever ou escolher outra. */
+function Espaco({ n, turma, ciclos, semanas, cicloInicial, sugestao, onCiclo, onTexto }) {
   const [aberto, setAberto] = useState(false), [texto, setTexto] = useState(""), [ciclo, setCiclo] = useState(cicloInicial ?? "");
-  if (!aberto) return <button onClick={() => setAberto(true)} className="flex min-h-11 w-full items-center gap-1.5 px-4 py-2.5 text-xs text-muted-foreground hover:text-foreground"><Plus className="h-3.5 w-3.5" />Aula {n} — adicionar</button>;
+  const [indo, setIndo] = useState(false); // um clique só: enquanto a nota grava, a sugestão não entra de novo
+  if (!aberto) return (
+    <div className={cn(LINHA, "min-h-12 items-center py-2")}>
+      <span className={NUM}>{n}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {sugestao && <button type="button" disabled={indo} title={`Adicionar: aula ${sugestao.cicloN} · ${limpa(sugestao.texto)}`} onClick={() => { setIndo(true); Promise.resolve(onCiclo(sugestao)).finally(() => setIndo(false)); }} className={ACAO + " min-w-0 max-w-full !justify-start"}>
+          <Plus aria-hidden className="h-4 w-4 shrink-0" /><span className="truncate">{limpa(sugestao.texto).replace(/\[\[([^\]|]+)[^\]]*\]\]/g, "$1")}</span>
+        </button>}
+        <button type="button" onClick={() => setAberto(true)} className={ACAO + " !border-transparent !text-muted-foreground hover:!text-foreground"}><Plus aria-hidden className="h-4 w-4" />Aula avulsa</button>
+      </div>
+    </div>
+  );
   const sugestoes = proximasDoCiclo({ ciclos, semanas, turma, nomeCiclo: ciclo, qtd: 5 });
   const fechar = () => { setAberto(false); setTexto(""); };
   const escrever = () => { if (texto.trim()) { onTexto(texto.trim()); fechar(); } };
