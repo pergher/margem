@@ -7,7 +7,7 @@ import { SeletorAno, useAnoLetivo } from "@/components/ui/Coluna";
 import { ColunaDeAtalhos } from "@/components/ColunaAtalhos";
 import { CalendarioSemana } from "@/components/semana/CalendarioSemana";
 import { FiltrosDaPagina } from "@/components/ui/FiltrosDaPagina";
-import { SITUACOES, situacaoAula, lerSemana, lerSemanas, semanaNova, importarLegado, cicloDaTurma, proximasDoCiclo, criarSemana, proximaSegunda, segundaDe, rotuloDe, nomeSemana, removerAulaSemana, adicionarAvulsa, promoverAvulsa, adicionarDoCiclo, tituloSemana } from "@/lib/semana";
+import { situacaoAula, lerSemana, lerSemanas, semanaNova, importarLegado, cicloDaTurma, proximasDoCiclo, criarSemana, proximaSegunda, segundaDe, rotuloDe, nomeSemana, removerAulaSemana, adicionarAvulsa, promoverAvulsa, adicionarDoCiclo, tituloSemana } from "@/lib/semana";
 import { corTurma } from "@/lib/cores";
 import { lerTurmas, gravarTurmas } from "@/lib/turmas";
 import { DefinirTurmas } from "@/components/DefinirTurmas";
@@ -17,7 +17,7 @@ import { useEhCompacto } from "@/lib/useCompacto";
 import { cn } from "@/lib/utils";
 
 const fase = Object.fromEntries(FASES.map((f) => [f.id, f]));
-import { SituacaoAula } from "@/components/ui/SituacaoAula";
+import { SituacaoAula, OPCOES } from "@/components/ui/SituacaoAula";
 import { Inline } from "@/components/ui/Inline";
 const limpa = (t) => t.replace(/\*\*/g, "");
 const nomes = (r) => [...r.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
@@ -176,7 +176,7 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
                   {t.aulas.map((a) => {
                     const links = a.recurso ? nomes(a.recurso) : [];
                     return (
-                    <div key={a.n} className={cn(LINHA, "min-h-[4.5rem] items-center gap-y-2 py-3", !compacto && "min-[1280px]:grid-cols-[1.5rem_minmax(0,1fr)_auto]")}>
+                    <div key={a.n} className={cn(LINHA, "group relative min-h-[4.5rem] items-center gap-y-2 py-3 focus-within:bg-accent/40 hover:bg-accent/40")}>
                       <span className={NUM}>{a.n}</span>
                       <div className="min-w-0">
                         <div className={cn("text-sm font-semibold leading-snug", (a.situacao === "dada" || a.situacao === "descartada") && "font-medium text-muted-foreground", a.situacao === "descartada" && "line-through")}><Inline texto={a.texto} /></div>
@@ -187,15 +187,15 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
                             ? <button key={n} type="button" onClick={() => onOpen(existe(n).path)} className="inline-flex min-w-0 items-center gap-1.5 text-left text-primary hover:underline"><IconeDoTipo tipo={existe(n).rel} />{n}</button>
                             : <span key={n} className="text-warn">{n} (a criar)</span>)}
                           {a.recurso && !links.length && <span>{a.recurso}</span>}
+                          {!compacto && a.situacao && <Marca situacao={a.situacao} />}
                         </div>
                       </div>
-                      <div className={cn("col-start-2 flex items-center gap-2", !compacto && "min-[1280px]:col-start-3")}>
+                      <div className={cn("flex items-center gap-2", compacto ? "col-start-2" : "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-background p-1 opacity-0 shadow-sm group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100")}>
                         {compacto
                           ? <SituacaoAula compacto situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />
                           : <Situacao situacao={a.situacao} onChange={(sit) => situar(t.turma, a.n, sit)} />}
                         {!a.cicloNome && cicloDe(t.turma) && <button title={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} aria-label={`Promover a aula do ciclo ${cicloDe(t.turma).name}`} onClick={() => mexer(() => promoverAvulsa(s.path, t.turma, a.n, cicloDe(t.turma)))} className={ICONE}><ArrowUpToLine className="h-4 w-4" /></button>}
-                        {!a.dada ? <button title="Tirar da semana" aria-label="Tirar da semana" onClick={() => mexer(() => removerAulaSemana(s.path, t.turma, a.n))} className={ICONE + " hover:text-err"}><X className="h-4 w-4" /></button>
-                          : !compacto && <span aria-hidden className="w-8" />}
+                        {!a.dada && <button title="Tirar da semana" aria-label="Tirar da semana" onClick={() => mexer(() => removerAulaSemana(s.path, t.turma, a.n))} className={ICONE + " hover:text-err"}><X className="h-4 w-4" /></button>}
                       </div>
                     </div>
                   ); })}
@@ -216,21 +216,32 @@ export function SemanaPage({ items, ano: anoDeFora, onAno, onOpen, onRefresh, fo
 
 const SETA = "flex h-11 w-11 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-30 md:h-9 md:w-9";
 const ICONE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent";
-/** Situação da aula no computador: um controle só, com as três opções. `id` é o que fica gravado na nota. */
+/** Situação da aula no computador: três botões separados, que aparecem ao passar o mouse. `id` é o que fica gravado na nota. */
 const OPCOES_SITUACAO = [
-  { id: "dada", nome: "Dada", dica: "Dei a aula", marcada: "bg-ok/[.14] text-ok" },
-  { id: "pulada", nome: "Adiar", dica: "Não dei; darei depois", marcada: "bg-sel text-primary" },
-  { id: "descartada", nome: "Pular", dica: "Não darei mais (sai do ciclo)", marcada: "bg-sel text-primary" },
+  { id: "dada", nome: "Dada", dica: "Dei a aula", marcada: "border-ok bg-ok/[.12] text-ok" },
+  { id: "pulada", nome: "Adiar", dica: "Não dei; darei depois", marcada: "border-primary bg-sel text-primary" },
+  { id: "descartada", nome: "Pular", dica: "Não darei mais (sai do ciclo)", marcada: "border-primary bg-sel text-primary" },
 ];
 function Situacao({ situacao, onChange }) {
   return (
-    <div role="group" aria-label="Situação da aula" className="flex gap-0.5 rounded-lg border bg-background p-0.5">
+    <div role="group" aria-label="Situação da aula" className="flex gap-2">
       {OPCOES_SITUACAO.map((o) => (
         <button key={o.id} type="button" aria-pressed={situacao === o.id} title={situacao === o.id ? "Clique para desfazer" : o.dica} onClick={() => onChange(situacao === o.id ? null : o.id)}
-          className={cn("h-7 whitespace-nowrap rounded-md px-2.5 text-xs", situacao === o.id ? cn("font-semibold", o.marcada) : "font-medium text-muted-foreground hover:bg-accent hover:text-foreground")}>{o.nome}</button>
+          className={cn("h-8 whitespace-nowrap rounded-lg border px-3 text-xs", situacao === o.id ? cn("font-semibold", o.marcada) : "bg-background font-medium text-foreground hover:bg-accent")}>{o.nome}</button>
       ))}
     </div>
   );
+}
+/** A situação marcada, no fim da linha de informações da aula: ícone e nome, na cor dela. */
+const MARCAS = {
+  dada: { nome: "Dada", cor: "text-ok" },
+  pulada: { nome: "Adiada", cor: "text-warn" },
+  descartada: { nome: "Pulada", cor: "text-err" },
+};
+function Marca({ situacao }) {
+  const m = MARCAS[situacao], Icone = OPCOES.find((o) => o.id === situacao)?.Icone;
+  if (!m || !Icone) return null;
+  return <span className={cn("inline-flex items-center gap-1 font-medium", m.cor)}><Icone aria-hidden className="h-3.5 w-3.5" strokeWidth={2} />{m.nome}</span>;
 }
 const LINHA = "grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 px-4";
 const NUM = "text-center text-xs tabular-nums text-muted-foreground";
