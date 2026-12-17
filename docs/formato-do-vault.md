@@ -30,7 +30,7 @@ Regras para toda nota nova. Notas antigas são convertidas pelo comando `vault m
 | `plano` | ano, trimestre | turmas, status, tags |
 | `ciclo` | (nenhum: atemporal) | objetivo, sufixo, habilidades, conteudos, status, textos_sala, textos_prova, tags |
 | `calendario` | inicio, fim, feriados, turmas | recessos |
-| `texto` | titulo, autor, genero, fonte, dominio_publico, foco, conteudos, alertas | publicacao, link, imagem, tags |
+| `texto` | titulo, autor, genero, fonte, dominio_publico, conteudos | publicacao, link, imagem, tags, foco, alertas |
 | `oficina` | (nenhum) | titulo, anos, conteudo, tags |
 | `banco` | ano, conteudos, conteudos_excluidos, textos | |
 | `prova` | turma, data, questoes, valor | |

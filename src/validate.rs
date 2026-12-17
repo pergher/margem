@@ -47,7 +47,7 @@ pub fn required_fields(tipo: &str) -> Option<&'static [&'static str]> {
         "aluno" => &["ano", "turma"],
         "semana" => &["ano", "rotulo"],
         "calendario" => &["inicio", "fim", "feriados", "turmas"],
-        "texto" => &["titulo", "autor", "genero", "fonte", "dominio_publico", "foco", "conteudos", "alertas"],
+        "texto" => &["titulo", "autor", "genero", "fonte", "dominio_publico", "conteudos"],
         "banco" => &["ano", "conteudos", "conteudos_excluidos", "textos"],
         "prova" => &["turma", "data", "questoes", "valor"],
         "correcao" => &["turma", "mes", "atividade", "rubrica", "status", "transcricao"],
@@ -183,7 +183,7 @@ fn validar(v: &Vault, so: Option<&str>) -> Vec<Issue> {
                 None => push(1, Severity::Warning, "tipo-desconhecido", format!("tipo `{t}` não existe")),
                 Some(req) => {
                     for f in req {
-                        let vazia_ok = matches!(*f, "alertas" | "conteudos_excluidos" | "foco");
+                        let vazia_ok = matches!(*f, "conteudos_excluidos");
                         let vazia = !vazia_ok && matches!(n.field(f), Some(Value::Sequence(s)) if s.is_empty());
                         if is_blank(n.field(f)) || vazia {
                             push(1, Severity::Warning, "campo-vazio", format!("campo `{f}` vazio ou ausente"));
