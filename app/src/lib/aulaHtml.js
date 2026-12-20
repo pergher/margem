@@ -2,6 +2,7 @@
 import { marked } from "marked";
 import { htmlBloco, cabecalhoCerca } from "@/lib/blocos";
 import { callout, classesDoCallout, iconeDoCallout } from "@/lib/callouts";
+import { extensoesRodape } from "@/lib/rodape";
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // `> [!tipo] Título`: o resto da primeira linha é o título (substitui o nome do tipo); o que vem depois é o corpo.
@@ -15,6 +16,7 @@ function htmlCallout(inner, m) {
 // Links `javascript:`/`vbscript:`/`data:` do arquivo viram "#": um clique não pode executar código.
 const perigoso = (u) => /^[\s\u0000-\u001f]*(javascript|vbscript|data):/i.test(u ?? "");
 marked.use({
+  extensions: extensoesRodape,
   walkTokens(t) { if ((t.type === "link" || t.type === "image") && perigoso(t.href)) t.href = "#"; },
   gfm: true,
   renderer: {

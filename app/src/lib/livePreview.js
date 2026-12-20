@@ -79,6 +79,7 @@ function inlineMd(s) {
   return esc
     .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?\|([^\]]+)\]\]/g, '<span class="cm-wikilink" data-target="$1">$2</span>')
     .replace(/\[\[([^\]|#]+)(#[^\]|]*)?\]\]/g, '<span class="cm-wikilink" data-target="$1">$1$2</span>')
+    .replace(/\[\^([^\]\s]+)\]/g, '<sup class="cm-nota-ref">$1</sup>')
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>")
@@ -569,6 +570,7 @@ function build(view) {
         }
         if (name === "Link" || name === "Image") {
           if (/^\[![\w-]+\]$/.test(doc.sliceString(n.from, n.to))) return false; // marcador de callout: não é link
+          if (/^\[\^[^\]\s]+\]/.test(doc.sliceString(n.from, n.to))) return false; // nota de rodapé: desenhada abaixo
           const active = T(n.from, n.to);
           out.push(Decoration.mark({ class: "cm-mdlink" }).range(n.from, n.to));
           if (!active) {
@@ -638,6 +640,19 @@ function build(view) {
       out.push(hide.range(a, a + openLen));
       out.push(Decoration.mark({ class: "cm-h-" + u[1] }).range(a + openLen, b - (u[1].length + 3)));
       out.push(hide.range(b - (u[1].length + 3), b));
+    }
+
+    // notas de rodapé: `[^1]` vira número alto; `[^1]: …` no começo da linha vira a nota, menor
+    for (const f of su.matchAll(/\[\^([^\]\s]+)\](:?)/g)) {
+      const a = from + f.index, b = a + f[0].length;
+      if (b <= fmEnd) continue;
+      const def = f[2] === ":" && a === doc.lineAt(a).from;
+      if (def) lineDeco(a, "cm-nota-def");
+      const fimNum = a + 2 + f[1].length;
+      out.push(Decoration.mark({ class: "cm-nota-ref" }).range(a + 2, fimNum));
+      if (T(a, b)) continue;
+      out.push(hide.range(a, a + 2));
+      out.push(hide.range(fimNum, def ? b : fimNum + 1));
     }
 
     // wikilinks e embeds (não fazem parte da gramática Markdown padrão)

@@ -6,6 +6,7 @@ import { html } from "@/lib/aulaHtml";
 import { acionarBotao } from "@/lib/blocoAcoes";
 import { parseFm } from "@/lib/frontmatter";
 import { parseGramatica } from "@/lib/gramatica";
+import { separarNotas } from "@/lib/rodape";
 import { comLinks } from "@/components/PainelGramatica";
 import { MarkdownComMapa } from "@/components/AulaDaNota";
 import { SeloGenero } from "@/components/ui/Genero";
@@ -65,7 +66,9 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
   const g = useMemo(() => parseGramatica(texto), [texto]);
   const [atual, setAtual] = useState(0);
   const rolagem = useRef(null);
-  const secoes = g.secoes.filter((s) => s.md.trim());
+  // as definições das notas saem das seções (costumam ficar no fim do arquivo) e viram um bloco "Notas" no pé da página
+  const notas = g.secoes.flatMap((s) => separarNotas(s.md).notas);
+  const secoes = g.secoes.map((s) => ({ ...s, md: separarNotas(s.md).corpo })).filter((s) => s.md);
   const tags = useMemo(() => parseFm(texto).entries.find((e) => e.key === "tags")?.items ?? [], [texto]);
   const alvos = () => [...(rolagem.current?.querySelectorAll("[data-secao]") ?? [])];
   const aoRolar = () => {
@@ -108,6 +111,7 @@ export function LeituraGramatica({ nome, texto, items, caminho, onEditar, onLink
             {corpo(s)}
           </section>
         ))}
+        {notas.length > 0 && <section aria-label="Notas" className="mt-10 border-t pt-4"><h2 className={cn(ROTULO, "mb-2")}>Notas</h2><Trecho md={notas.join("\n")} /></section>}
         </div>
       </div>
       {!compacto && secoes.length > 0 && (

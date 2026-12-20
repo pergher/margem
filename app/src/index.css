@@ -257,6 +257,19 @@
 .aula-md th, .aula-md td { border-bottom: 1px solid hsl(var(--border)); padding: .45rem .7rem; text-align: left; }
 .aula-md th { font-family: var(--f-ui, sans-serif); font-size: .8em; font-weight: 600; color: hsl(var(--muted-foreground)); }
 .aula-md img { max-width: 100%; border-radius: 8px; }
+/* notas de rodapé (lib/rodape.js) */
+.aula-md sup { line-height: 0; margin-left: 1px; }
+.nota-ref, .cm-nota-ref { font-family: var(--f-ui, sans-serif); font-style: normal; font-weight: 600; color: hsl(var(--primary)); font-variant-numeric: tabular-nums; }
+.nota-ref { font-size: .95em; min-width: 1.4em; padding: .05em .3em; border-radius: 4px; background: hsl(var(--primary) / .1); line-height: 1.3; cursor: pointer; }
+.nota-ref:hover { background: hsl(var(--primary) / .22); }
+.aula-md .notas-rodape { font-family: var(--f-ui, sans-serif); font-size: .82em; line-height: 1.55; color: hsl(var(--muted-foreground)); }
+.nota-def { display: grid; grid-template-columns: 2em 1fr; gap: .25rem; padding: .15rem .25rem; border-radius: 6px; }
+.nota-num { justify-self: end; align-self: start; padding: 0 .25rem; font-variant-numeric: tabular-nums; font-weight: 600; color: hsl(var(--primary)); cursor: pointer; }
+.nota-num::after { content: "."; }
+.nota-destaque, .nota-destaque .nota-ref { background: hsl(var(--primary) / .28); border-radius: 4px; }
+.cm-nota-ref { font-size: .72em; vertical-align: super; line-height: 0; padding: 0 .15em; }
+.cm-line.cm-nota-def { padding-left: 1.5rem; text-indent: -1.2rem; font-family: var(--f-ui, sans-serif); font-size: .85em; color: hsl(var(--muted-foreground)); }
+.cm-nota-def .cm-nota-ref { font-size: 1em; vertical-align: baseline; }
 /* Resposta da IA no painel estreito: mesma tipografia do app, títulos e espaços menores. */
 .ia-md { font-family: inherit; font-size: .875rem; line-height: 1.55; overflow-wrap: anywhere; }
 .ia-md > * + * { margin-top: .6rem; }
