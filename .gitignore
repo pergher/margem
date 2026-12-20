@@ -20,3 +20,7 @@ tests/fixtures/vault/
 *.key.pub.private
 .env
 .DS_Store
+
+# índices gerados pelo app ao rodar no vault de teste
+tests/fixtures/**/_indice.md
+tests/fixtures/**/_anotacoes.md

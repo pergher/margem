@@ -424,3 +424,31 @@ fn migrar_ciclo_com_period_e_nome_sem_numero_pede_decisao_manual_em_vez_de_panic
     assert!(m.manual.iter().any(|x| x.contains("period")), "{:?}", m.manual);
     assert!(m.text.contains("period"), "o campo fica como estava para decisão manual");
 }
+
+#[test]
+fn indices_de_textos_listam_fichas_e_anotacoes_sem_tocar_nelas() {
+    let dir = std::env::temp_dir().join(format!("vault-indices-{}", std::process::id()));
+    let textos = dir.join("Acervo/Textos");
+    std::fs::create_dir_all(&textos).unwrap();
+    std::fs::create_dir_all(dir.join("_sistema")).unwrap();
+    std::fs::write(dir.join("_sistema/Códigos de anotação.md"), "---\ntipo: configuracao\n---\n- `vers-rima` — rima\n").unwrap();
+    let ficha = "---\ntipo: texto\ntitulo: Poema\nautor: A\nfoco: []\nalertas: [politica]\nconferir: \"traz \"idéia\" com acento\"\nimagem: falta.png\n---\n## Texto\n\nArabela abria\na janela.\n\n## Anotações\n\n- `vers-rima`: \"abria a janela\" — diz \"a janela\"\n- `vers-rima`: \"não existe\"\n- `nao-ha`: \"Arabela\"\n";
+    std::fs::write(textos.join("Poema.md"), ficha).unwrap();
+
+    let r = vault_core::indices::atualizar(&dir).unwrap().unwrap();
+    assert_eq!((r.fichas, r.linhas_anotacoes, r.sem_foco.len()), (1, 2, 1));
+    assert_eq!(r.avisos.len(), 4, "{:?}", r.avisos); // frontmatter, imagem, trecho e código
+    let anot = std::fs::read_to_string(textos.join("_anotacoes.md")).unwrap();
+    assert!(anot.contains("vers-rima | [[Poema]] | \"abria a janela\" | politica | falta.png | diz \"a janela\"\n"), "{anot}");
+    assert!(std::fs::read_to_string(textos.join("_indice.md")).unwrap().contains("[[Poema]] | Poema | A |"));
+    assert_eq!(std::fs::read_to_string(textos.join("Poema.md")).unwrap(), ficha);
+
+    // os gerados não viram notas, e o validador recusa o código que não está na lista (com o frontmatter válido: o quebrado já é erro)
+    std::fs::write(textos.join("Poema.md"), ficha.replace("\"traz \"idéia\" com acento\"", "ok")).unwrap();
+    let v = vault_core::vault::Vault::open(&dir).unwrap();
+    assert!(v.notes.iter().all(|n| !n.name.starts_with('_')));
+    let erros: Vec<_> = vault_core::validate::validate(&v).into_iter().filter(|i| i.code == "conteudo-desconhecido").collect();
+    assert_eq!(erros.len(), 1);
+    assert!(erros[0].msg.contains("nao-ha"));
+    std::fs::remove_dir_all(dir).ok();
+}

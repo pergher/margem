@@ -4,6 +4,7 @@ use std::fmt;
 use serde_yaml_ng::Value;
 
 use crate::frontmatter::{as_str_list, is_blank};
+use crate::indices;
 use crate::links::line_of;
 use crate::tables::{find_tables, Table};
 use crate::vault::{Note, Vault};
@@ -118,7 +119,7 @@ fn check_valores(n: &Note, err: &mut dyn FnMut(String)) {
 pub fn taxonomy(v: &Vault) -> HashSet<String> {
     let mut out = HashSet::new();
     // lista em tópicos: - `codigo` — descrição  (formato de Recursos/_codigos.md)
-    for n in v.notes.iter().filter(|n| n.tipo() == Some("taxonomia") || n.name == "_codigos") {
+    for n in v.notes.iter().filter(|n| n.tipo() == Some("taxonomia") || n.name == "_codigos" || n.name == indices::CODIGOS) {
         for l in n.text.lines() {
             if let Some(rest) = l.trim_start().strip_prefix("- `") {
                 if let Some(end) = rest.find('`') {
@@ -201,6 +202,11 @@ fn validar(v: &Vault, so: Option<&str>) -> Vec<Issue> {
                 if !tax.is_empty() && !tax.contains(&code) {
                     push(1, Severity::Error, "conteudo-desconhecido", format!("código `{code}` em `{f}` não está na taxonomia"));
                 }
+            }
+        }
+        if n.tipo() == Some("texto") && !tax.is_empty() {
+            for a in indices::anotacoes(&n.text).0.into_iter().filter(|a| !tax.contains(a.codigo)) {
+                push(a.linha, Severity::Error, "conteudo-desconhecido", format!("código `{}` em Anotações não está na taxonomia", a.codigo));
             }
         }
         for l in &n.links {

@@ -289,6 +289,7 @@ export default function App() {
     { id: "captura", label: "Captura rápida", hint: "caixa de entrada anotar tarefa ideia", keys: pretty(keys.captura), run: () => setCapturaOpen(true) },
     { id: "salvar", label: "Salvar agora", keys: pretty(keys.save), run: () => save() },
     { id: "tabela", label: "Inserir tabela", keys: pretty(keys.insertTable), run: () => { if (cur.current) { setPage("editor"); setTimeout(() => ed.current?.insertTable(), 50); } } },
+    ...(isTauri ? [{ id: "indices-textos", label: "Atualizar índices de Textos", hint: "gerar _indice _anotacoes", run: () => invoke("atualizar_indices_textos").then(setStatus).catch((e) => setStatus("Erro: " + e)) }] : []),
     { id: "nota", label: "Novo arquivo", hint: "criar", run: () => createNote(raizDe(items)) },
     { id: "numeros", label: "Mostrar/ocultar a numeração das linhas", keys: pretty(keys.toggleNumeros), run: () => setNumeros((v) => !v) },
     { id: "foco", label: "Modo foco (esconde menus e barras)", keys: pretty(keys.focus), run: () => setFoco((v) => !v) },

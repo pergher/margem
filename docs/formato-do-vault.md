@@ -198,3 +198,9 @@ A tela **Recursos** (antes "Questões") reúne o que a aula usa e que mora no Ac
 
 O que foi pedido aos alunos fica na própria nota `Transcrições e devolutivas.md`, numa seção `## Enunciado` logo antes do primeiro aluno (gênero, tema, extensão, estrutura, material de apoio). O app mostra a seção, recolhida, no alto do Resumo da turma e da correção (Produções → abrir o lote), com "Adicionar/Editar" e "Copiar", e a seção não conta como aluno. Ao montar o pedido de avaliação para o Gemini/ChatGPT, copie o enunciado dali em vez de redigi-lo de novo (o MCP não lê `Correcoes/`).
 
+
+## Índices de Textos (gerados)
+
+`Acervo/Textos/_indice.md` (uma linha por ficha) e `_anotacoes.md` (uma linha por anotação) são gerados pelo Margem quando uma ficha muda, ao abrir o vault, pelo comando "Atualizar índices de Textos" ou por `vault indices <pasta>`. Não são notas do app: ficam fora das listas, da busca e dos backlinks. Trecho anotado que não está no texto fica fora de `_anotacoes.md` e entra nos avisos.
+
+Os códigos das anotações são os da nota `_sistema/Códigos de anotação.md`; o validador confere `foco`, `conteudos` e a seção `## Anotações` contra ela.

@@ -279,6 +279,15 @@ pub fn list_dirs(app: State<App>) -> Result<Vec<String>, String> {
     let mut out = vec![]; walk(&root, &root, &mut out); Ok(out)
 }
 
+// ---------- índices de Textos ----------
+
+/// Comando "Atualizar índices de Textos": devolve o resumo para a barra de status.
+#[tauri::command]
+pub fn atualizar_indices_textos(app: State<App>) -> Result<String, String> {
+    let r = vault_core::indices::atualizar(&app.root()).map_err(|e| e.to_string())?.ok_or("não há Acervo/Textos neste vault")?;
+    Ok(format!("Índices de Textos atualizados: {} fichas, {} anotações, {} avisos ({} fichas sem foco)", r.fichas, r.linhas_anotacoes, r.avisos.len() + r.sem_foco.len(), r.sem_foco.len()))
+}
+
 // ---------- propriedades, backlinks e avisos ----------
 
 #[derive(Serialize)]

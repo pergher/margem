@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 
 use vault_core::migrate::migrate_named;
-use vault_core::{atemporais, historico, reorganizar};
+use vault_core::{atemporais, historico, indices, reorganizar};
 use std::process::ExitCode;
 
 use vault_core::tables::{find_tables, replace_cell};
@@ -10,7 +10,7 @@ use vault_core::validate::{validate, Severity};
 use vault_core::vault::Vault;
 
 fn usage() -> ExitCode {
-    eprintln!("uso:\n  vault validate <pasta>\n  vault reorganizar <pasta> [--ano AAAA (padrão: ano atual)] [--raiz Escola] [--aplicar] [--detalhes]\n  vault migrar <pasta> [--aplicar]   (sem --aplicar só mostra o que mudaria)\n  vault margem <pasta> [--aplicar]   (aulas: [!tip] Dica para o professor vira [!margem]; sem --aplicar só mostra)\n  vault ciclos <pasta> [--aplicar]   (ciclos viram atemporais: Acervo/Ciclos/Título.md + Planejamento do Ano; sem --aplicar só mostra)\n  vault edit-cell <arquivo> <tabela> <linha> <coluna> <texto>   (índices a partir de 0)\n  vault progresso <pasta>   (aulas dadas por turma e ciclo, lidas das notas de semana)\n  vault historico <pasta> [--dias 30] [--limpar]   (históricos de notas excluídas; sem --limpar só lista)");
+    eprintln!("uso:\n  vault validate <pasta>\n  vault indices <pasta>   (gera Acervo/Textos/_indice.md e _anotacoes.md)\n  vault reorganizar <pasta> [--ano AAAA (padrão: ano atual)] [--raiz Escola] [--aplicar] [--detalhes]\n  vault migrar <pasta> [--aplicar]   (sem --aplicar só mostra o que mudaria)\n  vault margem <pasta> [--aplicar]   (aulas: [!tip] Dica para o professor vira [!margem]; sem --aplicar só mostra)\n  vault ciclos <pasta> [--aplicar]   (ciclos viram atemporais: Acervo/Ciclos/Título.md + Planejamento do Ano; sem --aplicar só mostra)\n  vault edit-cell <arquivo> <tabela> <linha> <coluna> <texto>   (índices a partir de 0)\n  vault progresso <pasta>   (aulas dadas por turma e ciclo, lidas das notas de semana)\n  vault historico <pasta> [--dias 30] [--limpar]   (históricos de notas excluídas; sem --limpar só lista)");
     ExitCode::from(2)
 }
 
@@ -32,6 +32,18 @@ fn main() -> ExitCode {
             println!("\n{} notas, {} problemas", v.notes.len(), issues.len());
             if issues.iter().any(|i| i.severity == Severity::Error) { ExitCode::from(1) } else { ExitCode::SUCCESS }
         }
+        Some("indices") if args.len() == 2 => match indices::atualizar(&PathBuf::from(&args[1])) {
+            Ok(Some(r)) => {
+                for a in &r.avisos {
+                    println!("AVISO {a}");
+                }
+                println!("AVISO {} fichas sem foco", r.sem_foco.len());
+                println!("\n{} fichas, {} anotações, {} avisos", r.fichas, r.linhas_anotacoes, r.avisos.len() + r.sem_foco.len());
+                ExitCode::SUCCESS
+            }
+            Ok(None) => { eprintln!("não há {} nesta pasta", indices::PASTA); ExitCode::from(2) }
+            Err(e) => { eprintln!("erro: {e}"); ExitCode::from(1) }
+        },
         Some("reorganizar") if args.len() >= 2 => {
             let root = PathBuf::from(&args[1]);
             let opt = |k: &str, d: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned().unwrap_or(d.to_string());

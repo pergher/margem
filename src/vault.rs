@@ -124,7 +124,9 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>, att: &mut HashMap<String, PathBuf>) 
         if p.is_dir() {
             walk(&p, out, att)?;
         } else if p.extension().is_some_and(|x| x == "md") {
-            out.push(p);
+            if !crate::indices::gerado(&p) {
+                out.push(p);
+            }
         } else {
             att.entry(norm(&name)).or_insert(p);
         }

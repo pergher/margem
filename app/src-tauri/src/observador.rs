@@ -26,7 +26,12 @@ pub(crate) struct Mudanca { pub path: String, pub tipo: &'static str }
 pub(crate) fn relevante(root: &Path, p: &Path) -> bool {
     let Ok(rel) = p.strip_prefix(root) else { return false };
     if rel.components().any(|c| PASTAS_IGNORADAS.iter().any(|i| c.as_os_str() == *i)) { return false; }
-    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("md"))
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("md")) && !vault_core::indices::gerado(p)
+}
+
+/// Regera `_indice.md` e `_anotacoes.md` de `Acervo/Textos` em segundo plano (só regrava se mudou).
+fn atualizar_indices(root: PathBuf) {
+    std::thread::spawn(move || if let Err(e) = vault_core::indices::atualizar(&root) { eprintln!("índices de Textos: {e}"); });
 }
 
 /// O texto cru (como está no disco, antes de `normalizar`) difere do que o app viu por último?
@@ -68,7 +73,10 @@ pub(crate) fn iniciar_observador(h: &AppHandle, root: &Path) {
     *lock(&app.observador) = None; // para o anterior
     if root.as_os_str().is_empty() || !root.is_dir() { return; }
     let (h2, raiz) = (h.clone(), root.to_path_buf());
+    atualizar_indices(raiz.clone()); // pega o que mudou com o app fechado
     let r = observar(raiz.clone(), move |caminhos| {
+        // vale para o que o próprio app gravou e para o que mudou por fora (Claude, Obsidian, Drive)
+        if caminhos.iter().any(|p| p.starts_with(raiz.join(vault_core::indices::PASTA))) { atualizar_indices(raiz.clone()); }
         let app = h2.state::<App>();
         let lote = classificar(&raiz, &app.vistos, caminhos);
         if !lote.is_empty() { let _ = h2.emit("vault-mudou", lote); }

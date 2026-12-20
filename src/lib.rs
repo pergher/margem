@@ -11,3 +11,4 @@ pub mod migrate;
 pub mod reorganizar;
 pub mod historico;
 pub mod semana;
+pub mod indices;
