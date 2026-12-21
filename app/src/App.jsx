@@ -33,7 +33,7 @@ import { SemanaPage } from "@/components/SemanaPage";
 import { SaudePage } from "@/components/SaudePage";
 import { DiarioPage } from "@/components/DiarioPage";
 import { CicloPage } from "@/components/CicloPage";
-import { SettingsPage } from "@/components/SettingsPage";
+import { ConfigModal } from "@/components/ConfigModal";
 import { EscolherVault, VaultAusente, VaultSemAcesso } from "@/components/VaultGate";
 import { store } from "@/lib/store";
 import { useNotaAberta } from "@/lib/useNotaAberta";
@@ -93,6 +93,7 @@ export default function App() {
   const [carregado, setCarregado] = useState(false); // a primeira leitura do vault terminou (mesmo que ele esteja vazio)
   const [dirs, setDirs] = useState([]);
   const [dialog, setDialog] = useState(null);
+  const [configAberta, setConfigAberta] = useState(false); // Configurações abrem por cima, sem sair da página
   const [status, setStatus] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -284,7 +285,7 @@ export default function App() {
     { id: "p-nova-oficina", label: "Nova oficina", hint: "criar jogo dinâmica recurso", run: () => novoRecurso("oficina") },
     { id: "p-novo-banco", label: "Novo banco de questões", hint: "criar questões recurso", run: () => novoRecurso("banco") },
     { id: "p-nova-gramatica", label: "Nova gramática", hint: "criar modelo tópico", run: () => novaGramatica() },
-    { id: "p-config", label: "Ir para Configurações", run: () => setPage("config") },
+    { id: "p-config", label: "Ir para Configurações", run: () => setConfigAberta(true) },
     { id: "buscar", label: "Buscar arquivo", keys: pretty(keys.search), run: () => setSearchOpen(true) },
     { id: "captura", label: "Captura rápida", hint: "caixa de entrada anotar tarefa ideia", keys: pretty(keys.captura), run: () => setCapturaOpen(true) },
     { id: "salvar", label: "Salvar agora", keys: pretty(keys.save), run: () => save() },
@@ -366,6 +367,7 @@ export default function App() {
   const goLine = (line) => { ed.current.goTo(lineStart(ed.current.getText(), line)); };
   const temPainel = page === "editor" && !!current; // o painel lateral só existe com uma nota aberta no editor
   const outlineVisible = showOutline && temPainel && !foco && !compacto;
+  const irMenu = (id) => (id === "config" ? setConfigAberta(true) : irSecao(id));
   const ativoMenu = itemDoMenu({ page, rel, secao, tipoFiltro: documentosAba === "montar" ? "" : documentosTipo.tipo, anoAba });
   const notaAberta = page === "editor" && !!current;
   // Sem nota aberta, a linha do rodapé só existe para erro, proposta ou mensagem; a mensagem some depois de um tempo e o erro fica.
@@ -383,7 +385,7 @@ export default function App() {
     alternarNumeros: () => setNumeros(!numeros), rotuloNumeros: `${numeros ? "Ocultar" : "Mostrar"} a numeração das linhas (${pretty(keys.toggleNumeros)})`,
     histTick, restaurar: restaurarNota, abrirIA: isTauri ? () => abrirIA() : null,
   } : null;
-  const caminhoNaPagina = aulaNova || page === "saude" || page === "config" || (!compacto && !foco && (telaPropria || page === "ciclo")) || page === "inicio" || page === "ano" || page === "documentos"; // telas já no desenho novo mostram o caminho acima do próprio título
+  const caminhoNaPagina = aulaNova || page === "saude" || (!compacto && !foco && (telaPropria || page === "ciclo")) || page === "inicio" || page === "ano" || page === "documentos"; // telas já no desenho novo mostram o caminho acima do próprio título
   // Visualização de um documento: a coluna de atalhos fica à esquerda (Semana e Diário já a trazem na própria tela).
   const colunaDeAtalhos = page === "editor" && !foco && !compacto && !(personalizada && ["semana", "diario", "aluno"].includes(visao.id));
   const temRodape = notaAberta || !!status || props.lista.length > 0;
@@ -413,7 +415,7 @@ export default function App() {
     <CompactoContext.Provider value={compacto}>
     <ProvedorDeAtalhos items={items} onOpen={open} onCorrecao={(p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); irAno("prod"); }}>
     <div className={cn("flex h-full flex-col", !compacto && !foco && "bg-[var(--cor-moldura)] px-2 pb-2")}>
-      {!foco && !compacto && <MenuTopo ativo={ativoMenu} onGo={irSecao} nomes={showSide} onAlternarNomes={() => setShowSide(!showSide)} onBuscar={() => setSearchOpen(true)}
+      {!foco && !compacto && <MenuTopo ativo={configAberta ? "config" : ativoMenu} onGo={irMenu} nomes={showSide} onAlternarNomes={() => setShowSide(!showSide)} onBuscar={() => setSearchOpen(true)}
         voltar={{ rotulo: `Voltar (${pretty(keys.back)})`, ir: () => go(-1), pode: canBack }} avancar={{ rotulo: `Avançar (${pretty(keys.forward)})`, ir: () => go(1), pode: canFwd }} />}
 
       <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", !compacto && !foco && "overflow-hidden rounded-lg bg-background shadow-[0_1px_2px_rgba(0,0,0,.05),0_8px_24px_rgba(0,0,0,.06)]")}>
@@ -424,7 +426,7 @@ export default function App() {
           {caminho(crumbs.slice(-1), "ml-2 text-sm")}
           <div id="slot-barra-aula" className="flex min-w-0 flex-1 items-center gap-2 pl-3" />
           <RailButton size="sm" label="Buscar" onClick={() => setSearchOpen(true)}><Search className="h-4 w-4" /></RailButton>
-          <RailButton size="sm" label="Configurações" active={page === "config"} onClick={() => setPage("config")}><Engrenagem className="h-4 w-4" /></RailButton>
+          <RailButton size="sm" label="Configurações" active={configAberta} onClick={() => setConfigAberta(true)}><Engrenagem className="h-4 w-4" /></RailButton>
           <BotoesJanela />
         </header>}
         {!compacto && <AvisoAtualizacao versao={novaVersao} onDepois={() => setNovaVersao(null)} />}
@@ -447,9 +449,8 @@ export default function App() {
           </div>}
         </div>}
 
-        {page === "config" && <SettingsPage caminho={(secao) => caminho([...crumbs, { t: secao }], "text-xs")} menu={{ nomes: showSide, setNomes: setShowSide, atalho: pretty(keys.toggleSide) }} tema={{ temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, dark, setDark, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, forma, setForma, destaques, setDestaques }} overrides={overrides} setOverrides={setOverrides} items={items} onRefresh={refresh} onOpen={open} modoCompacto={{ modo: modoTela, setModo: setModoTela }} atalhoGlobal={{ ligado: P.atalhoGlobal, setLigado: P.setAtalhoGlobal, erro: erroAtalhoGlobal, bandeja: P.bandeja, setBandeja: P.setBandeja, erroBandeja }} />}
-        {!carregado && page !== "config" && page !== "editor" && !personalizada && <Carregando>Lendo o vault…</Carregando>}
-        {(carregado || page === "config" || (page === "editor" && !personalizada)) && <>
+        {!carregado && page !== "editor" && !personalizada && <Carregando>Lendo o vault…</Carregando>}
+        {(carregado || (page === "editor" && !personalizada)) && <>
         {page === "documentos" && <DocumentosPage caminho={caminho(crumbs, "text-xs")} filtroNav={documentosTipo} items={items} dirs={dirs} onOpen={open} onRefresh={refresh} onNovo={(id) => (id === "ciclo" ? novoCiclo(subDaPasta(documentosPasta, "Ciclos")) : id === "aula" ? novaAula(subDaPasta(documentosPasta, "Aulas")) : id === "gramatica" ? novaGramatica(subDaPasta(documentosPasta, "Gramática")) : novoRecurso(id))} onAtividade={(p) => { setTextoAtiv(p); irMontarProva(); }} aba={documentosAba} setAba={setDocumentosAba} pasta={documentosPasta} setPasta={setDocumentosPasta} onRename={renomearNota} onMove={moverEntrada} onDelete={excluirEntrada} onNovaPasta={criarPastaEm} textoInicial={textoAtiv} onUsouTexto={() => setTextoAtiv(null)} />}
         {page === "inicio" && <HojePage caminho={caminho(crumbs, "text-xs")} items={items} caixaTick={caixaTick} onCapturar={() => setCapturaOpen(true)} onFechamento={() => irAno("fechamento")} onOpen={open} onRefresh={refresh} onCorrecao={(p) => { setCorrecaoVista("aluno"); setCorrecaoFoco(p); irAno("prod"); }} onSemana={() => irAno("semana")} onDiario={() => irAno("diario")} onSaude={() => setPage("saude")} />}
         {page === "ano" && <AnoAbas caminho={caminho(crumbs, "text-xs")} aba={anoAba} setAba={setAnoAba} items={items} onOpen={open} onRefresh={refresh} onMarkdown={abrirMarkdown} onRename={renomearNota} onDelete={excluirEntrada} onCiclo={(c) => { const rel = items.find((i) => i.path === c.path)?.rel; if (visaoDe(rel)?.id === "ciclo") open(c.path); else { setCiclo(c); setPage("ciclo"); } }}
@@ -486,7 +487,7 @@ export default function App() {
         </div>
         {outlineVisible && panelTab === "ia" && !(comoAula && gramAberta) && (
           <aside aria-label="Perguntar à IA" data-painel-ia className="flex w-[22.5rem] max-w-[45%] shrink-0 flex-col border-l">
-            <PainelIA ia={ia} texto={propsText} trecho={trechoIA.trecho} onTirarTrecho={() => trechoIA.guardar("")} getContexto={getContextoIA} onFechar={fecharIA} onAbrirConfig={() => setPage("config")} onVerProposta={async (id) => { await props.recarregar(); await revisarProposta(id); }} />
+            <PainelIA ia={ia} texto={propsText} trecho={trechoIA.trecho} onTirarTrecho={() => trechoIA.guardar("")} getContexto={getContextoIA} onFechar={fecharIA} onAbrirConfig={() => setConfigAberta(true)} onVerProposta={async (id) => { await props.recarregar(); await revisarProposta(id); }} />
           </aside>
         )}
         {outlineVisible && panelTab !== "ia" && !personalizada && (
@@ -527,8 +528,9 @@ export default function App() {
         <button type="button" aria-label="Anotar" title="Anotar na Caixa de entrada" onClick={() => setCapturaOpen(true)}
           className="fixed bottom-24 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:opacity-90"><Plus aria-hidden className="h-6 w-6" strokeWidth={2} /></button>
       )}
-      {compacto && !foco && <BarraInferior ativo={ativoMenu} onGo={irSecao} />}
+      {compacto && !foco && <BarraInferior ativo={configAberta ? "config" : ativoMenu} onGo={irMenu} />}
 
+      {configAberta && <ConfigModal onClose={() => { setConfigAberta(false); ed.current?.focus(); }} menu={{ nomes: showSide, setNomes: setShowSide, atalho: pretty(keys.toggleSide) }} tema={{ temaClaro, setTemaClaro, temaEscuro, setTemaEscuro, dark, setDark, estiloCallout, setEstiloCallout, fonte, setFonte, tamanhoTexto, setTamanhoTexto, forma, setForma, destaques, setDestaques }} overrides={overrides} setOverrides={setOverrides} items={items} onRefresh={refresh} onOpen={open} modoCompacto={{ modo: modoTela, setModo: setModoTela }} atalhoGlobal={{ ligado: P.atalhoGlobal, setLigado: P.setAtalhoGlobal, erro: erroAtalhoGlobal, bandeja: P.bandeja, setBandeja: P.setBandeja, erroBandeja }} />}
       {dialog && <EntryDialog {...dialog} onClose={() => { setDialog(null); ed.current?.focus(); }} />}
       {paletteOpen && <CommandPalette commands={commands} items={items} onOpenNote={open} onClose={() => { setPaletteOpen(false); ed.current?.focus(); }} />}
       {capturaOpen && <CapturaDialog items={items} onClose={() => { setCapturaOpen(false); ed.current?.focus(); }} onGuardada={() => { setCaixaTick((n) => n + 1); setStatus("Anotado na Caixa de entrada"); refresh?.(); }} onErro={(e) => setStatus(`Não deu para anotar: ${e.message ?? e}`)} />}
